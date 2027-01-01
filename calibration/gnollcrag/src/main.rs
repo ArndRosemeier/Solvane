@@ -16,7 +16,8 @@
 //! quick look at the stonework and the lamps alone. `GNOLL_MOBS=<camp>,...` puts
 //! the creatures of these camps in their rooms (`dwellers.rs`), `GNOLL_FIGHT=<camp>` lets one fight there (`fight.rs`). The dungeon's wonders
 //! are there as in the game; `GNOLL_WONDERS=0` leaves them out. So are its doors, levers, notes and
-//! chests; `GNOLL_OPEN=<id>,...` opens some first (`fittings.rs`).
+//! chests; `GNOLL_OPEN=<id>,...` opens some first, `GNOLL_NOTICED=<id>,...` notices
+//! secrets first (`fittings.rs`).
 //!
 //! Run: `cargo run --release -p gnollcrag`; shots: see `calibration/README.md`.
 mod dwellers;

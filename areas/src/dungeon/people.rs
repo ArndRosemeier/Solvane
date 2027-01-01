@@ -42,7 +42,7 @@ impl Warren {
             let [dx, dz] = flat::toward(p.yaw_deg);
             for [x, z] in [[x, z], [x + dx * TALK_M, z + dz * TALK_M]] {
                 let floor = self.dry_floor_below([x, y + 1., z], 2.);
-                if floor.is_none_or(|f| (f - y).abs() > 0.35) || self.piece_air([x, y + 1.8, z]) <= 0. {
+                if floor.is_none_or(|f| (f - y).abs() > 0.35) || self.piece_air([x, y + 1.8, z], &[]) <= 0. {
                     return wrong(&format!("needs dry floor and head room at {y} m, at ({x}, {z})"));
                 }
             }

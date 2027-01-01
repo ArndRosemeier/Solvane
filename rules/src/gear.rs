@@ -129,7 +129,7 @@ impl Rules {
         }
         let points = self.item_budget(item.ilvl, Rarity::Common, self.items.slots[&b.slot].budget)
             * item.quality
-            * self.items.property_share;
+            * self.craft_mult(item.craft);
         for s in &b.property {
             let def = &self.items.stats[&s.stat];
             let mut v = points * s.share / def.cost;
@@ -306,7 +306,7 @@ impl Rules {
                 (ws.dps, ws.delay, ws.damage_type, w.magic)
             }
             None => (
-                self.items.weapon_dps.at(1.0) * self.items.rarities[&Rarity::Common].weapon,
+                self.items.weapon_dps.at(1.0),
                 2.0,
                 DamageType::Blunt,
                 false,

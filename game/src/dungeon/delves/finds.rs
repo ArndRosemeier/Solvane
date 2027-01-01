@@ -273,7 +273,7 @@ pub(super) fn show(art: &mut crate::towns::landmarks::Art, at: Place, paint: &Pa
             let foot = at.position + Vec3::new(3. * i as f32, 0., if open { -5. } else { 0. });
             let place = Place::new(foot.x, foot.y, foot.z);
             let within = (is == Hides::Bottom).then_some(ChestLook::SeaChest);
-            let secret = Secret { id: format!("shown_{is:?}"), is, within: None, at: foot.to_array(), yaw_deg: 0., wide_m: 2.6, distance_m: 5., clues: vec![] };
+            let secret = Secret { id: format!("shown_{is:?}"), is, within: None, at: foot.to_array(), yaw_deg: 0., wide_m: 2.6, distance_m: 5., clues: vec![], rock_m: [0.; 3] };
             let find = Find::make(&secret, paint, within, "Osk counts the crates twice", &|_, _| 0.)?;
             if matches!(is, Hides::Stone | Hides::Writing) {
                 let mut wall = Shape::box_at((0., 1.4, -0.2), (2.7, 2.8, 0.4), shade(paint, 1.))?;
@@ -304,7 +304,7 @@ mod tests {
 
     fn find(is: Hides, within: Option<ChestLook>) -> Find {
         let paints = Paints::load(solvane_base::repo::data()).unwrap();
-        let secret = Secret { id: "f".into(), is, within: None, at: [0.; 3], yaw_deg: 0., wide_m: 3., distance_m: 5., clues: vec![] };
+        let secret = Secret { id: "f".into(), is, within: None, at: [0.; 3], yaw_deg: 0., wide_m: 3., distance_m: 5., clues: vec![], rock_m: [0.; 3] };
         Find::make(&secret, paints.of("natural").unwrap(), within, "Osk counts the crates twice", &|_, _| 0.).unwrap()
     }
 

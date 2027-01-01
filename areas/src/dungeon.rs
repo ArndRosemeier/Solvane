@@ -21,6 +21,7 @@
 mod catalog;
 mod lookup;
 mod pit;
+mod plug;
 mod terraces;
 pub use pit::Pit;
 pub use terraces::Terraces;
@@ -574,6 +575,7 @@ pub struct Warren {
     lava: Vec<melt::Lava>,
     /// The boxes of [`Warren::linings`], worked out on the first question.
     linings: std::sync::OnceLock<Vec<(String, [f32; 3], [f32; 3])>>,
+    plugs: plug::Plugs,
 }
 
 /// Wall roughness (metres) and how deep the floor noise goes.
@@ -771,10 +773,13 @@ impl Warren {
             risen,
             lava,
             linings: Default::default(),
+            plugs: Default::default(),
         };
         warren.check_landings()?;
         warren.check_people()?;
         warren.fittings = fittings.mounted(&warren)?;
+        warren.plugs = plug::Plugs::of(&warren);
+        warren.measure_rock();
         warren.settle_own()?;
         Ok(warren)
     }
@@ -841,13 +846,18 @@ impl Warren {
     /// How far inside the carved air `p` is (metres; negative in the rock).
     /// Only the pieces: the open air above the ground is the land's.
     pub fn open(&self, p: [f32; 3]) -> f32 {
+        self.air_without(p, &[])
+    }
+
+    /// [`Self::open`] as if the pieces `left_out` had never been carved.
+    fn air_without(&self, p: [f32; 3], left_out: &[usize]) -> f32 {
         if p[0] < self.min[0] || p[0] > self.max[0] || p[2] < self.min[2] || p[2] > self.max[2] {
             return -100.0;
         }
         if p[1] < self.min[1] || p[1] > self.max[1] {
             return -100.0;
         }
-        let mut best = self.piece_air(p);
+        let mut best = self.piece_air(p, left_out);
         for entry in self.town_entries() {
             best = best.max(entry.air(p));
         }
@@ -869,9 +879,9 @@ impl Warren {
     }
 
     /// The density with the warren carved out: `ground_density` is the
-    /// land's (positive in the ground).
+    /// land's (positive in the ground). The rock before a false wall nobody has opened is there.
     pub fn carve(&self, p: [f32; 3], ground_density: f32) -> f32 {
-        ground_density.min(-self.open(p))
+        ground_density.min(-self.carved(p))
     }
 
     /// The deepest carved floor under the rectangle (x, z), for Engine's

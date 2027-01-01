@@ -33,6 +33,7 @@ mod lurker;
 mod orbit;
 pub mod steam;
 mod leaves;
+pub mod rock;
 mod notes;
 mod pulls;
 mod offering;
@@ -465,7 +466,7 @@ impl FixtureRule {
             FixtureRule::Chest { id, at } => Mechanism::treasure(id, *at, "Open chest"),
             FixtureRule::Moths { id, at } => Mechanism::hidden(id, *at, Hides::Web, "Scare the moths up", "Moths"),
             FixtureRule::Hidden { id, at, is, label, name } => Mechanism::hidden(id, *at, *is, label, name),
-            FixtureRule::Reliquary { id, at } => Mechanism::treasure(id, *at, "Open reliquary"),
+            FixtureRule::Reliquary { id, at } => Mechanism::great_treasure(id, *at, "Open reliquary"),
         }
     }
 }
@@ -523,6 +524,7 @@ pub struct DelveSetPlan {
     solids: Vec<(Place, Vec3)>,
     fixtures: Vec<PreparedFixture>,
     clues: Vec<clues::Clues>,
+    walls: Vec<rock::PreparedWall>,
     /// Moths before the webs of the open land.
     roosts: Vec<moths::Roost>,
     hazards: Vec<Vent>,
@@ -764,7 +766,7 @@ impl DelveSetPlan {
         let cut = delve_masonry_cut();
         let surrounds = surround::Surrounds::load(&crate::game_root().join("../data"))?;
         let paints = false_wall::Paints::load(&crate::game_root().join("../data"))?;
-        let mut clues = Vec::new();
+        let (mut clues, mut walls) = (Vec::new(), Vec::new());
 
         let mut scenery = Vec::new();
         let mut scenery_lamps = Vec::new();
@@ -797,7 +799,7 @@ impl DelveSetPlan {
             Ok(())
         };
 
-        for w in dungeons {
+        for (warren, w) in dungeons.iter().enumerate() {
             let (parts, zones, stone_tint) = if let Some(plan) = w.delve() {
                 ship::prepare(plan, &mut scenery, &mut solids, &mut scenery_lamps)?;
                 let stone_tint = match plan.theme.as_str() {
@@ -843,7 +845,8 @@ impl DelveSetPlan {
             for fx in parts {
                 let secret = w.fittings.secrets.iter().find(|s| s.id == fx.id);
                 if let (Some(secret), Some(frame)) = (secret, &fx.frame) {
-                    let (wall, told) = hidden_wall(w, secret, frame, paints.at(w, fx.at)?, &mut scenery)?;
+                    let (wall, told, rock) = hidden_wall((warren, w), secret, frame, paints.at(w, fx.at)?)?;
+                    walls.push(rock);
                     solids.extend(frame.infill.iter().map(collider));
                     clues.push(told);
                     fixtures.push(PreparedFixture::make(fx, Some(wall), &mut scenery)?);
@@ -889,6 +892,7 @@ impl DelveSetPlan {
             solids,
             fixtures,
             clues,
+            walls,
             roosts: vec![],
             hazards,
             portcullis,
@@ -926,9 +930,10 @@ impl DelveSetPlan {
         Ok(())
     }
 
-    pub fn spawn(mut self, world: &mut World, host: &Host) -> EngineResult<DelveSet> {
+    /// `dungeons`: those it was prepared for.
+    pub fn spawn(mut self, world: &mut World, host: &Host, dungeons: &[Arc<Warren>]) -> EngineResult<DelveSet> {
         self.spawn_scenery(world)?;
-        let mut synced = Vec::new();
+        let (mut synced, mut loose) = (Vec::new(), Vec::new());
         let mut glass = None;
         for fx in self.fixtures {
             let open = host.mechanism_open(&fx.id);
@@ -954,11 +959,7 @@ impl DelveSetPlan {
             };
             let seconds = match fx.kind {
                 PreparedFixtureKind::Grate { leaf_w, leaf_h } => {
-                    world.place_prepared(self.portcullis.clone(), grille(base, leaf_w, leaf_h))?;
-                    world.add_collider_box(
-                        Place::new(at.x, at.y + leaf_h * 0.5, at.z).with_yaw_deg(yaw),
-                        Vec3::new(leaf_w * 0.5, leaf_h * 0.5, Mechanism::HALF_DEPTH),
-                    )?;
+                    stand_grate(world, &self.portcullis, base, [leaf_w, leaf_h])?;
                     continue;
                 }
                 PreparedFixtureKind::KeySource { lever: Some(m), .. } => {
@@ -967,13 +968,7 @@ impl DelveSetPlan {
                     seconds
                 }
                 PreparedFixtureKind::KeySource { lever: None, written, reads } => {
-                    let top = match &written {
-                        Some(on) => stand_note(world, on, base)?,
-                        None => {
-                            stand_solid(world, &self.altar, base, Vec3::new(0.75, 0.6, 0.4))?;
-                            None
-                        }
-                    };
+                    let top = stand_written(world, written.as_ref(), &self.altar, base)?;
                     // What is written on the thing itself has no pages.
                     if written.is_none() || top.is_some() {
                         let lies = [false, true].map(|taken| offering::pose(at, yaw, reads, top, taken));
@@ -1038,8 +1033,12 @@ impl DelveSetPlan {
                     0.8
                 }
                 PreparedFixtureKind::DrawnChest | PreparedFixtureKind::Moths => 0.,
-                PreparedFixtureKind::Hidden { moves, .. } => {
-                    synced.push(hang_find(world, fx.id, base, open, moves, stand)?);
+                PreparedFixtureKind::Hidden { is, moves } => {
+                    let found = hang_find(world, fx.id, base, open, moves, stand)?;
+                    if is == Hides::Stone {
+                        loose.push((found.id.clone(), found.parts.iter().map(|(part, _)| *part).collect(), false));
+                    }
+                    synced.push(found);
                     continue;
                 }
                 PreparedFixtureKind::Reliquary => {
@@ -1065,6 +1064,8 @@ impl DelveSetPlan {
 
         synced.sort_unstable_by(|a, b| a.id.cmp(&b.id));
         Ok(DelveSet {
+            loose,
+            rocks: rock::Rocks::spawn(self.walls, dungeons, &synced, world, host)?,
             clues: clues::Shown::spawn(self.clues, world, host)?,
             roosts: moths::Roosts::spawn(self.roosts, world, host)?,
             seen: host.opened_fixtures().len(),
@@ -1078,28 +1079,48 @@ impl DelveSetPlan {
     }
 }
 
-/// The false wall of `secret` and what gives it away. What of it never moves joins the scenery.
+/// A grate that never opens, and its body.
+fn stand_grate(world: &mut World, grate: &PreparedMesh, base: Place, [w, h]: [f32; 2]) -> EngineResult<()> {
+    world.place_prepared(grate.clone(), grille(base, w, h))?;
+    let mut middle = base;
+    middle.position.y += h * 0.5;
+    world.add_collider_box(middle, Vec3::new(w * 0.5, h * 0.5, Mechanism::HALF_DEPTH))?;
+    Ok(())
+}
+
+/// How far apart the rock before a false wall is measured (m).
+const ROCK_GRID_M: f32 = 0.3;
+
+/// The false wall of `secret` (of the place number `warren`), what gives it away, and the rock before it.
 fn hidden_wall(
-    w: &Warren,
+    (warren, w): (usize, &Warren),
     secret: &solvane_areas::dungeon::Secret,
     frame: &DoorwayFrame,
     paint: &false_wall::Paint,
-    scenery: &mut Vec<(PreparedMesh, Place)>,
-) -> EngineResult<(false_wall::FalseWall, clues::Clues)> {
+) -> EngineResult<(false_wall::FalseWall, clues::Clues, rock::PreparedWall)> {
     let mut wall = false_wall::FalseWall::build(frame, paint, &secret.id)?;
     let [x, y, z] = secret.at;
-    let base = Place::new(x, y, z).with_yaw_deg(secret.yaw_deg);
+    let mut at = Place::new(x, y, z).with_yaw_deg(secret.yaw_deg);
     let own = solvane_base::flat::Frame::new(secret.at, secret.yaw_deg);
     let floor = |ox: f32, oz: f32| {
         let [px, pz] = own.to_world([ox, oz]);
         // Where the drawn rock has no floor near, the thing lies in it and is not seen.
         w.drawn_floor(px, y, pz).map_or(-0.3, |f| f - y)
     };
-    let told = clues::Clues::make(secret, &wall.skin, &floor)?;
-    let mut stands = base;
-    stands.position.y -= wall.skin.down;
-    scenery.push((std::mem::take(&mut wall.stands).prepare(), stands));
-    Ok((wall, told))
+    // The rock is measured where its clues hang, each place once.
+    let known = std::cell::RefCell::new(std::collections::BTreeMap::new());
+    let corner = |i: i32, j: i32| *known.borrow_mut().entry((i, j)).or_insert_with(|| w.rock_before(secret, i as f32 * ROCK_GRID_M, j as f32 * ROCK_GRID_M));
+    let face = |x: f32, y: f32| {
+        let (u, v) = (x / ROCK_GRID_M, (y / ROCK_GRID_M).max(1.));
+        let (i, j) = (u.floor(), v.floor());
+        let row = |j: i32| corner(i as i32, j) * (1. - u + i) + corner(i as i32 + 1, j) * (u - i);
+        row(j as i32) * (1. - v + j) + row(j as i32 + 1) * (v - j)
+    };
+    let told = clues::Clues::make(secret, &wall.skin, &face, &floor)?;
+    at.position.y -= wall.skin.down;
+    let stands = std::mem::take(&mut wall.stands).prepare();
+    let wall_rock = rock::PreparedWall { warren, secret: secret.clone(), stands, at };
+    Ok((wall, told, wall_rock))
 }
 
 /// The chest that a false bottom is in, how it looks: one of the place's own or of a delve's plan.
@@ -1131,7 +1152,9 @@ fn hidden_find(
     };
     let find = finds::Find::make(secret, paint, chest_over(w, secret), name, &floor)?;
     let base = Place::new(x, y, z).with_yaw_deg(secret.yaw_deg);
-    scenery.extend(find.stands.into_iter().map(|m| (m.prepare(), base)));
+    // A loose stone looks like the wall round it until somebody notices it.
+    let (with, stands) = if *is == Hides::Stone { (find.stands, vec![]) } else { (vec![], find.stands) };
+    scenery.extend(stands.into_iter().map(|m| (m.prepare(), base)));
     if let Some(half) = find.half {
         solids.push((Place::new(x, y + half.y, z).with_yaw_deg(secret.yaw_deg), half));
     }
@@ -1141,7 +1164,7 @@ fn hidden_find(
         yaw_deg: secret.yaw_deg,
         kind: PreparedFixtureKind::Hidden { is: *is, moves: find.moves.map(|(mesh, lies)| (mesh.prepare(), lies)) },
     };
-    Ok((made, clues::Clues::itself(secret, find.sign, *is == Hides::Writing)))
+    Ok((made, clues::Clues::itself(secret, find.sign, *is == Hides::Writing, with)))
 }
 
 /// What comes out of the wall or up out of the chest where something small is hidden.
@@ -1273,6 +1296,14 @@ fn collider_stand(world: &mut World, foot: Place, half: Vec3) -> EngineResult<()
     Ok(())
 }
 
+/// What holds something written: the thing it is on, or the altar. How high its top is, when pages lie on a thing.
+fn stand_written(world: &mut World, on: Option<&notes::Stand>, altar: &PreparedMesh, foot: Place) -> EngineResult<Option<f32>> {
+    match on {
+        Some(on) => stand_note(world, on, foot),
+        None => stand_solid(world, altar, foot, Vec3::new(0.75, 0.6, 0.4)).map(|()| None),
+    }
+}
+
 /// Sets down what a note is on. How high its pages lie, if it has any.
 fn stand_note(world: &mut World, on: &notes::Stand, foot: Place) -> EngineResult<Option<f32>> {
     let (first, rest) = on.meshes.split_first().ok_or_else(|| EngineError::InvalidValue("a note is on nothing".into()))?;
@@ -1360,6 +1391,10 @@ pub struct DelveSet {
     turns: usize,
     moving: Vec<usize>,
     clues: clues::Shown,
+    /// The rock before the false walls.
+    rocks: rock::Rocks,
+    /// The loose stones: their parts, and whether nobody sees them yet.
+    loose: Vec<(String, Vec<EntityId>, bool)>,
     roosts: moths::Roosts,
     hazards: Vec<LiveVent>,
     /// What of it was heard since it was last asked, and where.
@@ -1422,9 +1457,14 @@ impl DelveSet {
                 self.follow(host, id);
             }
         }
+        self.rocks.sync(world, host, who, dt)?;
         if dt > 0. {
             for i in (0..self.moving.len()).rev() {
                 let fx = &mut self.synced[self.moving[i]];
+                // (It waits until the rock before it is out of the way.)
+                if fx.open && self.rocks.holds(&fx.id) {
+                    continue;
+                }
                 let Some(t) = fx.travel.step(fx.open, dt, fx.seconds) else {
                     self.moving.swap_remove(i);
                     continue;
@@ -1435,7 +1475,14 @@ impl DelveSet {
             }
         }
         self.clock_s = (self.clock_s + dt) % 3600.;
-        self.clues.sync(world, host, who, self.clock_s, dt)?;
+        self.clues.sync(world, host, &self.rocks, who, self.clock_s, dt)?;
+        for (id, parts, hidden) in &mut self.loose {
+            let unseen = self.clues.unseen(id);
+            if *hidden != unseen {
+                *hidden = unseen;
+                parts.iter().try_for_each(|part| world.set_unseen(*part, unseen))?;
+            }
+        }
         self.heard.extend(self.roosts.sync(world, host, self.clock_s, dt)?.map(|at| ("moths", at)));
         for f in &mut self.hazards {
             let phase = host.hazard_phase(f.id()).unwrap_or(HazardPhase::Dormant);

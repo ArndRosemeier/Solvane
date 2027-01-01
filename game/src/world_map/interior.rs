@@ -81,7 +81,8 @@ impl Floor {
             let end = [p[0], eye[1], p[1]];
             !s.doors.blocks(eye.into(), end.into())
                 && self.walls.as_ref().is_none_or(|m| m.clear(self.at, p))
-                && self.cave.as_ref().is_none_or(|w| w.clear_line(eye, end))
+                // (A bay drawn before a false wall would give it away.)
+                && self.cave.as_ref().is_none_or(|w| w.clear_line(eye, end) && !w.plugged(end))
         });
     }
 

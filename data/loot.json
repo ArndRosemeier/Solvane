@@ -1,86 +1,15 @@
 {
-  "note": "Drops, affixes, aspects, regional bias and seeded items (GAPS LOT-01, LOT-05..07, LOT-12..13). The roller is rules/src/loot.rs. Data wins over the bible. Magic items (Uncommon and better) are rare from ordinary mobs so they feel special (Arnd, 2026-12-12): about 1 in 6 item drops of a Standard, 1 in 14 of a minion; bosses keep theirs. Very low level drops are plain: items.json mundane. Gear carriers use rank odds and can carry bags. A keepsake is one lost ring or trinket, independent of rank and level. Game animals carry neither. Authored treasure and guaranteed dungeon caches are separate.",
+  "note": "Drops, affixes, aspects, regional bias and seeded items (GAPS LOT-01, LOT-05..07, LOT-12..13). The roller is rules/src/loot.rs. Data wins over the bible. Most finds are plain things, more or less well made (`craft`); magic ones (Uncommon and better) are rare so they feel special (Arnd, 2027-01-01): a Standard leaves one in about 100 kills. A boss leaves one magic piece and `masterworks` plain masterwork ones. Very low level drops are plain: items.json mundane. Gear carriers use rank odds and can carry bags. A keepsake is one lost ring or trinket, independent of rank and level. Game animals carry neither. Authored treasure and guaranteed dungeon caches are separate.",
   "ranks": {
-    "minion": {
-      "item_chance": 0.06,
-      "items": [
-        1,
-        1
-      ],
-      "purse_share": 0.5,
-      "coin": 0.5,
-      "rarity": {
-        "common": 0.93,
-        "uncommon": 0.065,
-        "rare": 0.005,
-        "exquisite": 0.0,
-        "mythic": 0.0
-      }
-    },
-    "standard": {
-      "item_chance": 0.15,
-      "items": [
-        1,
-        1
-      ],
-      "purse_share": 0.75,
-      "coin": 1.0,
-      "rarity": {
-        "common": 0.84,
-        "uncommon": 0.14,
-        "rare": 0.018,
-        "exquisite": 0.002,
-        "mythic": 0.0
-      }
-    },
-    "veteran": {
-      "item_chance": 0.45,
-      "items": [
-        1,
-        1
-      ],
-      "purse_share": 0.9,
-      "coin": 2.5,
-      "rarity": {
-        "common": 0.6,
-        "uncommon": 0.3,
-        "rare": 0.09,
-        "exquisite": 0.01,
-        "mythic": 0.0
-      }
-    },
-    "boss": {
-      "item_chance": 1.0,
-      "items": [
-        2,
-        2
-      ],
-      "purse_share": 1.0,
-      "coin": 6.0,
-      "rarity": {
-        "common": 0.0,
-        "uncommon": 0.25,
-        "rare": 0.5,
-        "exquisite": 0.25,
-        "mythic": 0.0
-      }
-    },
-    "sovereign": {
-      "item_chance": 1.0,
-      "items": [
-        3,
-        3
-      ],
-      "purse_share": 1.0,
-      "coin": 12.0,
-      "rarity": {
-        "common": 0.0,
-        "uncommon": 0.0,
-        "rare": 0.35,
-        "exquisite": 0.55,
-        "mythic": 0.1
-      }
-    }
+    "minion": {"item_chance": 0.06, "items": [1, 1], "purse_share": 0.5, "coin": 0.5, "rarity": {"common": 0.96, "uncommon": 0.036, "rare": 0.004, "exquisite": 0.0, "mythic": 0.0}, "masterworks": 0, "craft": {"ordinary": 0.85, "fine": 0.13, "masterwork": 0.02}},
+    "standard": {"item_chance": 0.15, "items": [1, 1], "purse_share": 0.75, "coin": 1.0, "rarity": {"common": 0.934, "uncommon": 0.05, "rare": 0.014, "exquisite": 0.002, "mythic": 0.0}, "masterworks": 0, "craft": {"ordinary": 0.78, "fine": 0.18, "masterwork": 0.04}},
+    "veteran": {"item_chance": 0.45, "items": [1, 1], "purse_share": 0.9, "coin": 2.5, "rarity": {"common": 0.9, "uncommon": 0.07, "rare": 0.025, "exquisite": 0.005, "mythic": 0.0}, "masterworks": 0, "craft": {"ordinary": 0.5, "fine": 0.4, "masterwork": 0.1}},
+    "boss": {"item_chance": 1.0, "items": [1, 1], "purse_share": 1.0, "coin": 6.0, "rarity": {"common": 0.0, "uncommon": 0.3, "rare": 0.45, "exquisite": 0.25, "mythic": 0.0}, "masterworks": 1, "craft": {"ordinary": 0.0, "fine": 0.5, "masterwork": 0.5}},
+    "sovereign": {"item_chance": 1.0, "items": [2, 2], "purse_share": 1.0, "coin": 12.0, "rarity": {"common": 0.0, "uncommon": 0.0, "rare": 0.35, "exquisite": 0.5, "mythic": 0.15}, "masterworks": 1, "craft": {"ordinary": 0.0, "fine": 0.0, "masterwork": 1.0}}
+  },
+  "good_finds": {
+    "note": "What a veteran is sure to leave, and what its keepsake is (Arnd, 2027-01-01): something good. `common` is a plain masterwork here; about one in three is magic.",
+    "rarity": {"common": 0.67, "uncommon": 0.22, "rare": 0.09, "exquisite": 0.02}
   },
   "coin": {
     "a": 3,
@@ -93,7 +22,7 @@
   ],
   "dungeon": {
     "upgrade_chance": 0.1,
-    "note": "Inside a dungeon each item has this chance to move up one rarity step (never past Exquisite from a non-Sovereign)."
+    "note": "Inside a dungeon each item has this chance to be one step better: a plain one better made, a magic one of the next rarity (never past Exquisite)."
   },
   "keepsake_chance": 0.01,
   "mob_families": {
@@ -685,29 +614,12 @@
   "trophy_value": 2.0,
   "trophy_note": "Coin carriers always pay at least one copper on the ordinary share. The rank's purse_share spreads the former chance-weighted payout across every kill to keep wages stable. Trophies retain their full value of coin(level) × rank coin × trophy_value. Families without purses usually leave a trophy, so hunters earn more from hides and parts without increasing gear drops.",
   "bags": {
-    "note": "Bags a kill can leave on the body (rules/src/loot.rs roll_bag, its own random stream). Rarity from the rank's table; cells from economy.json inventory.bag_sizes (common = the vendor size). Value = economy.json prices.bag at the mob's level x value_mult.",
-    "drop_chance": {
-      "minion": 0.008,
-      "standard": 0.02,
-      "veteran": 0.05,
-      "boss": 0.15,
-      "sovereign": 0.3
-    },
-    "names": {
-      "common": "Patched Sack",
-      "uncommon": "Stitched Hide Bag",
-      "rare": "Waywarden's Pack",
-      "exquisite": "Loomweave Satchel",
-      "mythic": "Bag of Folded Leagues"
-    },
-    "value_mult": {
-      "common": 1.0,
-      "uncommon": 1.6,
-      "rare": 2.6,
-      "exquisite": 4.5,
-      "mythic": 8.0
-    },
-    "weight": 1.0
+    "note": "Bags a kill can leave on the body (rules/src/loot.rs roll_bag, its own random stream). Rarity from `rarity` by rank; cells from economy.json inventory.bag_sizes (common = the vendor size). Value = economy.json prices.bag at the mob's level x value_mult.",
+    "drop_chance": {"minion": 0.008, "standard": 0.02, "veteran": 0.05, "boss": 0.15, "sovereign": 0.3},
+    "names": {"common": "Patched Sack", "uncommon": "Stitched Hide Bag", "rare": "Waywarden's Pack", "exquisite": "Loomweave Satchel", "mythic": "Bag of Folded Leagues"},
+    "value_mult": {"common": 1.0, "uncommon": 1.6, "rare": 2.6, "exquisite": 4.5, "mythic": 8.0},
+    "weight": 1.0,
+    "rarity": {"minion": {"common": 0.93, "uncommon": 0.065, "rare": 0.005, "exquisite": 0.0, "mythic": 0.0}, "standard": {"common": 0.84, "uncommon": 0.14, "rare": 0.018, "exquisite": 0.002, "mythic": 0.0}, "veteran": {"common": 0.6, "uncommon": 0.3, "rare": 0.09, "exquisite": 0.01, "mythic": 0.0}, "boss": {"common": 0.0, "uncommon": 0.25, "rare": 0.5, "exquisite": 0.25, "mythic": 0.0}, "sovereign": {"common": 0.0, "uncommon": 0.0, "rare": 0.35, "exquisite": 0.55, "mythic": 0.1}}
   },
   "seeded": {
     "boss_first_kill": 1.0,
@@ -717,1199 +629,82 @@
   },
   "co_op": "personal",
   "usable_bias": 0.6,
-  "class_affix_floor": 0.15,
-  "class_affix_note": "Those usable drops also lean their affixes to the looter's class: an affix's weight is multiplied by floor + (1 - floor) x the share of its stats the class uses (Rules::stat_use). An affix the class cannot use keeps 15% of its weight, so off-class rolls still happen.",
+  "class_affix_floor": 0.05,
+  "class_affix_note": "Those usable drops also lean their affixes to the looter's class: an affix's weight is multiplied by floor + (1 - floor) x how much the class uses its stat (Rules::stat_use). An affix the class cannot use keeps this floor of its weight, so off-class rolls still happen.",
   "usable_note": "Personal loot: 60% of item drops are a base the looter's class can use (its own armour weight, its weapons, its focus); the rest is anything, for salvage, vendors or a friend.",
   "affix_families": [
-    {
-      "id": "martial_might",
-      "kind": "prefix",
-      "name": "Martial Might",
-      "slots": [
-        "weapon",
-        "armor",
-        "jewelry",
-        "cloak"
-      ],
-      "tags": [
-        "martial",
-        "melee"
-      ]
-    },
-    {
-      "id": "skirmisher_finesse",
-      "kind": "prefix",
-      "name": "Skirmisher Finesse",
-      "slots": [
-        "weapon",
-        "armor",
-        "jewelry",
-        "cloak"
-      ],
-      "tags": [
-        "skirmisher",
-        "melee"
-      ]
-    },
-    {
-      "id": "bastion_bulwark",
-      "kind": "prefix",
-      "name": "Bastion Bulwark",
-      "slots": [
-        "weapon",
-        "armor",
-        "jewelry",
-        "cloak"
-      ],
-      "tags": [
-        "bastion",
-        "tank"
-      ]
-    },
-    {
-      "id": "ley_veil_arcana",
-      "kind": "prefix",
-      "name": "Ley & Veil Arcana",
-      "slots": [
-        "weapon",
-        "armor",
-        "jewelry",
-        "cloak",
-        "class_focus",
-        "light"
-      ],
-      "tags": [
-        "arcana",
-        "caster"
-      ]
-    },
-    {
-      "id": "sacred_primal_grace",
-      "kind": "prefix",
-      "name": "Sacred & Primal Grace",
-      "slots": [
-        "weapon",
-        "armor",
-        "jewelry",
-        "cloak",
-        "class_focus",
-        "light"
-      ],
-      "tags": [
-        "grace",
-        "healer"
-      ]
-    },
-    {
-      "id": "dread_siphon",
-      "kind": "prefix",
-      "name": "Dread & Siphon",
-      "slots": [
-        "weapon",
-        "armor",
-        "jewelry",
-        "cloak",
-        "class_focus"
-      ],
-      "tags": [
-        "dread",
-        "shadow"
-      ]
-    },
-    {
-      "id": "dual_attributes",
-      "kind": "suffix",
-      "name": "Dual Attributes",
-      "slots": [
-        "weapon",
-        "armor",
-        "jewelry",
-        "cloak",
-        "class_focus",
-        "light"
-      ],
-      "tags": [
-        "dual"
-      ]
-    },
-    {
-      "id": "elemental_wards",
-      "kind": "suffix",
-      "name": "Elemental & Planar Wards",
-      "slots": [
-        "armor",
-        "jewelry",
-        "cloak",
-        "light"
-      ],
-      "tags": [
-        "ward"
-      ]
-    },
-    {
-      "id": "sustain_recovery",
-      "kind": "suffix",
-      "name": "Sustain & Recovery",
-      "slots": [
-        "armor",
-        "jewelry",
-        "cloak",
-        "class_focus",
-        "light"
-      ],
-      "tags": [
-        "sustain"
-      ]
-    },
-    {
-      "id": "tactical_edge",
-      "kind": "suffix",
-      "name": "Tactical Edge",
-      "slots": [
-        "armor",
-        "jewelry",
-        "cloak",
-        "light",
-        "class_focus"
-      ],
-      "tags": [
-        "tactical"
-      ]
-    }
+    {"id": "martial_might", "kind": "prefix", "name": "Martial Might", "slots": ["weapon", "armor", "jewelry", "cloak", "class_focus", "light"]},
+    {"id": "skirmisher_finesse", "kind": "prefix", "name": "Skirmisher Finesse", "slots": ["weapon", "armor", "jewelry", "cloak", "class_focus", "light"]},
+    {"id": "bastion_bulwark", "kind": "prefix", "name": "Bastion Bulwark", "slots": ["weapon", "armor", "jewelry", "cloak", "class_focus", "light"]},
+    {"id": "ley_veil_arcana", "kind": "prefix", "name": "Ley & Veil Arcana", "slots": ["weapon", "armor", "jewelry", "cloak", "class_focus", "light"]},
+    {"id": "sacred_primal_grace", "kind": "prefix", "name": "Sacred & Primal Grace", "slots": ["weapon", "armor", "jewelry", "cloak", "class_focus", "light"]},
+    {"id": "dread_siphon", "kind": "prefix", "name": "Dread & Siphon", "slots": ["weapon", "armor", "jewelry", "cloak", "class_focus", "light"]},
+    {"id": "beasts", "kind": "suffix", "name": "Beasts", "slots": ["weapon", "armor", "jewelry", "cloak", "class_focus", "light"]},
+    {"id": "elemental_wards", "kind": "suffix", "name": "Elemental & Planar Wards", "slots": ["armor", "jewelry", "cloak", "light"]},
+    {"id": "sustain_recovery", "kind": "suffix", "name": "Sustain & Recovery", "slots": ["armor", "jewelry", "cloak", "class_focus", "light"]},
+    {"id": "tactical_edge", "kind": "suffix", "name": "Tactical Edge", "slots": ["armor", "jewelry", "cloak", "light", "class_focus"]}
   ],
   "affixes": [
-    {
-      "id": "ironbound",
-      "family": "martial_might",
-      "name": "Ironbound",
-      "min_ilvl": 1,
-      "weight": 10,
-      "stats": [
-        {
-          "stat": "str",
-          "share": 1
-        }
-      ],
-      "tags": []
-    },
-    {
-      "id": "cleaving",
-      "family": "martial_might",
-      "name": "Cleaving",
-      "min_ilvl": 5,
-      "weight": 8,
-      "stats": [
-        {
-          "stat": "str",
-          "share": 0.5
-        },
-        {
-          "stat": "attack_power",
-          "share": 0.5
-        }
-      ],
-      "tags": [],
-      "slots": [
-        "weapon",
-        "armor",
-        "jewelry"
-      ]
-    },
-    {
-      "id": "crag_forged",
-      "family": "martial_might",
-      "name": "Crag-Forged",
-      "min_ilvl": 18,
-      "weight": 6,
-      "stats": [
-        {
-          "stat": "str",
-          "share": 0.6
-        },
-        {
-          "stat": "armor_pen_pct",
-          "share": 0.4
-        }
-      ],
-      "tags": [
-        "ironspine"
-      ]
-    },
-    {
-      "id": "warlords",
-      "family": "martial_might",
-      "name": "Warlord's",
-      "min_ilvl": 30,
-      "weight": 5,
-      "stats": [
-        {
-          "stat": "str",
-          "share": 0.5
-        },
-        {
-          "stat": "attack_power",
-          "share": 0.3
-        },
-        {
-          "stat": "crit_pct",
-          "share": 0.2
-        }
-      ],
-      "tags": []
-    },
-    {
-      "id": "titan_struck",
-      "family": "martial_might",
-      "name": "Titan-Struck",
-      "min_ilvl": 44,
-      "weight": 4,
-      "stats": [
-        {
-          "stat": "str",
-          "share": 0.5
-        },
-        {
-          "stat": "attack_power",
-          "share": 0.25
-        },
-        {
-          "stat": "armor_pen_pct",
-          "share": 0.25
-        }
-      ],
-      "tags": [
-        "frost"
-      ]
-    },
-    {
-      "id": "swift",
-      "family": "skirmisher_finesse",
-      "name": "Swift",
-      "min_ilvl": 1,
-      "weight": 10,
-      "stats": [
-        {
-          "stat": "dex",
-          "share": 0.6
-        },
-        {
-          "stat": "melee_haste_pct",
-          "share": 0.4
-        }
-      ],
-      "tags": []
-    },
-    {
-      "id": "whispering",
-      "family": "skirmisher_finesse",
-      "name": "Whispering",
-      "min_ilvl": 8,
-      "weight": 8,
-      "stats": [
-        {
-          "stat": "dex",
-          "share": 0.7
-        },
-        {
-          "stat": "stealth_rating",
-          "share": 0.3
-        }
-      ],
-      "tags": [
-        "umbral"
-      ]
-    },
-    {
-      "id": "razor",
-      "family": "skirmisher_finesse",
-      "name": "Razor",
-      "min_ilvl": 15,
-      "weight": 6,
-      "stats": [
-        {
-          "stat": "dex",
-          "share": 0.5
-        },
-        {
-          "stat": "crit_pct",
-          "share": 0.5
-        }
-      ],
-      "tags": []
-    },
-    {
-      "id": "gale_fletched",
-      "family": "skirmisher_finesse",
-      "name": "Gale-Fletched",
-      "min_ilvl": 22,
-      "weight": 5,
-      "stats": [
-        {
-          "stat": "dex",
-          "share": 0.5
-        },
-        {
-          "stat": "crit_pct",
-          "share": 0.25
-        },
-        {
-          "stat": "melee_haste_pct",
-          "share": 0.25
-        }
-      ],
-      "tags": [
-        "sylvan"
-      ],
-      "slots": [
-        "weapon",
-        "armor",
-        "class_focus"
-      ]
-    },
-    {
-      "id": "shadow_edged",
-      "family": "skirmisher_finesse",
-      "name": "Shadow-Edged",
-      "min_ilvl": 34,
-      "weight": 4,
-      "stats": [
-        {
-          "stat": "dex",
-          "share": 0.5
-        },
-        {
-          "stat": "dodge_pct",
-          "share": 0.25
-        },
-        {
-          "stat": "crit_pct",
-          "share": 0.25
-        }
-      ],
-      "tags": [
-        "umbral"
-      ]
-    },
-    {
-      "id": "stalwart",
-      "family": "bastion_bulwark",
-      "name": "Stalwart",
-      "min_ilvl": 1,
-      "weight": 10,
-      "stats": [
-        {
-          "stat": "str",
-          "share": 1
-        }
-      ],
-      "tags": []
-    },
-    {
-      "id": "granite",
-      "family": "bastion_bulwark",
-      "name": "Granite",
-      "min_ilvl": 6,
-      "weight": 8,
-      "stats": [
-        {
-          "stat": "str",
-          "share": 0.5
-        },
-        {
-          "stat": "armor",
-          "share": 0.5
-        }
-      ],
-      "tags": [
-        "ironspine"
-      ]
-    },
-    {
-      "id": "shield_sworn",
-      "family": "bastion_bulwark",
-      "name": "Shield-Sworn",
-      "min_ilvl": 12,
-      "weight": 6,
-      "stats": [
-        {
-          "stat": "str",
-          "share": 0.5
-        },
-        {
-          "stat": "block_pct",
-          "share": 0.25
-        },
-        {
-          "stat": "block_value",
-          "share": 0.25
-        }
-      ],
-      "tags": [],
-      "slots": [
-        "weapon",
-        "armor"
-      ]
-    },
-    {
-      "id": "unyielding",
-      "family": "bastion_bulwark",
-      "name": "Unyielding",
-      "min_ilvl": 24,
-      "weight": 5,
-      "stats": [
-        {
-          "stat": "str",
-          "share": 0.6
-        },
-        {
-          "stat": "poise_pct",
-          "share": 0.4
-        }
-      ],
-      "tags": [
-        "frost"
-      ]
-    },
-    {
-      "id": "bastion",
-      "family": "bastion_bulwark",
-      "name": "Bastion",
-      "min_ilvl": 36,
-      "weight": 4,
-      "stats": [
-        {
-          "stat": "str",
-          "share": 0.5
-        },
-        {
-          "stat": "max_hp",
-          "share": 0.5
-        }
-      ],
-      "tags": []
-    },
-    {
-      "id": "runic",
-      "family": "ley_veil_arcana",
-      "name": "Runic",
-      "min_ilvl": 1,
-      "weight": 10,
-      "stats": [
-        {
-          "stat": "res",
-          "share": 1
-        }
-      ],
-      "tags": []
-    },
-    {
-      "id": "ley_woven",
-      "family": "ley_veil_arcana",
-      "name": "Ley-Woven",
-      "min_ilvl": 6,
-      "weight": 8,
-      "stats": [
-        {
-          "stat": "res",
-          "share": 0.5
-        },
-        {
-          "stat": "spell_power",
-          "share": 0.5
-        }
-      ],
-      "tags": []
-    },
-    {
-      "id": "astral",
-      "family": "ley_veil_arcana",
-      "name": "Astral",
-      "min_ilvl": 14,
-      "weight": 6,
-      "stats": [
-        {
-          "stat": "res",
-          "share": 0.5
-        },
-        {
-          "stat": "max_mana",
-          "share": 0.5
-        }
-      ],
-      "tags": [
-        "planar"
-      ]
-    },
-    {
-      "id": "star_touched",
-      "family": "ley_veil_arcana",
-      "name": "Star-Touched",
-      "min_ilvl": 26,
-      "weight": 5,
-      "stats": [
-        {
-          "stat": "res",
-          "share": 0.5
-        },
-        {
-          "stat": "spell_crit_pct",
-          "share": 0.5
-        }
-      ],
-      "tags": [
-        "planar"
-      ]
-    },
-    {
-      "id": "prismatic",
-      "family": "ley_veil_arcana",
-      "name": "Prismatic",
-      "min_ilvl": 40,
-      "weight": 4,
-      "stats": [
-        {
-          "stat": "res",
-          "share": 0.4
-        },
-        {
-          "stat": "spell_power",
-          "share": 0.3
-        },
-        {
-          "stat": "spell_haste_pct",
-          "share": 0.3
-        }
-      ],
-      "tags": [
-        "planar"
-      ]
-    },
-    {
-      "id": "hearth_lit",
-      "family": "sacred_primal_grace",
-      "name": "Hearth-Lit",
-      "min_ilvl": 1,
-      "weight": 10,
-      "stats": [
-        {
-          "stat": "res",
-          "share": 1
-        }
-      ],
-      "tags": []
-    },
-    {
-      "id": "verdant",
-      "family": "sacred_primal_grace",
-      "name": "Verdant",
-      "min_ilvl": 6,
-      "weight": 8,
-      "stats": [
-        {
-          "stat": "res",
-          "share": 0.5
-        },
-        {
-          "stat": "healing_power",
-          "share": 0.5
-        }
-      ],
-      "tags": [
-        "sylvan"
-      ]
-    },
-    {
-      "id": "living_sap",
-      "family": "sacred_primal_grace",
-      "name": "Living-Sap",
-      "min_ilvl": 14,
-      "weight": 6,
-      "stats": [
-        {
-          "stat": "res",
-          "share": 0.5
-        },
-        {
-          "stat": "mana_regen",
-          "share": 0.5
-        }
-      ],
-      "tags": [
-        "sylvan"
-      ]
-    },
-    {
-      "id": "dawn_blessed",
-      "family": "sacred_primal_grace",
-      "name": "Dawn-Blessed",
-      "min_ilvl": 20,
-      "weight": 5,
-      "stats": [
-        {
-          "stat": "res",
-          "share": 0.5
-        },
-        {
-          "stat": "undead_bane_pct",
-          "share": 0.5
-        }
-      ],
-      "tags": [
-        "undead_bane"
-      ]
-    },
-    {
-      "id": "ancestral",
-      "family": "sacred_primal_grace",
-      "name": "Ancestral",
-      "min_ilvl": 38,
-      "weight": 4,
-      "stats": [
-        {
-          "stat": "res",
-          "share": 0.4
-        },
-        {
-          "stat": "healing_power",
-          "share": 0.3
-        },
-        {
-          "stat": "mana_regen",
-          "share": 0.3
-        }
-      ],
-      "tags": []
-    },
-    {
-      "id": "ashen",
-      "family": "dread_siphon",
-      "name": "Ashen",
-      "min_ilvl": 1,
-      "weight": 10,
-      "stats": [
-        {
-          "stat": "res",
-          "share": 1
-        }
-      ],
-      "tags": []
-    },
-    {
-      "id": "hollowed",
-      "family": "dread_siphon",
-      "name": "Hollowed",
-      "min_ilvl": 8,
-      "weight": 8,
-      "stats": [
-        {
-          "stat": "res",
-          "share": 0.5
-        },
-        {
-          "stat": "dot_power_pct",
-          "share": 0.5
-        }
-      ],
-      "tags": [
-        "undead"
-      ]
-    },
-    {
-      "id": "night_veined",
-      "family": "dread_siphon",
-      "name": "Night-Veined",
-      "min_ilvl": 16,
-      "weight": 6,
-      "stats": [
-        {
-          "stat": "res",
-          "share": 0.5
-        },
-        {
-          "stat": "threat_pct",
-          "share": 0.5
-        }
-      ],
-      "tags": [
-        "umbral"
-      ]
-    },
-    {
-      "id": "veiled",
-      "family": "dread_siphon",
-      "name": "Veiled",
-      "min_ilvl": 24,
-      "weight": 5,
-      "stats": [
-        {
-          "stat": "res",
-          "share": 0.5
-        },
-        {
-          "stat": "pet_power_pct",
-          "share": 0.5
-        }
-      ],
-      "tags": []
-    },
-    {
-      "id": "blood_drinkers",
-      "family": "dread_siphon",
-      "name": "Blood-Drinker's",
-      "min_ilvl": 34,
-      "weight": 4,
-      "stats": [
-        {
-          "stat": "res",
-          "share": 0.5
-        },
-        {
-          "stat": "lifesteal_pct",
-          "share": 0.5
-        }
-      ],
-      "tags": []
-    },
-    {
-      "id": "of_the_bear",
-      "family": "dual_attributes",
-      "name": "of the Bear",
-      "min_ilvl": 1,
-      "weight": 10,
-      "stats": [
-        {
-          "stat": "str",
-          "share": 1
-        }
-      ],
-      "tags": []
-    },
-    {
-      "id": "of_the_owl",
-      "family": "dual_attributes",
-      "name": "of the Owl",
-      "min_ilvl": 1,
-      "weight": 10,
-      "stats": [
-        {
-          "stat": "res",
-          "share": 1
-        }
-      ],
-      "tags": []
-    },
-    {
-      "id": "of_the_wolf",
-      "family": "dual_attributes",
-      "name": "of the Wolf",
-      "min_ilvl": 1,
-      "weight": 10,
-      "stats": [
-        {
-          "stat": "str",
-          "share": 0.5
-        },
-        {
-          "stat": "dex",
-          "share": 0.5
-        }
-      ],
-      "tags": []
-    },
-    {
-      "id": "of_the_sovereign",
-      "family": "dual_attributes",
-      "name": "of the Sovereign",
-      "min_ilvl": 1,
-      "weight": 8,
-      "stats": [
-        {
-          "stat": "res",
-          "share": 0.6
-        },
-        {
-          "stat": "dex",
-          "share": 0.4
-        }
-      ],
-      "tags": []
-    },
-    {
-      "id": "of_the_boar",
-      "family": "dual_attributes",
-      "name": "of the Boar",
-      "min_ilvl": 1,
-      "weight": 8,
-      "stats": [
-        {
-          "stat": "str",
-          "share": 0.6
-        },
-        {
-          "stat": "dex",
-          "share": 0.4
-        }
-      ],
-      "tags": []
-    },
-    {
-      "id": "of_the_stag",
-      "family": "dual_attributes",
-      "name": "of the Stag",
-      "min_ilvl": 1,
-      "weight": 8,
-      "stats": [
-        {
-          "stat": "str",
-          "share": 0.5
-        },
-        {
-          "stat": "res",
-          "share": 0.5
-        }
-      ],
-      "tags": []
-    },
-    {
-      "id": "of_the_raven",
-      "family": "dual_attributes",
-      "name": "of the Raven",
-      "min_ilvl": 1,
-      "weight": 8,
-      "stats": [
-        {
-          "stat": "dex",
-          "share": 0.5
-        },
-        {
-          "stat": "res",
-          "share": 0.5
-        }
-      ],
-      "tags": []
-    },
-    {
-      "id": "of_the_lynx",
-      "family": "dual_attributes",
-      "name": "of the Lynx",
-      "min_ilvl": 1,
-      "weight": 6,
-      "stats": [
-        {
-          "stat": "dex",
-          "share": 1
-        }
-      ],
-      "tags": []
-    },
-    {
-      "id": "of_the_hearth",
-      "family": "elemental_wards",
-      "name": "of the Hearth",
-      "min_ilvl": 1,
-      "weight": 5,
-      "stats": [
-        {
-          "stat": "res_fire",
-          "share": 1
-        }
-      ],
-      "tags": [
-        "fire_res"
-      ]
-    },
-    {
-      "id": "of_the_glacier",
-      "family": "elemental_wards",
-      "name": "of the Glacier",
-      "min_ilvl": 1,
-      "weight": 5,
-      "stats": [
-        {
-          "stat": "res_cold",
-          "share": 1
-        }
-      ],
-      "tags": [
-        "cold_res"
-      ]
-    },
-    {
-      "id": "of_silver_moss",
-      "family": "elemental_wards",
-      "name": "of Silver-Moss",
-      "min_ilvl": 1,
-      "weight": 5,
-      "stats": [
-        {
-          "stat": "res_disease",
-          "share": 1
-        }
-      ],
-      "tags": [
-        "disease_res"
-      ]
-    },
-    {
-      "id": "of_venom_ward",
-      "family": "elemental_wards",
-      "name": "of Venom-Ward",
-      "min_ilvl": 1,
-      "weight": 5,
-      "stats": [
-        {
-          "stat": "res_poison",
-          "share": 1
-        }
-      ],
-      "tags": [
-        "poison_res"
-      ]
-    },
-    {
-      "id": "of_the_mirror",
-      "family": "elemental_wards",
-      "name": "of the Mirror",
-      "min_ilvl": 10,
-      "weight": 4,
-      "stats": [
-        {
-          "stat": "res_arcane",
-          "share": 1
-        }
-      ],
-      "tags": [
-        "arcane_res"
-      ]
-    },
-    {
-      "id": "of_dusk_guard",
-      "family": "elemental_wards",
-      "name": "of Dusk-Guard",
-      "min_ilvl": 10,
-      "weight": 4,
-      "stats": [
-        {
-          "stat": "res_shadow",
-          "share": 1
-        }
-      ],
-      "tags": [
-        "shadow_res"
-      ]
-    },
-    {
-      "id": "of_renewal",
-      "family": "sustain_recovery",
-      "name": "of Renewal",
-      "min_ilvl": 1,
-      "weight": 5,
-      "stats": [
-        {
-          "stat": "hp_regen",
-          "share": 1
-        }
-      ],
-      "tags": []
-    },
-    {
-      "id": "of_the_campfire",
-      "family": "sustain_recovery",
-      "name": "of the Campfire",
-      "min_ilvl": 1,
-      "weight": 4,
-      "stats": [
-        {
-          "stat": "hp_regen",
-          "share": 0.5
-        },
-        {
-          "stat": "healing_taken_pct",
-          "share": 0.5
-        }
-      ],
-      "tags": []
-    },
-    {
-      "id": "of_clarity",
-      "family": "sustain_recovery",
-      "name": "of Clarity",
-      "min_ilvl": 5,
-      "weight": 5,
-      "stats": [
-        {
-          "stat": "mana_regen",
-          "share": 0.6
-        },
-        {
-          "stat": "endurance_regen",
-          "share": 0.4
-        }
-      ],
-      "tags": []
-    },
-    {
-      "id": "of_second_wind",
-      "family": "sustain_recovery",
-      "name": "of Second Wind",
-      "min_ilvl": 10,
-      "weight": 4,
-      "stats": [
-        {
-          "stat": "endurance_regen",
-          "share": 0.6
-        },
-        {
-          "stat": "str",
-          "share": 0.4
-        }
-      ],
-      "tags": []
-    },
-    {
-      "id": "of_the_crag",
-      "family": "tactical_edge",
-      "name": "of the Crag",
-      "min_ilvl": 1,
-      "weight": 4,
-      "stats": [
-        {
-          "stat": "climb_pct",
-          "share": 0.6
-        },
-        {
-          "stat": "dex",
-          "share": 0.4
-        }
-      ],
-      "tags": [],
-      "slots": [
-        "armor"
-      ],
-      "only": [
-        "hands",
-        "feet",
-        "waist"
-      ]
-    },
-    {
-      "id": "sure_grip",
-      "family": "skirmisher_finesse",
-      "name": "Sure-Grip",
-      "min_ilvl": 4,
-      "weight": 5,
-      "stats": [
-        {
-          "stat": "dex",
-          "share": 0.6
-        },
-        {
-          "stat": "climb_pct",
-          "share": 0.4
-        }
-      ],
-      "tags": [],
-      "slots": [
-        "armor"
-      ],
-      "only": [
-        "hands",
-        "feet"
-      ]
-    },
-    {
-      "id": "of_keen_sight",
-      "family": "tactical_edge",
-      "name": "of Keen Sight",
-      "min_ilvl": 1,
-      "weight": 4,
-      "stats": [
-        {
-          "stat": "light_radius_m",
-          "share": 0.5
-        },
-        {
-          "stat": "detection_rating",
-          "share": 0.5
-        }
-      ],
-      "tags": [],
-      "slots": [
-        "armor",
-        "jewelry",
-        "light"
-      ]
-    },
-    {
-      "id": "of_silent_steps",
-      "family": "tactical_edge",
-      "name": "of Silent Steps",
-      "min_ilvl": 8,
-      "weight": 4,
-      "stats": [
-        {
-          "stat": "stealth_rating",
-          "share": 0.6
-        },
-        {
-          "stat": "dex",
-          "share": 0.4
-        }
-      ],
-      "tags": [
-        "umbral"
-      ],
-      "slots": [
-        "armor",
-        "cloak",
-        "jewelry"
-      ]
-    },
-    {
-      "id": "of_the_tracker",
-      "family": "tactical_edge",
-      "name": "of the Tracker",
-      "min_ilvl": 8,
-      "weight": 3,
-      "stats": [
-        {
-          "stat": "detection_rating",
-          "share": 0.6
-        },
-        {
-          "stat": "dex",
-          "share": 0.4
-        }
-      ],
-      "tags": [
-        "sylvan"
-      ]
-    },
-    {
-      "id": "of_haste",
-      "family": "tactical_edge",
-      "name": "of Haste",
-      "min_ilvl": 20,
-      "weight": 3,
-      "stats": [
-        {
-          "stat": "move_speed_pct",
-          "share": 0.5
-        },
-        {
-          "stat": "melee_haste_pct",
-          "share": 0.5
-        }
-      ],
-      "tags": [],
-      "slots": [
-        "armor",
-        "jewelry",
-        "cloak"
-      ]
-    }
+    {"id": "ironbound", "family": "martial_might", "name": "Ironbound", "stat": "str", "min_ilvl": 1, "weight": 20},
+    {"id": "cleaving", "family": "martial_might", "name": "Cleaving", "stat": "attack_power", "min_ilvl": 5, "weight": 8},
+    {"id": "crag_forged", "family": "martial_might", "name": "Crag-Forged", "stat": "armor_pen_pct", "min_ilvl": 15, "weight": 5, "tags": ["ironspine"]},
+    {"id": "warlords", "family": "martial_might", "name": "Warlord's", "stat": "attack_power", "min_ilvl": 30, "weight": 4},
+    {"id": "titan_struck", "family": "martial_might", "name": "Titan-Struck", "stat": "str", "min_ilvl": 44, "weight": 8, "tags": ["frost"]},
+    {"id": "swift", "family": "skirmisher_finesse", "name": "Swift", "stat": "melee_haste_pct", "min_ilvl": 1, "weight": 6},
+    {"id": "gale_fletched", "family": "skirmisher_finesse", "name": "Gale-Fletched", "stat": "dex", "min_ilvl": 1, "weight": 20, "tags": ["sylvan"]},
+    {"id": "whispering", "family": "skirmisher_finesse", "name": "Whispering", "stat": "stealth_rating", "min_ilvl": 5, "weight": 3, "tags": ["umbral"]},
+    {"id": "razor", "family": "skirmisher_finesse", "name": "Razor", "stat": "crit_pct", "min_ilvl": 8, "weight": 6},
+    {"id": "shadow_edged", "family": "skirmisher_finesse", "name": "Shadow-Edged", "stat": "dodge_pct", "min_ilvl": 15, "weight": 4, "tags": ["umbral"]},
+    {"id": "sure_grip", "family": "skirmisher_finesse", "name": "Sure-Grip", "stat": "climb_pct", "min_ilvl": 4, "weight": 3, "slots": ["armor"], "only": ["hands", "feet"]},
+    {"id": "stalwart", "family": "bastion_bulwark", "name": "Stalwart", "stat": "max_hp", "min_ilvl": 1, "weight": 10},
+    {"id": "granite", "family": "bastion_bulwark", "name": "Granite", "stat": "armor", "min_ilvl": 5, "weight": 5, "tags": ["ironspine"], "slots": ["armor", "jewelry", "cloak"]},
+    {"id": "shield_sworn", "family": "bastion_bulwark", "name": "Shield-Sworn", "stat": "block_value", "min_ilvl": 10, "weight": 5, "slots": ["weapon", "armor"]},
+    {"id": "unyielding", "family": "bastion_bulwark", "name": "Unyielding", "stat": "poise_pct", "min_ilvl": 15, "weight": 3, "tags": ["frost"]},
+    {"id": "bastion", "family": "bastion_bulwark", "name": "Bastion", "stat": "max_hp", "min_ilvl": 36, "weight": 4},
+    {"id": "runic", "family": "ley_veil_arcana", "name": "Runic", "stat": "res", "min_ilvl": 1, "weight": 20},
+    {"id": "ley_woven", "family": "ley_veil_arcana", "name": "Ley-Woven", "stat": "spell_power", "min_ilvl": 5, "weight": 8},
+    {"id": "astral", "family": "ley_veil_arcana", "name": "Astral", "stat": "max_mana", "min_ilvl": 8, "weight": 6, "tags": ["planar"]},
+    {"id": "star_touched", "family": "ley_veil_arcana", "name": "Star-Touched", "stat": "spell_crit_pct", "min_ilvl": 12, "weight": 5, "tags": ["planar"]},
+    {"id": "prismatic", "family": "ley_veil_arcana", "name": "Prismatic", "stat": "spell_haste_pct", "min_ilvl": 20, "weight": 5, "tags": ["planar"]},
+    {"id": "hearth_lit", "family": "sacred_primal_grace", "name": "Hearth-Lit", "stat": "healing_power", "min_ilvl": 1, "weight": 8},
+    {"id": "verdant", "family": "sacred_primal_grace", "name": "Verdant", "stat": "hp_regen", "min_ilvl": 6, "weight": 3, "tags": ["sylvan"]},
+    {"id": "living_sap", "family": "sacred_primal_grace", "name": "Living-Sap", "stat": "mana_regen", "min_ilvl": 8, "weight": 5, "tags": ["sylvan"]},
+    {"id": "dawn_blessed", "family": "sacred_primal_grace", "name": "Dawn-Blessed", "stat": "undead_bane_pct", "min_ilvl": 10, "weight": 4, "tags": ["undead_bane"]},
+    {"id": "ancestral", "family": "sacred_primal_grace", "name": "Ancestral", "stat": "healing_power", "min_ilvl": 38, "weight": 4},
+    {"id": "ashen", "family": "dread_siphon", "name": "Ashen", "stat": "res", "min_ilvl": 1, "weight": 12},
+    {"id": "hollowed", "family": "dread_siphon", "name": "Hollowed", "stat": "dot_power_pct", "min_ilvl": 6, "weight": 8, "tags": ["undead"]},
+    {"id": "night_veined", "family": "dread_siphon", "name": "Night-Veined", "stat": "threat_pct", "min_ilvl": 16, "weight": 2, "tags": ["umbral"]},
+    {"id": "veiled", "family": "dread_siphon", "name": "Veiled", "stat": "pet_power_pct", "min_ilvl": 10, "weight": 5},
+    {"id": "blood_drinkers", "family": "dread_siphon", "name": "Blood-Drinker's", "stat": "lifesteal_pct", "min_ilvl": 25, "weight": 4},
+    {"id": "of_the_bear", "family": "beasts", "name": "of the Bear", "stat": "str", "min_ilvl": 1, "weight": 24},
+    {"id": "of_the_owl", "family": "beasts", "name": "of the Owl", "stat": "res", "min_ilvl": 1, "weight": 24},
+    {"id": "of_the_lynx", "family": "beasts", "name": "of the Lynx", "stat": "dex", "min_ilvl": 1, "weight": 24},
+    {"id": "of_the_boar", "family": "beasts", "name": "of the Boar", "stat": "max_hp", "min_ilvl": 1, "weight": 8},
+    {"id": "of_the_wolf", "family": "beasts", "name": "of the Wolf", "stat": "attack_power", "min_ilvl": 5, "weight": 7},
+    {"id": "of_the_raven", "family": "beasts", "name": "of the Raven", "stat": "spell_power", "min_ilvl": 5, "weight": 7},
+    {"id": "of_the_sovereign", "family": "beasts", "name": "of the Sovereign", "stat": "max_mana", "min_ilvl": 5, "weight": 5},
+    {"id": "of_the_stag", "family": "beasts", "name": "of the Stag", "stat": "dodge_pct", "min_ilvl": 10, "weight": 4},
+    {"id": "of_the_hearth", "family": "elemental_wards", "name": "of the Hearth", "stat": "res_fire", "min_ilvl": 1, "weight": 5, "tags": ["fire_res"]},
+    {"id": "of_the_glacier", "family": "elemental_wards", "name": "of the Glacier", "stat": "res_cold", "min_ilvl": 1, "weight": 5, "tags": ["cold_res"]},
+    {"id": "of_silver_moss", "family": "elemental_wards", "name": "of Silver-Moss", "stat": "res_disease", "min_ilvl": 1, "weight": 5, "tags": ["disease_res"]},
+    {"id": "of_venom_ward", "family": "elemental_wards", "name": "of Venom-Ward", "stat": "res_poison", "min_ilvl": 1, "weight": 5, "tags": ["poison_res"]},
+    {"id": "of_the_mirror", "family": "elemental_wards", "name": "of the Mirror", "stat": "res_arcane", "min_ilvl": 10, "weight": 4, "tags": ["arcane_res"]},
+    {"id": "of_dusk_guard", "family": "elemental_wards", "name": "of Dusk-Guard", "stat": "res_shadow", "min_ilvl": 10, "weight": 4, "tags": ["shadow_res"]},
+    {"id": "of_renewal", "family": "sustain_recovery", "name": "of Renewal", "stat": "hp_regen", "min_ilvl": 1, "weight": 4},
+    {"id": "of_the_campfire", "family": "sustain_recovery", "name": "of the Campfire", "stat": "healing_taken_pct", "min_ilvl": 5, "weight": 3},
+    {"id": "of_clarity", "family": "sustain_recovery", "name": "of Clarity", "stat": "mana_regen", "min_ilvl": 5, "weight": 6},
+    {"id": "of_second_wind", "family": "sustain_recovery", "name": "of Second Wind", "stat": "endurance_regen", "min_ilvl": 5, "weight": 4},
+    {"id": "of_the_crag", "family": "tactical_edge", "name": "of the Crag", "stat": "climb_pct", "min_ilvl": 1, "weight": 3, "slots": ["armor"], "only": ["hands", "feet", "waist"]},
+    {"id": "of_keen_sight", "family": "tactical_edge", "name": "of Keen Sight", "stat": "light_radius_m", "min_ilvl": 5, "weight": 3, "slots": ["armor", "jewelry", "light"]},
+    {"id": "of_silent_steps", "family": "tactical_edge", "name": "of Silent Steps", "stat": "stealth_rating", "min_ilvl": 8, "weight": 3, "tags": ["umbral"], "slots": ["armor", "cloak", "jewelry"]},
+    {"id": "of_the_tracker", "family": "tactical_edge", "name": "of the Tracker", "stat": "detection_rating", "min_ilvl": 8, "weight": 3, "tags": ["sylvan"]},
+    {"id": "of_haste", "family": "tactical_edge", "name": "of Haste", "stat": "move_speed_pct", "min_ilvl": 10, "weight": 3, "slots": ["armor", "jewelry", "cloak"]}
   ],
-  "treasure_rarity": {"uncommon": 75, "rare": 22, "exquisite": 3},
+  "treasure": {
+    "note": "What lies in a chest (Arnd, 2027-01-01), for each kind of chest: `common` is a plain masterwork here; from Exquisite up it is enchanted. `great`: the reliquary at a dungeon's end.",
+    "chest": {"common": 42, "uncommon": 26, "rare": 12, "exquisite": 20},
+    "great": {"exquisite": 92, "mythic": 8}
+  },
   "aspects": [
     {"id": "grotto_cup", "name": "For the One Still Riding", "tradition": "divine_grace", "tags": ["beast"], "description": "A spell you cast may fill the cup again. Restores health and mana.", "status": {"id": "aspect_grotto_cup", "toggle": true, "tags": ["aspect"], "procs": [{"trigger": "on_cast", "icd": 20, "effects": {"heal": {"amount": {"max_hp_pct": 0.04}}, "resources": [{"resource": "mana", "pct_of_max": 0.04}]}}]}, "signature": true},
     {"id": "grotto_toll", "name": "Paid in Full", "tradition": "martial", "tags": ["beast"], "description": "A critical strike collects the toll a second time.", "status": {"id": "aspect_grotto_toll", "toggle": true, "tags": ["aspect"], "procs": [{"trigger": "on_crit", "icd": 12, "effects": {"damage": {"amount": {"weapon": 0.66}, "type": "slash"}}}]}, "signature": true},
@@ -3753,868 +2548,247 @@
     }
   ],
   "seeded_items": [
-    {"id": "sweetjaw_drop", "name": "Sweetjaw’s Drop", "source": "sweetjaw", "base": "amulet", "rarity": "rare", "ilvl": 7, "material": "A drop of amber with a bear’s tooth in it, still tacky", "locked": [{"stat": "str", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "selvedge_hem", "name": "The Unfinished Hem", "source": "old_selvedge", "base": "leather_hands", "rarity": "rare", "ilvl": 10, "material": "Gold silk that ends in the middle of a row", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "dot_power_pct", "share": 0.5}], "signature": "nettlecoil_weave", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "shadow"]},
-    {"id": "grotto_seventh_cup", "name": "The Seventh Cup", "source": "urgha_seventh_cup", "base": "charm", "rarity": "rare", "ilvl": 21, "material": "Horn, rimmed in silver", "locked": [{"stat": "res", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "grotto_cup", "prefixes": 0, "suffixes": 1, "pool_tags": ["grace", "ward"]},
-    {"id": "grotto_water_toll", "name": "Water Seller’s Toll", "source": "urgha_seventh_cup", "base": "greataxe", "rarity": "rare", "ilvl": 21, "material": "Notched steppe iron", "locked": [{"stat": "str", "share": 0.6}, {"stat": "attack_power", "share": 0.4}], "signature": "grotto_toll", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "melee"]},
-    {"id": "redstinger_drovers_lamp", "name": "The Drover’s Last Lamp", "source": "old_mother_barb", "base": "oil_lantern", "rarity": "rare", "ilvl": 10, "material": "Dented tin and red dust", "locked": [{"stat": "res", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "redstinger_lamp", "prefixes": 0, "suffixes": 1, "pool_tags": ["ward", "grace"]},
-    {"id": "redstinger_mothers_sting", "name": "Mother Barb’s Sting", "source": "old_mother_barb", "base": "dagger", "rarity": "rare", "ilvl": 10, "material": "Chitin, black at the tip", "locked": [{"stat": "dex", "share": 0.6}, {"stat": "attack_power", "share": 0.4}], "signature": "redstinger_mother", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "melee"]},
-    {"id": "foreman_day_rate", "name": "Foreman’s Day Rate", "source": "foreman_211", "base": "signet", "rarity": "rare", "ilvl": 46, "material": "Brass pay-token, bent to a ring", "locked": [{"stat": "res", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "foreman_rate", "prefixes": 0, "suffixes": 1, "pool_tags": ["ward", "grace"]},
-    {"id": "foreman_last_shovelful", "name": "The Last Shovelful", "source": "foreman_211", "base": "hammer_1h", "rarity": "rare", "ilvl": 46, "material": "A pick head on a short haft", "locked": [{"stat": "str", "share": 0.6}, {"stat": "attack_power", "share": 0.4}], "signature": "foreman_shovel", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "melee"]},
-    {"id": "grieve_long_shovel", "name": "Grieve’s Long Shovel", "source": "sexton_grieve", "base": "scythe", "rarity": "rare", "ilvl": 30, "material": "Pit iron and black ash", "locked": [{"stat": "str", "share": 0.6}, {"stat": "attack_power", "share": 0.4}], "signature": "grieve_shovel", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "melee"]},
-    {"id": "grieve_blue_shroud", "name": "The Blue Shroud", "source": "sexton_grieve", "base": "amulet", "rarity": "rare", "ilvl": 30, "material": "A knot of Ashbury blue, scorched", "locked": [{"stat": "res", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "grieve_shroud", "prefixes": 0, "suffixes": 1, "pool_tags": ["ward", "grace"]},
-    {"id": "reeve_hollis_roll", "name": "The Reeve’s Roll", "source": "reeve_hollis", "base": "oil_lantern", "rarity": "rare", "ilvl": 22, "material": "Drowned vellum and brass", "locked": [{"stat": "res", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "reeve_roll", "prefixes": 0, "suffixes": 1, "pool_tags": ["ward", "grace"]},
-    {"id": "reeve_hollis_rope", "name": "Hollis’s Bell-Rope", "source": "reeve_hollis", "base": "dagger", "rarity": "rare", "ilvl": 22, "material": "A clapper filed to a point", "locked": [{"stat": "dex", "share": 0.6}, {"stat": "attack_power", "share": 0.4}], "signature": "reeve_bell", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "melee"]},
-    {"id": "ansgar_tenth_line", "name": "The Tenth Line", "source": "ansgar_hollow_heart", "base": "charm", "rarity": "rare", "ilvl": 32, "material": "A sliver of the song-stone", "locked": [{"stat": "res", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "ansgar_song", "prefixes": 0, "suffixes": 1, "pool_tags": ["grace", "ward"]},
-    {"id": "ansgar_heartwood", "name": "Ansgar’s Heartwood", "source": "ansgar_hollow_heart", "base": "maul", "rarity": "rare", "ilvl": 32, "material": "Silver-oak, one half sound", "locked": [{"stat": "str", "share": 0.6}, {"stat": "attack_power", "share": 0.4}], "signature": "ansgar_splinter", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "melee"]},
-    {"id": "sink_sleepers_cord", "name": "The Sleeper’s Cord", "source": "grendis_mudmother", "base": "oil_lantern", "rarity": "rare", "ilvl": 24, "material": "Plaited hide, three thousand years wet", "locked": [{"stat": "res", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "sink_cord", "prefixes": 0, "suffixes": 1, "pool_tags": ["ward", "grace"]},
-    {"id": "sink_mudmothers_gaff", "name": "Mudmother’s Gaff", "source": "grendis_mudmother", "base": "dagger", "rarity": "rare", "ilvl": 24, "material": "A boat hook, bent back", "locked": [{"stat": "dex", "share": 0.6}, {"stat": "attack_power", "share": 0.4}], "signature": "sink_gaff", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "melee"]},
-    {"id": "spire_second_boots", "name": "Boots of the Second Man", "source": "the_third_man", "base": "leather_feet", "rarity": "rare", "ilvl": 40, "material": "Good Valenport leather", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "spire_boots", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "martial"]},
-    {"id": "spire_chain_of_office", "name": "Ostra’s Chain of Office", "source": "keeper_prime_ostra", "base": "amulet", "rarity": "rare", "ilvl": 41, "material": "Concord silver and blue enamel", "locked": [{"stat": "res", "share": 0.55}, {"stat": "max_hp", "share": 0.45}], "signature": "spire_office", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "ward"]},
-    {"id": "spire_way_light", "name": "Shard of the Way-Light", "source": "the_unmoored_core", "base": "elemental_orb", "rarity": "exquisite", "ilvl": 44, "material": "Ley crystal in broken bronze", "locked": [{"stat": "spell_power", "share": 0.6}, {"stat": "res", "share": 0.4}], "signature": "spire_shard", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "grace"]},
-    {"id": "spire_clean_diagonal", "name": "The Clean Diagonal", "source": "the_unmoored_core", "base": "greatsword", "rarity": "exquisite", "ilvl": 44, "material": "Sheared spire-iron", "locked": [{"stat": "str", "share": 0.55}, {"stat": "attack_power", "share": 0.45}], "signature": "spire_diagonal", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "ward"]},
-    {"id": "sovereign_mantle", "name": "Siren-Scale Mantle", "source": "mother_of_the_arch", "base": "weave_mantle", "rarity": "rare", "ilvl": 37, "material": "Siren scale and sea silk", "locked": [{"stat": "res", "share": 0.55}, {"stat": "max_hp", "share": 0.45}], "signature": "sovereign_arch", "prefixes": 0, "suffixes": 1, "pool_tags": ["grace", "arcane"]},
-    {"id": "sovereign_bosun_call", "name": "Grey-Lung’s Silver Call", "source": "bosun_hale_greylung", "base": "torc", "rarity": "rare", "ilvl": 38, "material": "Tarnished Valenport silver", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "sovereign_call", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "ward"]},
-    {"id": "sovereign_tide_compass", "name": "Severin’s Tide-Compass", "source": "captain_aurel_severin", "base": "ley_compass", "rarity": "exquisite", "ilvl": 40, "material": "Silver, glass and star-ash", "locked": [{"stat": "spell_power", "share": 0.6}, {"stat": "res", "share": 0.4}], "signature": "sovereign_compass", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "grace"]},
-    {"id": "sovereign_rapier", "name": "The Wrong Star", "source": "captain_aurel_severin", "base": "rapier", "rarity": "exquisite", "ilvl": 40, "material": "Silvered steel, star-ash fuller", "locked": [{"stat": "dex", "share": 0.55}, {"stat": "attack_power", "share": 0.45}], "signature": "sovereign_star", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "martial"]},
-    {"id": "ashwell_dry_tail", "name": "Lid of the First Well", "source": "old_dry_tail", "base": "amulet", "ilvl": 10, "material": "A plug of ochre sandstone on a bucket-rope", "locked": [{"stat": "res", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_den", "pool_tags": ["martial", "sustain"], "rarity": "rare", "prefixes": 0, "suffixes": 1},
-    {"id": "millrace_grindstone", "name": "Grindstone’s Clasp", "source": "old_grindstone", "base": "band", "ilvl": 9, "material": "River iron, worn smooth from the inside", "locked": [{"stat": "str", "share": 0.55}, {"stat": "attack_power", "share": 0.45}], "signature": "second_winding", "pool_tags": ["martial", "sustain"], "rarity": "rare", "prefixes": 0, "suffixes": 1},
-    {"id": "barrow_ulwen", "name": "The Serving Ring", "source": "ulwen_bog_crowned", "base": "signet", "ilvl": 10, "material": "Peat-dark bronze, a spoon cut in the seal", "locked": [{"stat": "res", "share": 0.4}, {"stat": "spell_power", "share": 0.6}], "signature": "hollow_barrow", "pool_tags": ["grace", "ward"], "rarity": "rare", "prefixes": 0, "suffixes": 1},
-    {"id": "roosts_skerry", "name": "Skerry’s Tally", "source": "mother_skerry", "base": "charm", "ilvl": 11, "material": "Eleven brass buttons on a fishing line, one for each she let go", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "returning_chime", "pool_tags": ["skirmisher", "sustain"], "rarity": "rare", "prefixes": 0, "suffixes": 1},
-    {"id": "ravine_dowager", "name": "Dowager’s Mittens", "source": "dowager_nettlecoil", "base": "leather_hands", "ilvl": 13, "material": "Knitted, not woven. Eight are missing", "locked": [{"stat": "dex", "share": 0.55}, {"stat": "attack_power", "share": 0.45}], "signature": "nettlecoil_weave", "pool_tags": ["skirmisher", "shadow"], "rarity": "rare", "prefixes": 0, "suffixes": 1},
-    {"id": "shelf_not_again", "name": "Fourth Fall", "source": "not_again", "base": "torc", "ilvl": 15, "material": "A ranger’s climbing ring bent by four landings", "locked": [{"stat": "str", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "pool_tags": ["martial", "sustain"], "rarity": "rare", "prefixes": 0, "suffixes": 1},
-    {"id": "ferry_last_penny", "name": "The Ferryman’s Penny", "source": "the_last_ferryman", "base": "charm", "ilvl": 17, "material": "A copper worn blank on one side, by a thumb", "locked": [{"stat": "spell_power", "share": 0.6}, {"stat": "res", "share": 0.4}], "signature": "returning_chime", "pool_tags": ["grace", "ward"], "rarity": "rare", "prefixes": 0, "suffixes": 1},
-    {"id": "bend_mother_tooth", "name": "Mother Bend’s Tooth", "source": "old_mother_bend", "base": "amulet", "ilvl": 19, "material": "A hand long, with somebody’s initials in it", "locked": [{"stat": "str", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_den", "pool_tags": ["martial", "sustain"], "rarity": "rare", "prefixes": 0, "suffixes": 1},
-    {"id": "king_ring", "name": "The Ring Nobody Claimed", "source": "majesty_of_spoons", "base": "amulet", "ilvl": 6, "material": "A wedding ring on a loop of gut, a little gnawed", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "pool_tags": ["martial", "sustain"], "rarity": "rare", "prefixes": 0, "suffixes": 1},
-    {"id": "den_dilly", "name": "The Hundredth Hoop", "source": "dilly_hoop", "base": "torc", "ilvl": 7, "material": "A barrel hoop cut down to fit a neck, still smelling of ale", "locked": [{"stat": "str", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "pool_tags": ["martial", "sustain"], "rarity": "rare", "prefixes": 0, "suffixes": 1},
-    {"id": "undercroft_mags", "name": "Hook of the Twelfth Cask", "source": "quartermaster_mags", "base": "dagger", "ilvl": 11, "material": "Boat iron and a tarred grip", "locked": [{"stat": "dex", "share": 0.55}, {"stat": "attack_power", "share": 0.45}], "signature": "second_winding", "pool_tags": ["skirmisher", "dual"], "rarity": "rare", "prefixes": 0, "suffixes": 1},
-    {"id": "undercroft_warden", "name": "Roll of the Lower Ward", "source": "the_first_warden", "base": "reliquary", "ilvl": 13, "material": "Bone boards and wax seals", "locked": [{"stat": "res", "share": 0.4}, {"stat": "spell_power", "share": 0.6}], "signature": "hollow_barrow", "pool_tags": ["ward", "sustain"], "rarity": "rare", "prefixes": 0, "suffixes": 1},
-    {"id": "undercroft_aurel", "name": "Signet of Low Water", "source": "aurel_the_drowned", "base": "signet", "ilvl": 15, "material": "Valen gold, green in the engraving", "locked": [{"stat": "res", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "returning_chime", "pool_tags": ["grace", "ward"], "rarity": "rare", "prefixes": 0, "suffixes": 1},
-    {"id": "undercroft_silt", "name": "What Settled", "source": "mother_silt", "base": "amulet", "ilvl": 9, "material": "A river pearl grown round a key", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "returning_chime", "pool_tags": ["arcane", "sustain"], "rarity": "rare", "prefixes": 0, "suffixes": 1},
-    {"id": "cutstone_gruul", "name": "Gruul’s Third Brand", "source": "overseer_gruul", "base": "club", "ilvl": 22, "material": "Branding iron, never cooled", "locked": [{"stat": "str", "share": 0.6}, {"stat": "attack_power", "share": 0.4}], "signature": "mazra_cackle", "pool_tags": ["martial", "melee"], "rarity": "rare", "prefixes": 0, "suffixes": 1},
-    {"id": "cutstone_one_eye", "name": "Lintel-Grips", "source": "old_one_eye", "base": "plate_hands", "ilvl": 25, "material": "Mine iron over cyclops hide", "locked": [{"stat": "str", "share": 0.65}, {"stat": "res_arcane", "share": 0.35}], "signature": "rift_plate", "pool_tags": ["bastion", "sustain", "ward"], "rarity": "rare", "prefixes": 0, "suffixes": 1},
-    {"id": "cutstone_stare", "name": "The Last Thing Seen", "source": "the_long_stare", "base": "amulet", "ilvl": 26, "material": "A stone tear on a bronze rune", "locked": [{"stat": "res", "share": 0.5}, {"stat": "res_arcane", "share": 0.5}], "signature": "grey_gaze_stone", "pool_tags": ["arcana", "ward"], "rarity": "rare", "prefixes": 0, "suffixes": 1},
-    {"id": "tide_bow", "name": "Skrixx's Repeating Crossbow", "source": "bilge_baron_skrixx", "base": "crossbow", "rarity": "rare", "ilvl": 34, "material": "Spring steel and oak", "locked": [{"stat": "dex", "share": 0.55}, {"stat": "attack_power", "share": 0.45}], "signature": "tide_ratchet", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "martial"]},
-    {"id": "tide_glass", "name": "Tinker's Goggles", "source": "bilge_baron_skrixx", "base": "cloth_head", "rarity": "rare", "ilvl": 34, "material": "Leather and smoked glass", "locked": [{"stat": "spell_power", "share": 0.55}, {"stat": "dex", "share": 0.45}], "signature": "tide_flash", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "skirmisher"]},
-    {"id": "tide_guard", "name": "Bronze Ley-Core Buckler", "source": "tide_clock_automaton", "base": "buckler", "rarity": "rare", "ilvl": 37, "material": "Verdigris bronze", "locked": [{"stat": "max_hp", "share": 0.55}, {"stat": "res", "share": 0.45}], "signature": "tide_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "tide_star", "name": "Marlowe's Brass Sextant", "source": "captain_marlowe", "base": "charm", "rarity": "exquisite", "ilvl": 40, "material": "Brass and sea glass", "locked": [{"stat": "spell_power", "share": 0.55}, {"stat": "healing_power", "share": 0.45}], "signature": "tide_meridian", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "grace"]},
-    {"id": "tide_blade", "name": "Cutlass of the Sundered Tide", "source": "captain_marlowe", "base": "sword_1h", "rarity": "exquisite", "ilvl": 40, "material": "Salt-blued steel", "locked": [{"stat": "attack_power", "share": 0.55}, {"stat": "dex", "share": 0.45}], "signature": "tide_riptide", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "skirmisher"]},
-    {"id": "maw_bow", "name": "Heartwood Bow of the Weeping Bough", "source": "thorn_warden_briarsong", "base": "longbow", "rarity": "rare", "ilvl": 31, "material": "Living heartwood", "locked": [{"stat": "dex", "share": 0.55}, {"stat": "attack_power", "share": 0.45}], "signature": "syl_briar", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "martial"]},
-    {"id": "maw_robes", "name": "Shadow-Vein Silk Robes", "source": "arch_weaver_vexis", "base": "cloth_chest", "rarity": "rare", "ilvl": 35, "material": "Violet shadow-silk", "locked": [{"stat": "spell_power", "share": 0.55}, {"stat": "max_hp", "share": 0.45}], "signature": "malrik_guest_right", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "shadow"]},
-    {"id": "maw_seal", "name": "Drath Signet Ring", "source": "arch_weaver_vexis", "base": "signet", "rarity": "rare", "ilvl": 35, "material": "Black glass and silver", "locked": [{"stat": "res", "share": 0.55}, {"stat": "spell_power", "share": 0.45}], "signature": "hollow_web", "prefixes": 0, "suffixes": 1, "pool_tags": ["shadow", "sustain"]},
-    {"id": "maw_mantle", "name": "Mantle of the Last Cord", "source": "mycelial_leviathan", "base": "pelt_cloak", "rarity": "exquisite", "ilvl": 38, "material": "Spore-felt and root fibre", "locked": [{"stat": "max_hp", "share": 0.55}, {"stat": "healing_power", "share": 0.45}], "signature": "corvus_ichor", "prefixes": 0, "suffixes": 1, "pool_tags": ["grace", "sustain"]},
-    {"id": "forge_gristle", "name": "Fuse Snips", "source": "gristle", "base": "dagger", "rarity": "rare", "ilvl": 21, "material": "Ground shear steel", "locked": [{"stat": "dex", "share": 0.65}, {"stat": "dot_power_pct", "share": 0.35}], "signature": "shed_skin", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "shadow", "dual"]},
-    {"id": "forge_clank", "name": "Thirteen-Tooth Ratchet", "source": "clank", "base": "club", "rarity": "rare", "ilvl": 24, "material": "Water-darkened bronze", "locked": [{"stat": "str", "share": 0.6}, {"stat": "attack_power", "share": 0.4}], "signature": "mazra_cackle", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "melee"]},
-    {"id": "forge_cinder_scale", "name": "Scarf of the First Pour", "source": "cinder_scale", "base": "torc", "rarity": "rare", "ilvl": 26, "material": "Woven drake scales", "locked": [{"stat": "res", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_barrow", "prefixes": 0, "suffixes": 1, "pool_tags": ["grace", "ward"]},
-    {"id": "forge_halgrum", "name": "Spoon of the Assayer", "source": "halgrum", "base": "charm", "rarity": "exquisite", "ilvl": 27, "material": "Hallmarked silver", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "returning_chime", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
-    {"id": "forge_quenched_blade", "name": "Glass Temper", "source": "quenched_blade", "base": "amulet", "rarity": "exquisite", "ilvl": 29, "material": "Frost glass", "locked": [{"stat": "res", "share": 0.5}, {"stat": "res_arcane", "share": 0.5}], "signature": "grey_gaze_stone", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcana", "ward"]},
-    {"id": "forge_fourth_mold", "name": "Thumb of the Maker", "source": "fourth_mold", "base": "signet", "rarity": "exquisite", "ilvl": 30, "material": "Copper and lampblack", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_den", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "forge_foreman_rust_spanner", "name": "Brass Pressure-Gauntlets", "source": "foreman_rust_spanner", "base": "plate_hands", "rarity": "rare", "ilvl": 23, "material": "Brass with steam vents", "locked": [{"stat": "str", "share": 0.65}, {"stat": "res_arcane", "share": 0.35}], "signature": "rift_plate", "prefixes": 0, "suffixes": 1, "pool_tags": ["bastion", "sustain", "ward"]},
-    {"id": "forge_slag_colossus", "name": "Core of Unquenched Fire", "source": "slag_colossus", "base": "elemental_orb", "rarity": "exquisite", "ilvl": 27, "material": "Slag over a heart of fire", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "hollow_web", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
-    {"id": "forge_runesmith_thorek", "name": "Bel-Khaz War-Hammer", "source": "runesmith_thorek", "base": "maul", "rarity": "exquisite", "ilvl": 30, "material": "Runed iron with an oath-ember", "locked": [{"stat": "str", "share": 0.65}, {"stat": "armor_pen_pct", "share": 0.35}], "signature": "falling_hammer", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "melee", "dual"]},
-    {"id": "ssketh_fang", "name": "Serpent-Fang Ritual Dagger", "source": "high_hierophant_ssketh", "base": "dagger", "rarity": "rare", "ilvl": 44, "material": "Etched jade", "locked": [{"stat": "dex", "share": 0.65}, {"stat": "dot_power_pct", "share": 0.35}], "signature": "shed_skin", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "shadow", "dual"]},
-    {"id": "kaelor_greaves", "name": "Rift-Scarred Greaves", "source": "kaelor_rift_scarred", "base": "plate_legs", "rarity": "rare", "ilvl": 46, "material": "Rift iron", "locked": [{"stat": "str", "share": 0.65}, {"stat": "res_arcane", "share": 0.35}], "signature": "rift_plate", "prefixes": 0, "suffixes": 1, "pool_tags": ["bastion", "sustain", "ward"]},
-    {"id": "kaelor_cloak", "name": "Ember-Scale Cloak", "source": "kaelor_rift_scarred", "base": "pelt_cloak", "rarity": "rare", "ilvl": 46, "material": "Smoke-cured scales", "locked": [{"stat": "dex", "share": 0.65}, {"stat": "res_fire", "share": 0.35}], "signature": "caldera", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "ward"]},
-    {"id": "azzaroth_heart", "name": "Heart of the Shattered Fang", "source": "azzaroth", "base": "charm", "rarity": "exquisite", "ilvl": 49, "material": "Split obsidian", "locked": [{"stat": "res", "share": 0.65}, {"stat": "spell_crit_pct", "share": 0.35}], "signature": "second_sky", "prefixes": 1, "suffixes": 1, "pool_tags": ["arcane", "grace", "ward"]},
-    {"id": "azzaroth_crown", "name": "Crown of Emerald Fire", "source": "azzaroth", "base": "chain_head", "rarity": "exquisite", "ilvl": 49, "material": "Green fireglass", "locked": [{"stat": "dex", "share": 0.65}, {"stat": "attack_power", "share": 0.35}], "signature": "shed_skin", "prefixes": 1, "suffixes": 1, "pool_tags": ["martial", "skirmisher", "dual"]},
-    {"id": "thornwall_bung", "name": "Bung of the Last Vintage", "source": "the_last_vintage", "base": "charm", "rarity": "rare", "ilvl": 18, "material": "Wine-black oak and pitch", "locked": [{"stat": "max_hp", "share": 0.6}, {"stat": "max_mana", "share": 0.4}], "signature": "corvus_ichor", "prefixes": 0, "suffixes": 1, "pool_tags": ["sustain", "ward"]},
-    {"id": "thornwall_corkscrew", "name": "Pell's Corkscrew", "source": "pell_who_pours", "base": "dagger", "rarity": "rare", "ilvl": 19, "material": "Table silver", "locked": [{"stat": "dex", "share": 0.6}, {"stat": "dot_power_pct", "share": 0.4}], "signature": "malrik_three_courses", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "shadow", "dual"]},
-    {"id": "thornwall_key_ring", "name": "The Turnkey's Ring", "source": "the_turnkey", "base": "band", "rarity": "rare", "ilvl": 19, "material": "Cell iron worn bright", "locked": [{"stat": "str", "share": 0.6}, {"stat": "max_hp", "share": 0.4}], "signature": "hollow_mine", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "thornwall_mitts", "name": "Bone-Stitched Mitts", "source": "the_sexton", "base": "leather_hands", "rarity": "rare", "ilvl": 20, "material": "Shroud leather and finger bone", "locked": [{"stat": "dex", "share": 0.6}, {"stat": "max_hp", "share": 0.4}], "signature": "nettlecoil_weave", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "ward"]},
-    {"id": "thornwall_pruning_hook", "name": "Thornwall Pruning-Hook", "source": "the_gardener", "base": "polearm", "rarity": "rare", "ilvl": 19, "material": "Orange wood and garden steel", "locked": [{"stat": "str", "share": 0.6}, {"stat": "attack_power", "share": 0.4}], "signature": "redjaw_pack_cleave", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "melee"]},
-    {"id": "maribel_signet", "name": "Maribel's Rose Signet", "source": "lady_maribel", "base": "signet", "rarity": "exquisite", "ilvl": 21, "material": "Rose gold round a red thorn", "locked": [{"stat": "res", "share": 0.6}, {"stat": "healing_power", "share": 0.4}], "signature": "malrik_guest_right", "prefixes": 0, "suffixes": 1, "pool_tags": ["grace", "sustain"]},
-    {"id": "maribel_stays", "name": "Stays of the Evergreen Lady", "source": "lady_maribel", "base": "cloth_chest", "rarity": "rare", "ilvl": 21, "material": "Green silk on briar boning", "locked": [{"stat": "res", "share": 0.6}, {"stat": "spell_power", "share": 0.4}], "signature": "syl_answer", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "grace", "ward"]},
-    {"id": "conclave_drowned_proctor", "name": "Proctor's Lantern-Hook", "source": "drowned_proctor", "base": "spear", "rarity": "rare", "ilvl": 45, "material": "Drowned bronze", "locked": [{"stat": "str", "share": 0.6}, {"stat": "max_hp", "share": 0.4}], "signature": "broken_star", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "melee"]},
-    {"id": "conclave_glass_tongue", "name": "Tongue of Quicksilver", "source": "glass_tongue", "base": "amulet", "rarity": "rare", "ilvl": 47, "material": "Mirror silver", "locked": [{"stat": "res", "share": 0.6}, {"stat": "spell_crit_pct", "share": 0.4}], "signature": "silver_thread", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "ward"]},
-    {"id": "conclave_second_index_scribe", "name": "The Erasing Knife", "source": "second_index_scribe", "base": "dagger", "rarity": "rare", "ilvl": 48, "material": "Pen-steel", "locked": [{"stat": "dex", "share": 0.6}, {"stat": "dot_power_pct", "share": 0.4}], "signature": "broken_star", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "shadow", "dual"]},
-    {"id": "conclave_conduit_eater", "name": "Coil of the Live Conduit", "source": "conduit_eater", "base": "band", "rarity": "rare", "ilvl": 50, "material": "Coiled conduit silver", "locked": [{"stat": "max_hp", "share": 0.6}, {"stat": "res_arcane", "share": 0.4}], "signature": "broken_star", "prefixes": 0, "suffixes": 1, "pool_tags": ["bastion", "ward", "sustain"]},
-    {"id": "conclave_silent_meridian", "name": "Mantle of the First Meridian", "source": "silent_meridian", "base": "weave_mantle", "rarity": "exquisite", "ilvl": 51, "material": "Star-ash felt and brass wire", "locked": [{"stat": "res", "share": 0.6}, {"stat": "max_mana", "share": 0.4}], "signature": "second_sky", "prefixes": 0, "suffixes": 1, "pool_tags": ["grace", "sustain"]},
-    {"id": "conclave_apprentice_of_the_twelfth", "name": "Gloves of the Twelfth Seat", "source": "apprentice_of_the_twelfth", "base": "cloth_hands", "rarity": "exquisite", "ilvl": 52, "material": "Lens-grinder's silk", "locked": [{"stat": "res", "share": 0.6}, {"stat": "spell_haste_pct", "share": 0.4}], "signature": "second_sky", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "grace"]},
-    {"id": "seraphine_orb", "name": "Mirror-Glass Focus Orb", "source": "arch_librarian_seraphine", "base": "elemental_orb", "rarity": "rare", "ilvl": 48, "material": "Silvered glass", "locked": [{"stat": "res", "share": 0.65}, {"stat": "spell_power", "share": 0.35}], "signature": "broken_star", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "grace", "ward"]},
-    {"id": "seraphine_robes", "name": "Robes of the Silver Concord", "source": "arch_librarian_seraphine", "base": "cloth_chest", "rarity": "rare", "ilvl": 48, "material": "Silver thread", "locked": [{"stat": "res", "share": 0.65}, {"stat": "healing_power", "share": 0.35}], "signature": "silver_thread", "prefixes": 0, "suffixes": 1, "pool_tags": ["grace", "ward"]},
-    {"id": "titan_crystal", "name": "Crystalline Pauldrons of the Moon", "source": "star_ash_titan", "base": "plate_shoulders", "rarity": "rare", "ilvl": 51, "material": "Petrified starlight", "locked": [{"stat": "max_hp", "share": 0.65}, {"stat": "res_arcane", "share": 0.35}], "signature": "broken_star", "prefixes": 0, "suffixes": 1, "pool_tags": ["bastion", "ward", "sustain"]},
-    {"id": "malveron_staff", "name": "Staff of the Pale Crown", "source": "magister_malveron", "base": "staff", "rarity": "exquisite", "ilvl": 53, "material": "Star-ash and pearl", "locked": [{"stat": "res", "share": 0.65}, {"stat": "spell_haste_pct", "share": 0.35}], "signature": "second_sky", "prefixes": 1, "suffixes": 1, "pool_tags": ["arcane", "grace", "dual"]},
-    {"id": "crown_ice_maw_alpha", "name": "Collar of the Bear Pits", "source": "ice_maw_alpha", "base": "torc", "rarity": "exquisite", "ilvl": 52, "material": "Bear-clawed iron", "locked": [{"stat": "str", "share": 0.6}, {"stat": "max_hp", "share": 0.4}], "signature": "greymane_frost_howl", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "crown_hearth_tender_ulf", "name": "Ladle of the Long Hearth", "source": "hearth_tender_ulf", "base": "club", "rarity": "exquisite", "ilvl": 54, "material": "Fire-blackened bronze", "locked": [{"stat": "res", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "malrik_guest_right", "prefixes": 0, "suffixes": 1, "pool_tags": ["grace", "sustain"]},
-    {"id": "crown_cinder_tongs", "name": "Quenching Gauntlets", "source": "cinder_tongs", "base": "plate_hands", "rarity": "exquisite", "ilvl": 55, "material": "Slag-pitted runesteel", "locked": [{"stat": "str", "share": 0.6}, {"stat": "res_fire", "share": 0.4}], "signature": "caldera", "prefixes": 0, "suffixes": 1, "pool_tags": ["bastion", "sustain", "ward"]},
-    {"id": "crown_oath_breaker_grim", "name": "The Struck-Out Name", "source": "oath_breaker_grim", "base": "signet", "rarity": "exquisite", "ilvl": 56, "material": "Obsidian with one rune filed off", "locked": [{"stat": "str", "share": 0.5}, {"stat": "crit_pct", "share": 0.5}], "signature": "falling_hammer", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "dual"]},
-    {"id": "crown_rime_sentinel", "name": "Witness-Stone", "source": "rime_sentinel", "base": "charm", "rarity": "exquisite", "ilvl": 57, "material": "Ice that will not melt", "locked": [{"stat": "res", "share": 0.6}, {"stat": "res_cold", "share": 0.4}], "signature": "winter_court", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "grace", "ward"]},
-    {"id": "crown_spear_bender_halvor", "name": "The Unbent Spearhead", "source": "spear_bender_halvor", "base": "dagger", "rarity": "exquisite", "ilvl": 58, "material": "Giant-forged spear iron", "locked": [{"stat": "dex", "share": 0.6}, {"stat": "armor_pen_pct", "share": 0.4}], "signature": "hollow_mine", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "shadow", "dual"]},
-    {"id": "crown_wind_shear_wyvern", "name": "Wind-Shear Hood", "source": "wind_shear_wyvern", "base": "leather_head", "rarity": "exquisite", "ilvl": 55, "material": "Wing membrane", "locked": [{"stat": "dex", "share": 0.6}, {"stat": "melee_haste_pct", "share": 0.4}], "signature": "moll_unheard_step", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "dual"]},
-    {"id": "crown_honor_captain_vael", "name": "Guest-Right Pennant", "source": "honor_captain_vael", "base": "pelt_cloak", "rarity": "exquisite", "ilvl": 56, "material": "Gold-stitched scale silk", "locked": [{"stat": "max_hp", "share": 0.5}, {"stat": "block_value", "share": 0.5}], "signature": "rook_stand_and_deliver", "prefixes": 0, "suffixes": 1, "pool_tags": ["bastion", "ward"]},
-    {"id": "crown_gilded_maw", "name": "Coin-Tooth Necklace", "source": "gilded_maw", "base": "amulet", "rarity": "exquisite", "ilvl": 58, "material": "Fused Concord silver", "locked": [{"stat": "str", "share": 0.5}, {"stat": "attack_power", "share": 0.5}], "signature": "hoard_fire", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "skirmisher"]},
-    {"id": "crown_cinder_plume", "name": "Quill of the Second Flight", "source": "cinder_plume", "base": "elemental_orb", "rarity": "exquisite", "ilvl": 59, "material": "Ember-shafted quill", "locked": [{"stat": "spell_power", "share": 0.6}, {"stat": "spell_crit_pct", "share": 0.4}], "signature": "second_sky", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "grace"]},
-    {"id": "crown_frost_bane", "name": "Titan-Killer’s Spur", "source": "frost_bane", "base": "sword_1h", "rarity": "exquisite", "ilvl": 59, "material": "Crystal wing-spur", "locked": [{"stat": "str", "share": 0.6}, {"stat": "armor_pen_pct", "share": 0.4}], "signature": "amber_eye_pounce", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "skirmisher", "dual"]},
-    {"id": "crown_rift_speaker", "name": "Voice Behind the Lens", "source": "rift_speaker", "base": "signet", "rarity": "exquisite", "ilvl": 60, "material": "Veil-glass", "locked": [{"stat": "res", "share": 0.5}, {"stat": "spell_power", "share": 0.5}], "signature": "silver_thread", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "grace", "ward"]},
-    {"id": "hrungnir_cleaver", "name": "Hrungnir's Runic Cleaver", "source": "war_smith_hrungnir", "base": "greataxe", "rarity": "rare", "ilvl": 55, "material": "Obsidian and runesteel", "locked": [{"stat": "str", "share": 0.65}, {"stat": "armor_pen_pct", "share": 0.35}], "signature": "falling_hammer", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "melee", "dual"]},
-    {"id": "skadi_mantle", "name": "Mantle of the Eternal Winter", "source": "jarlkona_skadi", "base": "pelt_cloak", "rarity": "exquisite", "ilvl": 57, "material": "Icebear hide", "locked": [{"stat": "max_mana", "share": 0.65}, {"stat": "res_cold", "share": 0.35}], "signature": "winter_court", "prefixes": 1, "suffixes": 1, "pool_tags": ["arcane", "sustain", "ward"]},
-    {"id": "torvald_plate", "name": "Titan-Forged Breastplate", "source": "king_torvald", "base": "plate_chest", "rarity": "mythic", "ilvl": 61, "material": "Giant-forged runesteel", "locked": [{"stat": "max_hp", "share": 0.65}, {"stat": "poise_pct", "share": 0.35}], "signature": "jotuns_unyielding_poise", "prefixes": 1, "suffixes": 1, "pool_tags": ["bastion", "ward", "sustain"]},
-    {"id": "aurelion_shield", "name": "Aurelion's Scorched Scale Shield", "source": "aurelion_cinder_wing", "base": "kite_shield", "rarity": "exquisite", "ilvl": 58, "material": "Bronze-bound scale", "locked": [{"stat": "block_value", "share": 0.65}, {"stat": "res_fire", "share": 0.35}], "signature": "caldera", "prefixes": 1, "suffixes": 1, "pool_tags": ["bastion", "ward", "sustain"]},
-    {"id": "aurelion_band", "name": "Ring of the Molten Hoard", "source": "aurelion_cinder_wing", "base": "band", "rarity": "exquisite", "ilvl": 58, "material": "Unquenched gold", "locked": [{"stat": "str", "share": 0.65}, {"stat": "crit_pct", "share": 0.35}], "signature": "hoard_fire", "prefixes": 1, "suffixes": 1, "pool_tags": ["martial", "skirmisher", "dual"]},
-    {"id": "kaelithra_ward", "name": "The Stormward", "source": "kaelithra", "base": "amulet", "rarity": "exquisite", "ilvl": 59, "material": "Veil-struck fulgurite", "locked": [{"stat": "res", "share": 0.65}, {"stat": "res_arcane", "share": 0.35}], "signature": "broken_star", "prefixes": 1, "suffixes": 1, "pool_tags": ["arcane", "grace", "ward"]},
-    {"id": "veil_beam", "name": "The Weighing Beam", "source": "veil_tollkeeper", "base": "polearm", "rarity": "exquisite", "ilvl": 62, "material": "Black iron and bronze", "locked": [{"stat": "str", "share": 0.6}, {"stat": "max_hp", "share": 0.4}], "signature": "fair_weight", "prefixes": 1, "suffixes": 1, "pool_tags": ["martial", "bastion"]},
-    {"id": "veil_hammer", "name": "Fourth Hammer", "source": "veil_master_smith", "base": "hammer_1h", "rarity": "exquisite", "ilvl": 63, "material": "Sky-gold and black iron", "locked": [{"stat": "str", "share": 0.6}, {"stat": "melee_haste_pct", "share": 0.4}], "signature": "fourth_blow", "prefixes": 1, "suffixes": 1, "pool_tags": ["martial", "melee"]},
-    {"id": "veil_link", "name": "Link of the First Chain", "source": "veil_chain_keeper", "base": "amulet", "rarity": "mythic", "ilvl": 65, "material": "Gold that never cools", "locked": [{"stat": "res", "share": 0.6}, {"stat": "max_hp", "share": 0.4}], "signature": "first_link", "prefixes": 1, "suffixes": 1, "pool_tags": ["arcane", "grace", "ward"]},
-    {"id": "veil_mantle", "name": "Slag-Scale Mantle", "source": "veil_chain_keeper", "base": "pelt_cloak", "rarity": "mythic", "ilvl": 65, "material": "Slag scales", "locked": [{"stat": "max_hp", "share": 0.65}, {"stat": "res_fire", "share": 0.35}], "signature": "caldera", "prefixes": 1, "suffixes": 1, "pool_tags": ["bastion", "ward", "sustain"]},
-    {"id": "vaelryx_fang", "name": "Fang of Vaelryx", "source": "vaelryx", "base": "sword_1h", "rarity": "mythic", "ilvl": 64, "material": "Dragon ivory", "locked": [{"stat": "str", "share": 0.65}, {"stat": "melee_haste_pct", "share": 0.35}], "signature": "tempest_of_the_pale_crown", "prefixes": 1, "suffixes": 1, "pool_tags": ["martial", "skirmisher", "dual"]},
-    {"id": "vaelryx_cloak", "name": "Pale-Crowned Dragonscale Cloak", "source": "vaelryx", "base": "pelt_cloak", "rarity": "mythic", "ilvl": 64, "material": "Rime scales", "locked": [{"stat": "res", "share": 0.65}, {"stat": "res_cold", "share": 0.35}], "signature": "winter_court", "prefixes": 1, "suffixes": 1, "pool_tags": ["arcane", "grace", "ward"]},
-    {"id": "brakk_torc", "name": "Torc of the Winter Herd", "source": "tusk_mother_brakk", "base": "torc", "rarity": "exquisite", "ilvl": 53, "material": "Carved tusk", "locked": [{"stat": "max_hp", "share": 0.65}, {"stat": "hp_regen", "share": 0.35}], "signature": "herd_heart", "prefixes": 1, "suffixes": 1, "pool_tags": ["bastion", "sustain", "ward"]},
-    {"id": "vorak_crossing", "name": "The Last Crossing", "source": "gorge_king_vorak", "base": "leather_feet", "rarity": "exquisite", "ilvl": 45, "material": "River hide", "locked": [{"stat": "dex", "share": 0.65}, {"stat": "dodge_pct", "share": 0.35}], "signature": "shed_skin", "prefixes": 1, "suffixes": 1, "pool_tags": ["skirmisher", "ward", "dual"]},
-    {"id": "twelfth_tooth", "name": "The Twelfth Tooth", "source": "nix_sunpicker", "base": "torc", "rarity": "rare", "ilvl": 9, "material": "Notched brass on hide", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_den", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "meret_signet", "name": "Signet of the Last Watch", "source": "meret_last_watch", "base": "signet", "rarity": "rare", "ilvl": 14, "material": "Pale enamel in silver", "locked": [{"stat": "res", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_barrow", "prefixes": 0, "suffixes": 1, "pool_tags": ["grace", "ward"]},
-    {"id": "pendulum_torc", "name": "Pendulum Torc", "source": "nineweight", "base": "torc", "rarity": "rare", "ilvl": 18, "material": "Hammered counterweight bronze", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_den", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "last_ephemeris", "name": "The Last Ephemeris", "source": "archivist_ved", "base": "amulet", "rarity": "rare", "ilvl": 22, "material": "Etched black crystal", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "hollow_web", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
-    {"id": "black_meridian", "name": "The Black Meridian", "source": "solenne_unsetting", "base": "signet", "rarity": "rare", "ilvl": 26, "material": "Eclipse glass and gold", "locked": [{"stat": "res", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_barrow", "prefixes": 0, "suffixes": 1, "pool_tags": ["grace", "ward"]},
-    {"id": "letter_opener_keepsake", "name": "Postrunner’s Slippers", "source": "letter_opener", "base": "leather_feet", "rarity": "rare", "ilvl": 6, "material": "Soft suede with a leaf folded into each sole", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "stealth_rating", "share": 0.5}], "signature": "moll_unheard_step", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "shadow"]},
-    {"id": "snibs_lamplighter_gloves", "name": "Lamplighter’s Gloves", "source": "seven_lamp_snib", "base": "leather_hands", "rarity": "rare", "ilvl": 8, "material": "Dwarven calfskin, singed at the fingertips, seven notches on the cuff", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "stealth_rating", "share": 0.5}], "signature": "moll_unheard_step", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "shadow"]},
-    {"id": "vellum_widow_keepsake", "name": "Copyist’s Cuffs", "source": "vellum_widow", "base": "leather_hands", "rarity": "rare", "ilvl": 7, "material": "Silk wound around two stained ivory nibs", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "dot_power_pct", "share": 0.5}], "signature": "nettlecoil_weave", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "shadow"]},
-    {"id": "tallow_tooth_keepsake", "name": "Lamp-Lighter’s Mantle", "source": "tallow_tooth", "base": "pelt_cloak", "rarity": "rare", "ilvl": 7, "material": "Wolf fur with a horn clasp darkened by smoke", "locked": [{"stat": "dex", "share": 0.6}, {"stat": "move_speed_pct", "share": 0.4}], "signature": "greymane_frost_howl", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "dual"]},
-    {"id": "crosscut_keepsake", "name": "Crosscut’s Antler", "source": "crosscut", "base": "greataxe", "rarity": "rare", "ilvl": 15, "material": "One black antler, sharpened on dead trees", "locked": [{"stat": "str", "share": 0.6}, {"stat": "attack_power", "share": 0.4}], "signature": "hollow_den", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "melee"]},
-    {"id": "mother_damask_keepsake", "name": "The Bride’s Side of the Cloth", "source": "mother_damask", "base": "leather_hands", "rarity": "rare", "ilvl": 17, "material": "White silk with a pattern of moths that only shows in dust", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "dot_power_pct", "share": 0.5}], "signature": "nettlecoil_weave", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "shadow"]},
-    {"id": "halfcord_keepsake", "name": "Halfcord’s Measure", "source": "foreman_halfcord", "base": "band", "rarity": "rare", "ilvl": 14, "material": "A link of surveyor’s chain, a thumb’s breadth short", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "sits_longest_keepsake", "name": "The Patient Stone", "source": "sits_longest", "base": "band", "rarity": "rare", "ilvl": 53, "material": "Fjord granite, worn smooth from the inside", "locked": [{"stat": "max_hp", "share": 0.6}, {"stat": "attack_power", "share": 0.4}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "second_helping_keepsake", "name": "The Whale's Button", "source": "second_helping", "base": "band", "rarity": "rare", "ilvl": 50, "material": "Whalebone, turned by somebody who had all winter", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "gull_taker_keepsake", "name": "Gull-Taker's Quill", "source": "gull_taker", "base": "band", "rarity": "rare", "ilvl": 51, "material": "A flight feather bound into a ring", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "dinner_guest_keepsake", "name": "The Fourth Plate", "source": "dinner_guest", "base": "greataxe", "rarity": "rare", "ilvl": 55, "material": "A pewter plate the size of a shield, sharpened on one side", "locked": [{"stat": "str", "share": 0.6}, {"stat": "attack_power", "share": 0.4}], "signature": "falling_hammer", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "melee"]},
-    {"id": "linchpin_keepsake", "name": "The Carter’s Linchpin", "source": "linchpin", "base": "band", "rarity": "rare", "ilvl": 8, "material": "An iron linchpin bent into a ring, with tooth marks all round", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_den", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "old_low_water_keepsake", "name": "The Tide-Gauge", "source": "old_low_water", "base": "torc", "rarity": "rare", "ilvl": 32, "material": "A piece of shell with eighty-four notches in it", "locked": [{"stat": "max_hp", "share": 0.5}, {"stat": "attack_power", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "nobodys_island_keepsake", "name": "The Chart With One Island Too Many", "source": "nobodys_island", "base": "torc", "rarity": "rare", "ilvl": 36, "material": "Oiled sailcloth, with an island crossed out three times", "locked": [{"stat": "max_hp", "share": 0.6}, {"stat": "attack_power", "share": 0.4}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "the_late_student_keepsake", "name": "Note of Absence", "source": "the_late_student", "base": "amulet", "rarity": "rare", "ilvl": 34, "material": "A wax tablet, still legible: “the bearer is excused until further notice”", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "returning_chime", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
-    {"id": "plumstone_keepsake", "name": "Plumstone’s Claw", "source": "plumstone", "base": "band", "rarity": "rare", "ilvl": 33, "material": "A claw bent into a ring, with a plum stone set in it", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_den", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "quarantine_keepsake", "name": "The Warden’s Collar", "source": "quarantine", "base": "torc", "rarity": "rare", "ilvl": 26, "material": "Iron links, stamped “refused” eleven times", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_den", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "two_ropes_keepsake", "name": "The Second Rope", "source": "two_ropes", "base": "band", "rarity": "rare", "ilvl": 38, "material": "A ring of plaited sinew that has never been needed", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "the_doorkeeper_keepsake", "name": "The Guest List", "source": "the_doorkeeper", "base": "amulet", "rarity": "rare", "ilvl": 39, "material": "A gilt card with forty names and a tick behind each", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "returning_chime", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
-    {"id": "grand_cru_keepsake", "name": "Grand Cru’s Cork", "source": "grand_cru", "base": "torc", "rarity": "rare", "ilvl": 40, "material": "A cork as wide as a fist, on a chain", "locked": [{"stat": "str", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_den", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "ox_thief_keepsake", "name": "A Yoke With Nobody In It", "source": "ox_thief", "base": "torc", "rarity": "rare", "ilvl": 44, "material": "Ox-yoke, claw marks, the size of a collar for somebody ambitious", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_den", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "the_unlisted_keepsake", "name": "The Missing Page", "source": "the_unlisted", "base": "amulet", "rarity": "rare", "ilvl": 29, "material": "A folded page of the Court’s book, blank on both sides", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "returning_chime", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
-    {"id": "gate_shy_keepsake", "name": "Gate-Shy’s Tines", "source": "gate_shy", "base": "band", "rarity": "rare", "ilvl": 30, "material": "A ring of grey antler with a crack of light in it", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "ninth_guest_keepsake", "name": "Supper Bell Ring", "source": "ninth_guest", "base": "band", "rarity": "rare", "ilvl": 10, "material": "Hammered brass from a split sledge bell", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "ninth_voice_keepsake", "name": "The Extra Part", "source": "ninth_voice", "base": "amulet", "rarity": "rare", "ilvl": 31, "material": "A sheet of birch bark with one line of music, folded into silver", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "returning_chime", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
-    {"id": "hush_keepsake", "name": "Hush's Torn Ear", "source": "hush", "base": "band", "rarity": "rare", "ilvl": 30, "material": "A strip of black hide, stitched round a ring that does not click", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "stealth_rating", "share": 0.5}], "signature": "moll_unheard_step", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "shadow"]},
-    {"id": "tenant_keepsake", "name": "The Tenant's Key", "source": "tenant", "base": "band", "rarity": "rare", "ilvl": 29, "material": "A knot hole with the wood still round it, worn smooth by one thumb-sized claw", "locked": [{"stat": "max_hp", "share": 0.5}, {"stat": "str", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "absent_guest_keepsake", "name": "The Other Boot's Lace", "source": "absent_guest", "base": "band", "rarity": "rare", "ilvl": 58, "material": "Three turns of bootlace as thick as a finger, with a brass tag", "locked": [{"stat": "max_hp", "share": 0.5}, {"stat": "str", "share": 0.5}], "signature": "jotuns_unyielding_poise", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "unblinking_keepsake", "name": "Lid of the Unblinking", "source": "unblinking", "base": "amulet", "rarity": "rare", "ilvl": 58, "material": "The clear second eyelid of a drake, set in silver. It has never closed", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "hoard_fire", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
-    {"id": "old_nobody_keepsake", "name": "Nobody's Collar", "source": "old_nobody", "base": "amulet", "rarity": "rare", "ilvl": 57, "material": "A cord of white fur, tied by somebody who got very close", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "stealth_rating", "share": 0.5}], "signature": "moll_unheard_step", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "shadow"]},
-    {"id": "green_pilot_keepsake", "name": "Pilot’s Glint", "source": "green_pilot", "base": "band", "rarity": "rare", "ilvl": 16, "material": "Cat’s-eye set in a loop of dark glass", "locked": [{"stat": "crit_pct", "share": 0.5}, {"stat": "dex", "share": 0.5}], "signature": "amber_eye_pounce", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "dual"]},
-    {"id": "mud_abbot_keepsake", "name": "The Quiet Sounding", "source": "mud_abbot", "base": "amulet", "rarity": "rare", "ilvl": 19, "material": "A green tooth on a knotted sounding line", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "returning_chime", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
-    {
-      "id": "rook_briar_sabre",
-      "name": "Rook's Briar-Hilt Sabre",
-      "source": "captain_rook_thornwall",
-      "base": "sword_1h",
-      "rarity": "rare",
-      "ilvl": 16,
-      "material": "Thornwall family steel, the briar on the hilt filed off",
-      "locked": [{"stat": "dex", "share": 0.5}, {"stat": "attack_power", "share": 0.5}],
-      "signature": "rook_stand_and_deliver",
-      "prefixes": 0,
-      "suffixes": 1,
-      "pool_tags": ["skirmisher", "dual"]
-    },
-    {
-      "id": "vane_claymore",
-      "name": "Vane's Moon-Touched Claymore",
-      "source": "baron_aldric_vane",
-      "base": "greatsword",
-      "rarity": "rare",
-      "ilvl": 28,
-      "material": "Moon-silvered ossuary steel",
-      "locked": [{"stat": "str", "share": 0.5}, {"stat": "attack_power", "share": 0.5}],
-      "signature": "vane_moonrise",
-      "prefixes": 0,
-      "suffixes": 1,
-      "pool_tags": ["dual"]
-    },
-    {
-      "id": "vane_tome",
-      "name": "Tome of the Hollow Pact",
-      "source": "baron_aldric_vane",
-      "base": "reliquary",
-      "rarity": "rare",
-      "ilvl": 28,
-      "material": "Black vellum in a silver clasp",
-      "locked": [{"stat": "res", "share": 0.4}, {"stat": "spell_power", "share": 0.6}],
-      "signature": "vane_last_clause",
-      "prefixes": 0,
-      "suffixes": 1,
-      "pool_tags": ["ward", "sustain"]
-    },
-    {
-      "id": "isolde_pendant",
-      "name": "Isolde's Moonstone Pendant",
-      "source": "lady_isolde",
-      "base": "amulet",
-      "rarity": "rare",
-      "ilvl": 25,
-      "material": "Moonstone in Vane silver",
-      "locked": [{"stat": "healing_power", "share": 0.5}, {"stat": "spell_power", "share": 0.5}],
-      "signature": "isolde_hush",
-      "prefixes": 0,
-      "suffixes": 1,
-      "pool_tags": ["arcane", "grace", "sustain"]
-    },
-    {
-      "id": "veyn_lantern",
-      "name": "Saint Veyn's Purifying Lantern",
-      "source": "abbot_veyn",
-      "base": "oil_lantern",
-      "rarity": "rare",
-      "ilvl": 37,
-      "material": "Honey glass bound in votive brass",
-      "locked": [{"stat": "res_disease", "share": 0.5}, {"stat": "max_hp", "share": 0.5}],
-      "signature": "veyn_wick",
-      "prefixes": 0,
-      "suffixes": 1,
-      "pool_tags": ["sustain", "ward"]
-    },
-    {
-      "id": "veyn_crozier",
-      "name": "Crozier of the Ashen Mercy",
-      "source": "abbot_veyn",
-      "base": "staff",
-      "rarity": "rare",
-      "ilvl": 37,
-      "material": "Split sunwood veined with silver",
-      "locked": [{"stat": "healing_power", "share": 0.45}, {"stat": "spell_power", "share": 0.55}],
-      "signature": "veyn_mercy",
-      "prefixes": 0,
-      "suffixes": 1,
-      "pool_tags": ["arcane", "grace", "sustain"]
-    },
-    {
-      "id": "matron_girdle",
-      "name": "Girdle of Enduring Flesh",
-      "source": "blight_swollen_matron",
-      "base": "cloth_waist",
-      "rarity": "rare",
-      "ilvl": 33,
-      "material": "Gold-stitched winding linen",
-      "locked": [{"stat": "max_hp", "share": 0.6}, {"stat": "res_disease", "share": 0.4}],
-      "signature": "matron_suture",
-      "prefixes": 0,
-      "suffixes": 1,
-      "pool_tags": ["sustain", "ward"]
-    },
-    {
-      "id": "corvus_mask",
-      "name": "Beaked Mask of the Apothecary",
-      "source": "apothecary_general_corvus",
-      "base": "cloth_head",
-      "rarity": "rare",
-      "ilvl": 30,
-      "material": "Waxed quarantine linen",
-      "locked": [{"stat": "spell_power", "share": 0.6}, {"stat": "res_disease", "share": 0.4}],
-      "signature": "corvus_filter",
-      "prefixes": 0,
-      "suffixes": 1,
-      "pool_tags": ["arcane", "ward"]
-    },
-    {
-      "id": "corvus_vial",
-      "name": "Vial of Pale Ichors",
-      "source": "apothecary_general_corvus",
-      "base": "charm",
-      "rarity": "rare",
-      "ilvl": 30,
-      "material": "Clouded dispensary glass",
-      "locked": [{"stat": "res", "share": 0.45}, {"stat": "max_hp", "share": 0.55}],
-      "signature": "corvus_ichor",
-      "prefixes": 0,
-      "suffixes": 1,
-      "pool_tags": ["sustain", "ward"]
-    },
-    {
-      "id": "malrik_dirk",
-      "name": "Silver Serving-Dirk",
-      "source": "steward_malrik",
-      "base": "dagger",
-      "rarity": "rare",
-      "ilvl": 22,
-      "material": "Vane table silver",
-      "locked": [{"stat": "dex", "share": 0.55}, {"stat": "attack_power", "share": 0.45}],
-      "signature": "malrik_three_courses",
-      "prefixes": 0,
-      "suffixes": 1,
-      "pool_tags": ["skirmisher", "dual"]
-    },
-    {
-      "id": "malrik_signet",
-      "name": "Signet of the Feast",
-      "source": "steward_malrik",
-      "base": "signet",
-      "rarity": "rare",
-      "ilvl": 22,
-      "material": "Blackened banquet silver",
-      "locked": [{"stat": "res", "share": 0.45}, {"stat": "spell_power", "share": 0.55}],
-      "signature": "malrik_guest_right",
-      "prefixes": 0,
-      "suffixes": 1,
-      "pool_tags": ["grace", "ward"]
-    },
-    {
-      "id": "ironmaw_greatsword",
-      "name": "Ironmaw's Jagged Greatsword",
-      "source": "war_chief_ironmaw",
-      "base": "greatsword",
-      "rarity": "rare",
-      "ilvl": 18,
-      "material": "Silvered Concord Steel",
-      "locked": [
-        {
-          "stat": "str",
-          "share": 0.6
-        },
-        {
-          "stat": "attack_power",
-          "share": 0.4
-        }
-      ],
-      "signature": "redjaw_pack_cleave",
-      "prefixes": 0,
-      "suffixes": 1,
-      "pool_tags": [
-        "sustain",
-        "dual"
-      ]
-    },
-    {
-      "id": "torvald_crown",
-      "name": "Crown of the Frost-Thane",
-      "source": "king_torvald",
-      "base": "plate_head",
-      "rarity": "mythic",
-      "ilvl": 61,
-      "material": "Stoneborn Runesteel",
-      "locked": [
-        {
-          "stat": "str",
-          "share": 0.8
-        },
-        {
-          "stat": "res_cold",
-          "share": 0.2
-        }
-      ],
-      "signature": "jotuns_unyielding_poise",
-      "prefixes": 1,
-      "suffixes": 1,
-      "pool_tags": [
-        "bastion",
-        "sustain",
-        "ward",
-        "dual"
-      ]
-    },
-    {
-      "id": "vaelryx_longbow",
-      "name": "Vaelryx's Pale-Crowned Longbow",
-      "source": "vaelryx",
-      "base": "longbow",
-      "rarity": "mythic",
-      "ilvl": 64,
-      "material": "Star-Ash Damascus",
-      "locked": [
-        {
-          "stat": "dex",
-          "share": 0.6
-        },
-        {
-          "stat": "crit_pct",
-          "share": 0.4
-        }
-      ],
-      "signature": "tempest_of_the_pale_crown",
-      "prefixes": 1,
-      "suffixes": 1,
-      "pool_tags": [
-        "skirmisher",
-        "ward",
-        "dual"
-      ]
-    },
-    {
-      "id": "greymane_pelt",
-      "name": "Greymane's Frost-Tipped Pelt",
-      "source": "old_greymane",
-      "base": "pelt_cloak",
-      "rarity": "rare",
-      "ilvl": 10,
-      "material": "Frost-tipped wolf pelt",
-      "locked": [
-        {
-          "stat": "dex",
-          "share": 0.6
-        },
-        {
-          "stat": "move_speed_pct",
-          "share": 0.4
-        }
-      ],
-      "signature": "greymane_frost_howl",
-      "prefixes": 0,
-      "suffixes": 1,
-      "pool_tags": [
-        "skirmisher",
-        "dual"
-      ]
-    },
-    {
-      "id": "aldric_signet",
-      "name": "Aldric's Barrow Signet",
-      "source": "sir_aldric_the_unburied",
-      "base": "signet",
-      "rarity": "rare",
-      "ilvl": 10,
-      "material": "Barrow silver",
-      "locked": [
-        {
-          "stat": "res",
-          "share": 0.5
-        },
-        {
-          "stat": "undead_bane_pct",
-          "share": 0.5
-        }
-      ],
-      "signature": "aldric_last_vigil",
-      "prefixes": 0,
-      "suffixes": 1,
-      "pool_tags": [
-        "grace",
-        "ward"
-      ]
-    },
-    {
-      "id": "brindle_tusk_charm",
-      "name": "Brindle's Tusk Charm",
-      "source": "tuskmother_brindle",
-      "base": "charm",
-      "rarity": "rare",
-      "ilvl": 9,
-      "material": "Boar tusk",
-      "locked": [
-        {
-          "stat": "max_hp",
-          "share": 0.6
-        },
-        {
-          "stat": "armor",
-          "share": 0.4
-        }
-      ],
-      "signature": "brindle_sow_guard",
-      "prefixes": 0,
-      "suffixes": 1,
-      "pool_tags": [
-        "bastion",
-        "sustain"
-      ]
-    },
-    {
-      "id": "molls_quiet_paws",
-      "name": "Moll's Quiet Paws",
-      "source": "silent_moll",
-      "base": "leather_feet",
-      "rarity": "rare",
-      "ilvl": 8,
-      "material": "Lynx hide",
-      "locked": [
-        {
-          "stat": "dex",
-          "share": 0.5
-        },
-        {
-          "stat": "stealth_rating",
-          "share": 0.5
-        }
-      ],
-      "signature": "moll_unheard_step",
-      "prefixes": 0,
-      "suffixes": 1,
-      "pool_tags": [
-        "skirmisher",
-        "shadow"
-      ]
-    },
-    {
-      "id": "nettlecoil_silk",
-      "name": "Nettlecoil Silk Wraps",
-      "source": "widow_nettlecoil",
-      "base": "leather_hands",
-      "rarity": "rare",
-      "ilvl": 10,
-      "material": "Spider silk",
-      "locked": [
-        {
-          "stat": "dex",
-          "share": 0.5
-        },
-        {
-          "stat": "dot_power_pct",
-          "share": 0.5
-        }
-      ],
-      "signature": "nettlecoil_weave",
-      "prefixes": 0,
-      "suffixes": 1,
-      "pool_tags": [
-        "skirmisher",
-        "shadow"
-      ]
-    },
-    {
-      "id": "hollowfang_torc",
-      "name": "Hollowfang's Howling Torc",
-      "source": "hollowfang",
-      "base": "torc",
-      "rarity": "rare",
-      "ilvl": 11,
-      "material": "Wolf fang and bronze",
-      "locked": [
-        {
-          "stat": "attack_power",
-          "share": 0.6
-        },
-        {
-          "stat": "crit_pct",
-          "share": 0.4
-        }
-      ],
-      "signature": "hollowfang_pine_howl",
-      "prefixes": 0,
-      "suffixes": 1,
-      "pool_tags": [
-        "martial",
-        "melee"
-      ]
-    },
-    {
-      "id": "gnarljaw_hide",
-      "name": "Gnarljaw's Scarred Hide",
-      "source": "gnarljaw",
-      "base": "leather_chest",
-      "rarity": "rare",
-      "ilvl": 18,
-      "material": "Crocodile hide",
-      "locked": [
-        {
-          "stat": "armor",
-          "share": 0.5
-        },
-        {
-          "stat": "max_hp",
-          "share": 0.5
-        }
-      ],
-      "signature": "gnarljaw_old_hide",
-      "prefixes": 0,
-      "suffixes": 1,
-      "pool_tags": [
-        "tank",
-        "sustain"
-      ]
-    },
-    {
-      "id": "amber_eye_band",
-      "name": "Amber-Eye's Band",
-      "source": "amber_eye",
-      "base": "band",
-      "rarity": "rare",
-      "ilvl": 16,
-      "material": "River amber",
-      "locked": [
-        {
-          "stat": "crit_pct",
-          "share": 0.5
-        },
-        {
-          "stat": "dex",
-          "share": 0.5
-        }
-      ],
-      "signature": "amber_eye_pounce",
-      "prefixes": 0,
-      "suffixes": 1,
-      "pool_tags": [
-        "skirmisher",
-        "dual"
-      ]
-    },
-    {
-      "id": "mazra_jawbone",
-      "name": "Mazra's Jawbone Club",
-      "source": "cackling_mazra",
-      "base": "club",
-      "rarity": "rare",
-      "ilvl": 10,
-      "material": "Hyena jawbone",
-      "locked": [
-        {
-          "stat": "str",
-          "share": 0.6
-        },
-        {
-          "stat": "attack_power",
-          "share": 0.4
-        }
-      ],
-      "signature": "mazra_cackle",
-      "prefixes": 0,
-      "suffixes": 1,
-      "pool_tags": [
-        "martial",
-        "melee"
-      ]
-    },
-    {
-      "id": "redstinger_barb",
-      "name": "Redstinger's Barb",
-      "source": "redstinger",
-      "base": "dagger",
-      "rarity": "rare",
-      "ilvl": 8,
-      "material": "Scorpion barb",
-      "locked": [
-        {
-          "stat": "dex",
-          "share": 0.5
-        },
-        {
-          "stat": "dot_power_pct",
-          "share": 0.5
-        }
-      ],
-      "signature": "redstinger_venom",
-      "prefixes": 0,
-      "suffixes": 1,
-      "pool_tags": [
-        "skirmisher",
-        "dual"
-      ]
-    },
-    {
-      "id": "scarmane_mantle",
-      "name": "Scarmane's Mantle",
-      "source": "scarmane",
-      "base": "chain_shoulders",
-      "rarity": "rare",
-      "ilvl": 21,
-      "material": "Lion mane and chain",
-      "locked": [
-        {
-          "stat": "str",
-          "share": 0.6
-        },
-        {
-          "stat": "max_hp",
-          "share": 0.4
-        }
-      ],
-      "signature": "scarmane_pride",
-      "prefixes": 0,
-      "suffixes": 1,
-      "pool_tags": [
-        "martial",
-        "tank"
-      ]
-    },
-    {
-      "id": "grey_gaze_eye",
-      "name": "Eye of the Grey Gaze",
-      "source": "the_grey_gaze",
-      "base": "amulet",
-      "rarity": "rare",
-      "ilvl": 21,
-      "material": "Petrified eye",
-      "locked": [
-        {
-          "stat": "res",
-          "share": 0.5
-        },
-        {
-          "stat": "res_arcane",
-          "share": 0.5
-        }
-      ],
-      "signature": "grey_gaze_stone",
-      "prefixes": 0,
-      "suffixes": 1,
-      "pool_tags": [
-        "arcana",
-        "ward"
-      ]
-    },
-    {"id": "dividend_keepsake", "name": "The Floating Rate", "source": "dividend", "base": "band", "rarity": "rare", "ilvl": 6, "material": "Pierced silver washer", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "res_disease", "share": 0.5}], "signature": "gnawbone_plague_ward", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "sustain"]},
-    {"id": "second_signature_keepsake", "name": "Signet of the Sole Witness", "source": "second_signature", "base": "signet", "rarity": "rare", "ilvl": 8, "material": "Verdigris and seal wax", "locked": [{"stat": "res", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_barrow", "prefixes": 0, "suffixes": 1, "pool_tags": ["grace", "ward"]},
-    {"id": "sailcloth_keepsake", "name": "Splice of the Last Kite", "source": "sailcloth", "base": "torc", "rarity": "rare", "ilvl": 9, "material": "Copper sail rings and waxed line", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_den", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "rattlegut_keepsake", "name": "Rattlegut's Last Mouthful", "source": "rattlegut", "base": "band", "rarity": "rare", "ilvl": 7, "material": "One span rivet, chewed round", "locked": [{"stat": "str", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_mine", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "ninepence_keepsake", "name": "The Ninth Penny", "source": "ninepence", "base": "amulet", "rarity": "rare", "ilvl": 10, "material": "Holed copper on a chain of ice", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "returning_chime", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
-    {"id": "unpaid_hour_keepsake", "name": "The Thirteenth Notch", "source": "unpaid_hour", "base": "band", "rarity": "rare", "ilvl": 13, "material": "Charred escapement wheel", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "old_clamps_keepsake", "name": "Band of the Broken Davit", "source": "old_clamps", "base": "band", "rarity": "rare", "ilvl": 4, "material": "Hoist brass lined with nacre", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_mine", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "green_account_keepsake", "name": "Waterproof Tax Stamp", "source": "green_account", "base": "charm", "rarity": "rare", "ilvl": 5, "material": "Green amber and a tax seal", "locked": [{"stat": "max_hp", "share": 0.6}, {"stat": "armor", "share": 0.4}], "signature": "brindle_sow_guard", "prefixes": 0, "suffixes": 1, "pool_tags": ["bastion", "sustain"]},
-    {"id": "mister_exact_keepsake", "name": "Toll of Lower Copper Street", "source": "mister_exact", "base": "amulet", "rarity": "rare", "ilvl": 7, "material": "Punched brass ticket on a gilt chain", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "hollow_web", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
-    {
-      "id": "spooltail_ring",
-      "name": "Spooltail’s Lucky Coil",
-      "source": "spooltail",
-      "base": "band",
-      "rarity": "rare",
-      "ilvl": 5,
-      "material": "Copper wire around a brass washer",
-      "locked": [
-        {
-          "stat": "attack_power",
-          "share": 0.5
-        },
-        {
-          "stat": "max_hp",
-          "share": 0.5
-        }
-      ],
-      "signature": "second_winding",
-      "prefixes": 0,
-      "suffixes": 1,
-      "pool_tags": [
-        "martial",
-        "sustain"
-      ]
-    },
-    {
-      "id": "stolen_bell",
-      "name": "Stolen Net Bell",
-      "source": "bell_thief",
-      "base": "amulet",
-      "rarity": "rare",
-      "ilvl": 9,
-      "material": "Sea glass in a silver bell",
-      "locked": [
-        {
-          "stat": "spell_power",
-          "share": 0.5
-        },
-        {
-          "stat": "max_mana",
-          "share": 0.5
-        }
-      ],
-      "signature": "returning_chime",
-      "prefixes": 0,
-      "suffixes": 1,
-      "pool_tags": [
-        "arcane",
-        "sustain"
-      ]
-    },
-    {"id": "soot_daughter_ear", "name": "Ear for the Glass", "source": "soot_daughter", "base": "torc", "rarity": "rare", "ilvl": 35, "material": "A curl of drake horn that hums when it stands on glass", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "quartermaster_buckle", "name": "Buckle of the Third Supply", "source": "the_quartermaster", "base": "torc", "rarity": "rare", "ilvl": 49, "material": "A brass harness buckle with a number nobody can assign", "locked": [{"stat": "str", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "plough_rivet", "name": "Rivet as Big as a Fist", "source": "the_plough", "base": "band", "rarity": "rare", "ilvl": 50, "material": "An iron rivet, bored through and worn on a thumb", "locked": [{"stat": "str", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "buckle_thief_best", "name": "The Best of the Buckles", "source": "the_buckle_thief", "base": "torc", "rarity": "rare", "ilvl": 45, "material": "Silver, and polished with a beak", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "attack_power", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "ninth_broom_crystal", "name": "Crystal With a Crack in It", "source": "ninth_broom", "base": "torc", "rarity": "rare", "ilvl": 44, "material": "Star-ash crystal, dark, with a line of light in the crack", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "hallgrim_boot", "name": "The Other Boot", "source": "one_boot_hallgrim", "base": "leather_feet", "rarity": "rare", "ilvl": 43, "material": "Good leather, resoled twice, still not a pair", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "slag_foot_toe", "name": "Cooled Toe", "source": "slag_foot", "base": "band", "rarity": "rare", "ilvl": 32, "material": "Black stone, still warm on the inside", "locked": [{"stat": "str", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "mirrorback_scale", "name": "Scale That Shows You", "source": "mirrorback", "base": "torc", "rarity": "rare", "ilvl": 31, "material": "A basilisk scale one can shave in", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "attack_power", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "squint_eye", "name": "Squint’s Good Eye", "source": "squint", "base": "band", "rarity": "rare", "ilvl": 26, "material": "A smoked lens in a brass ring, scorched on one side", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "attack_power", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "nine_minutes_clock", "name": "Keeper’s Clock, Slow", "source": "nine_minutes", "base": "band", "rarity": "rare", "ilvl": 29, "material": "A brass clock case with a finger hole. It ticks when it feels like it", "locked": [{"stat": "str", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "scaldback_ring", "name": "Scaldback's Tusk Ring", "source": "scaldback", "base": "torc", "rarity": "rare", "ilvl": 22, "material": "Bog-brown ivory, polished by a tree he did not like", "locked": [{"stat": "str", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "herd_heart", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "nobodys_collar", "name": "The Collar With No Name", "source": "nobodys_cat", "base": "amulet", "rarity": "rare", "ilvl": 20, "material": "Red leather and a brass plate with nothing on it", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "attack_power", "share": 0.5}], "signature": "amber_eye_pounce", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "dual"]},
-    {"id": "rivet_glove", "name": "Aunt Rivet's Good Glove", "source": "aunt_rivet", "base": "leather_hands", "rarity": "rare", "ilvl": 18, "material": "Boiled hide with room for three fingers", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "tide_ratchet", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "sustain"]},
-    {"id": "whistler_lid", "name": "A Kettle's Lid", "source": "whistler", "base": "buckler", "rarity": "rare", "ilvl": 17, "material": "A brass lid with a hole in the middle that hums in the wind", "locked": [{"stat": "res", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "returning_chime", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
-    {"id": "breakgate_ring", "name": "Breakgate's Nose Ring", "source": "breakgate", "base": "torc", "rarity": "rare", "ilvl": 9, "material": "Wrought iron, wide enough for a neck", "locked": [{"stat": "str", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "broken_tusk_half", "name": "The Other Half", "source": "broken_tusk", "base": "torc", "rarity": "rare", "ilvl": 13, "material": "Mammoth ivory, one end splintered, the other worn smooth", "locked": [{"stat": "str", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "short_measure_hoop", "name": "The Cooper's Hoop", "source": "short_measure", "base": "band", "rarity": "rare", "ilvl": 11, "material": "An iron cask hoop, bent small by a very large paw", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "wool_gatherer_fleece", "name": "The Last One Home", "source": "wool_gatherer", "base": "pelt_cloak", "rarity": "rare", "ilvl": 26, "material": "One whole fleece, with a knot in it to remember which", "locked": [{"stat": "str", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "counterweight_weight", "name": "The Short Weight", "source": "old_counterweight", "base": "torc", "rarity": "rare", "ilvl": 23, "material": "An iron weight on a ship's rope, filed down on one side", "locked": [{"stat": "str", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "updraft_down", "name": "Down of the Grandmother", "source": "updraft", "base": "amulet", "rarity": "rare", "ilvl": 21, "material": "White down that never settles, under glass", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "returning_chime", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
-    {"id": "mind_the_drop_curl", "name": "Curl of the Pushing Horn", "source": "mind_the_drop", "base": "band", "rarity": "rare", "ilvl": 18, "material": "The outermost turn of a very old horn", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "old_wick_lantern", "name": "The Lamplighter's Lantern", "source": "old_wick", "base": "oil_lantern", "rarity": "rare", "ilvl": 6, "material": "Valenport brass, etched all over and still warm", "locked": [{"stat": "res", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "redstinger_lamp", "prefixes": 0, "suffixes": 1, "pool_tags": ["ward", "grace"]},
-    {
-      "id": "gnawbone_crown",
-      "name": "Gnawbone's Tin Crown",
-      "source": "king_gnawbone",
-      "base": "band",
-      "rarity": "rare",
-      "ilvl": 5,
-      "material": "Bent tin",
-      "locked": [
-        {
-          "stat": "dex",
-          "share": 0.5
-        },
-        {
-          "stat": "res_disease",
-          "share": 0.5
-        }
-      ],
-      "signature": "gnawbone_plague_ward",
-      "prefixes": 0,
-      "suffixes": 1,
-      "pool_tags": [
-        "skirmisher",
-        "sustain"
-      ]
-    },
-    {
-      "id": "mange_collar",
-      "name": "Old Mange's Spiked Collar",
-      "source": "old_mange",
-      "base": "torc",
-      "rarity": "rare",
-      "ilvl": 5,
-      "material": "Iron spikes and leather",
-      "locked": [
-        {
-          "stat": "attack_power",
-          "share": 0.5
-        },
-        {
-          "stat": "max_hp",
-          "share": 0.5
-        }
-      ],
-      "signature": "old_mange_bite",
-      "prefixes": 0,
-      "suffixes": 1,
-      "pool_tags": [
-        "martial",
-        "sustain"
-      ]
-    },
-    {"id": "syl_gutter_scribe_relic", "name": "Register of Rain", "source": "syl_gutter_scribe", "base": "reliquary", "rarity": "rare", "ilvl": 10, "material": "Waxed vellum", "locked": [{"stat": "res", "share": 0.4}, {"stat": "spell_power", "share": 0.6}], "signature": "syl_briar", "prefixes": 0, "suffixes": 1, "pool_tags": ["ward", "sustain"]},
-    {"id": "syl_rosethorn_relic", "name": "Gloves of the First Cutting", "source": "syl_rosethorn", "base": "leather_hands", "rarity": "rare", "ilvl": 11, "material": "Waxed thornhide", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "dot_power_pct", "share": 0.5}], "signature": "syl_briar", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "shadow"]},
-    {"id": "syl_clerk_relic", "name": "The Auditor’s Quill", "source": "syl_clerk", "base": "dagger", "rarity": "rare", "ilvl": 14, "material": "Hollow silver", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "dot_power_pct", "share": 0.5}], "signature": "syl_echo", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "dual"]},
-    {"id": "syl_tax_relic", "name": "The Widow’s Exception", "source": "syl_tax", "base": "band", "rarity": "rare", "ilvl": 16, "material": "Coin gold", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "syl_answer", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "syl_whistle_relic", "name": "Mantle of Pinions", "source": "syl_whistle", "base": "pelt_cloak", "rarity": "rare", "ilvl": 19, "material": "Oiled flight feathers", "locked": [{"stat": "dex", "share": 0.6}, {"stat": "move_speed_pct", "share": 0.4}], "signature": "syl_answer", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "dual"]},
-    {"id": "syl_shatterwing_relic", "name": "Talonsteps", "source": "syl_shatterwing", "base": "leather_feet", "rarity": "rare", "ilvl": 21, "material": "Griffin leather", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "stealth_rating", "share": 0.5}], "signature": "syl_echo", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "shadow"]},
-    {"id": "syl_vel_relic", "name": "Veil of the Third Watch", "source": "syl_vel", "base": "cloth_head", "rarity": "rare", "ilvl": 25, "material": "Smoke-dyed silk", "locked": [{"stat": "spell_power", "share": 0.6}, {"stat": "res_disease", "share": 0.4}], "signature": "syl_answer", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "ward"]},
-    {"id": "syl_wire_relic", "name": "The Winch Key", "source": "syl_wire", "base": "sword_1h", "rarity": "rare", "ilvl": 28, "material": "Counterweighted steel", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "attack_power", "share": 0.5}], "signature": "syl_echo", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "dual"]},
-    {"id": "syl_precentor_relic", "name": "Reed of the Deep Choir", "source": "syl_precentor", "base": "staff", "rarity": "rare", "ilvl": 30, "material": "Bone and river glass", "locked": [{"stat": "healing_power", "share": 0.45}, {"stat": "spell_power", "share": 0.55}], "signature": "syl_briar", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "grace", "sustain"]},
-    {"id": "syl_orin_relic", "name": "Orin’s Vigil", "source": "syl_orin", "base": "oil_lantern", "rarity": "rare", "ilvl": 32, "material": "Opal panes", "locked": [{"stat": "res_disease", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "syl_answer", "prefixes": 0, "suffixes": 1, "pool_tags": ["sustain", "ward"]},
-    {"id": "syl_second_relic", "name": "Unsilvered Eye", "source": "syl_second", "base": "elemental_orb", "rarity": "rare", "ilvl": 36, "material": "Smoked quartz", "locked": [{"stat": "res", "share": 0.65}, {"stat": "spell_power", "share": 0.35}], "signature": "syl_briar", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "grace", "ward"]},
-    {"id": "syl_parallax_relic", "name": "Shoulders of the Spheres", "source": "syl_parallax", "base": "plate_shoulders", "rarity": "rare", "ilvl": 36, "material": "Star brass", "locked": [{"stat": "max_hp", "share": 0.65}, {"stat": "res_arcane", "share": 0.35}], "signature": "syl_echo", "prefixes": 0, "suffixes": 1, "pool_tags": ["bastion", "ward", "sustain"]},
-    {"id": "syl_lilac_relic", "name": "The Unopened Letter", "source": "syl_lilac", "base": "cloth_chest", "rarity": "rare", "ilvl": 39, "material": "Folded lilac satin", "locked": [{"stat": "res", "share": 0.65}, {"stat": "healing_power", "share": 0.35}], "signature": "syl_answer", "prefixes": 0, "suffixes": 1, "pool_tags": ["grace", "ward"]},
-    {"id": "syl_pendulum_relic", "name": "The Final Measure", "source": "syl_pendulum", "base": "greatsword", "rarity": "rare", "ilvl": 40, "material": "Engraved sunsteel", "locked": [{"stat": "str", "share": 0.6}, {"stat": "attack_power", "share": 0.4}], "signature": "syl_echo", "prefixes": 0, "suffixes": 1, "pool_tags": ["sustain", "dual"]},
-    {"id": "pennywick_band", "name": "Pennywick's Last Copper", "source": "pennywick", "base": "band", "rarity": "rare", "ilvl": 5, "material": "Serrated brass", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_mine", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "old_greenback_pick", "name": "Greenback's Swallowed Hammer", "source": "old_greenback", "base": "mace_1h", "rarity": "rare", "ilvl": 7, "material": "Verdigrised steel", "locked": [{"stat": "str", "share": 0.5}, {"stat": "attack_power", "share": 0.5}], "signature": "hollow_mine", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "keziah_shuttered_eye", "name": "Keziah’s Shuttered Eye", "source": "keziah_lanthorn", "base": "amulet", "rarity": "rare", "ilvl": 5, "material": "A lighthouse prism behind a brass shutter", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_mine", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
-    {"id": "hask_short_pound", "name": "Hask’s Short Pound", "source": "assay_weigh_master", "base": "mace_1h", "rarity": "rare", "ilvl": 8, "material": "An iron pound, filed hollow", "locked": [{"stat": "str", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_barrow", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "keel_nine_nails_band", "name": "Keel's Rivet Ring", "source": "keel_nine_nails", "base": "band", "rarity": "rare", "ilvl": 7, "material": "Serrated brass", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_mine", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "senn_ash_clad_signet", "name": "Senn's Seal of Ash", "source": "senn_ash_clad", "base": "signet", "rarity": "rare", "ilvl": 5, "material": "Grave silver", "locked": [{"stat": "res", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_barrow", "prefixes": 0, "suffixes": 1, "pool_tags": ["grace", "ward"]},
-    {"id": "old_tolljaw_keepsake", "name": "Tolljaw's Ferry Ring", "source": "old_tolljaw", "base": "band", "rarity": "rare", "ilvl": 19, "material": "Tooth-scored brass stamped with a ferry mark", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "elsin_of_the_reeds_keepsake", "name": "The Reedwife's Locket", "source": "elsin_of_the_reeds", "base": "amulet", "rarity": "rare", "ilvl": 24, "material": "A twist of rushes sealed in green lantern glass", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "returning_chime", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
-    {"id": "sunspindle_keepsake", "name": "The Tide Needle", "source": "sunspindle", "base": "amulet", "rarity": "rare", "ilvl": 6, "material": "Carved shell with a blue enamel hand", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "returning_chime", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
-    {"id": "korr_of_the_lost_clutch_keepsake", "name": "Clutch-Keeper’s Loop", "source": "korr_of_the_lost_clutch", "base": "band", "rarity": "rare", "ilvl": 9, "material": "Braided gold around an eggshell shard", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "saar_the_lamplighter_keepsake", "name": "Saar's Sight Glass", "source": "saar_the_lamplighter", "base": "amulet", "rarity": "rare", "ilvl": 13, "material": "Smoky quartz in a shutter of beaten gold", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "returning_chime", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
-    {"id": "overtime_escapement", "name": "Overtime's Escapement", "source": "old_overtime", "base": "band", "rarity": "rare", "ilvl": 16, "material": "Brass ratchet and blued steel spring", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_mine", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "haldrick_tide_ring", "name": "Haldrick's Tide Ring", "source": "bosun_haldrick", "base": "signet", "rarity": "rare", "ilvl": 10, "material": "Sea glass in tarnished silver", "locked": [{"stat": "res", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_barrow", "prefixes": 0, "suffixes": 1, "pool_tags": ["grace", "ward"]},
-    {"id": "lady_morren_signet", "name": "Morren's Salt Signet", "source": "lady_morren", "base": "signet", "rarity": "rare", "ilvl": 8, "material": "Grave silver", "locked": [{"stat": "res", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_barrow", "prefixes": 0, "suffixes": 1, "pool_tags": ["grace", "ward"]},
-    {"id": "bellspindle_amulet", "name": "Bellspindle's Dewdrop", "source": "bellspindle", "base": "amulet", "rarity": "rare", "ilvl": 5, "material": "Amber on silk", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "hollow_web", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
-    {"id": "red_whorl_amulet", "name": "Red Whorl's Amber Tear", "source": "red_whorl", "base": "amulet", "rarity": "rare", "ilvl": 7, "material": "Amber on silk", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "hollow_web", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
-    {"id": "grey_latch_torc", "name": "Grey Latch's Fang", "source": "grey_latch", "base": "torc", "rarity": "rare", "ilvl": 5, "material": "Twisted hide and bone", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_den", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "warden_nosegay", "name": "The First Warden’s Nosegay", "source": "reliquary_warden", "base": "amulet", "rarity": "rare", "ilvl": 25, "material": "Twelve herbs in a bronze beak, one of them still green", "locked": [{"stat": "max_hp", "share": 0.5}, {"stat": "res", "share": 0.5}], "signature": "hollow_barrow", "prefixes": 0, "suffixes": 1, "pool_tags": ["grace", "ward"]},
-    {"id": "standing_ovation_keepsake", "name": "The Empty Seat", "source": "standing_ovation", "base": "torc", "rarity": "rare", "ilvl": 43, "material": "A ring of warm stone, worn smooth where something lay in it", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_den", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "lost_property_keepsake", "name": "Somebody Else\u2019s Key", "source": "lost_property", "base": "amulet", "rarity": "rare", "ilvl": 42, "material": "A brass door key on a green ribbon, still warm", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "returning_chime", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
-    {"id": "heavy_landing_keepsake", "name": "A Feather of Slate", "source": "heavy_landing", "base": "band", "rarity": "rare", "ilvl": 41, "material": "A quill of grey stone bent round a finger", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
-    {"id": "matriarch_third_lid", "name": "The Matriarch's Third Lid", "source": "basalt_matriarch", "base": "amulet", "rarity": "rare", "ilvl": 19, "material": "A lens of grey horn, clear when held to the light", "locked": [{"stat": "max_hp", "share": 0.6}, {"stat": "res", "share": 0.4}], "signature": "hollow_den", "prefixes": 0, "suffixes": 1, "pool_tags": ["ward", "sustain"]},
-    {"id": "heatherback_torc", "name": "Heatherback's Winter Torc", "source": "heatherback", "base": "torc", "rarity": "rare", "ilvl": 8, "material": "Twisted hide and bone", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_den", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]}
+    {"id": "sweetjaw_drop", "name": "Sweetjaw’s Drop", "source": "sweetjaw", "base": "amulet", "rarity": "rare", "ilvl": 7, "material": "A drop of amber with a bear’s tooth in it, still tacky", "raises": ["str"], "signature": "second_winding"},
+    {"id": "selvedge_hem", "name": "The Unfinished Hem", "source": "old_selvedge", "base": "leather_hands", "rarity": "rare", "ilvl": 10, "material": "Gold silk that ends in the middle of a row", "raises": ["dex"], "signature": "nettlecoil_weave"},
+    {"id": "grotto_seventh_cup", "name": "The Seventh Cup", "source": "urgha_seventh_cup", "base": "charm", "rarity": "rare", "ilvl": 21, "material": "Horn, rimmed in silver", "raises": ["res"], "signature": "grotto_cup"},
+    {"id": "grotto_water_toll", "name": "Water Seller’s Toll", "source": "urgha_seventh_cup", "base": "greataxe", "rarity": "rare", "ilvl": 21, "material": "Notched steppe iron", "raises": ["str"], "signature": "grotto_toll"},
+    {"id": "redstinger_drovers_lamp", "name": "The Drover’s Last Lamp", "source": "old_mother_barb", "base": "oil_lantern", "rarity": "rare", "ilvl": 10, "material": "Dented tin and red dust", "raises": ["res"], "signature": "redstinger_lamp"},
+    {"id": "redstinger_mothers_sting", "name": "Mother Barb’s Sting", "source": "old_mother_barb", "base": "dagger", "rarity": "rare", "ilvl": 10, "material": "Chitin, black at the tip", "raises": ["dex"], "signature": "redstinger_mother"},
+    {"id": "foreman_day_rate", "name": "Foreman’s Day Rate", "source": "foreman_211", "base": "signet", "rarity": "rare", "ilvl": 46, "material": "Brass pay-token, bent to a ring", "raises": ["res"], "signature": "foreman_rate"},
+    {"id": "foreman_last_shovelful", "name": "The Last Shovelful", "source": "foreman_211", "base": "hammer_1h", "rarity": "rare", "ilvl": 46, "material": "A pick head on a short haft", "raises": ["str"], "signature": "foreman_shovel"},
+    {"id": "grieve_long_shovel", "name": "Grieve’s Long Shovel", "source": "sexton_grieve", "base": "scythe", "rarity": "rare", "ilvl": 30, "material": "Pit iron and black ash", "raises": ["str"], "signature": "grieve_shovel"},
+    {"id": "grieve_blue_shroud", "name": "The Blue Shroud", "source": "sexton_grieve", "base": "amulet", "rarity": "rare", "ilvl": 30, "material": "A knot of Ashbury blue, scorched", "raises": ["res"], "signature": "grieve_shroud"},
+    {"id": "reeve_hollis_roll", "name": "The Reeve’s Roll", "source": "reeve_hollis", "base": "oil_lantern", "rarity": "rare", "ilvl": 22, "material": "Drowned vellum and brass", "raises": ["res"], "signature": "reeve_roll"},
+    {"id": "reeve_hollis_rope", "name": "Hollis’s Bell-Rope", "source": "reeve_hollis", "base": "dagger", "rarity": "rare", "ilvl": 22, "material": "A clapper filed to a point", "raises": ["dex"], "signature": "reeve_bell"},
+    {"id": "ansgar_tenth_line", "name": "The Tenth Line", "source": "ansgar_hollow_heart", "base": "charm", "rarity": "rare", "ilvl": 32, "material": "A sliver of the song-stone", "raises": ["res"], "signature": "ansgar_song"},
+    {"id": "ansgar_heartwood", "name": "Ansgar’s Heartwood", "source": "ansgar_hollow_heart", "base": "maul", "rarity": "rare", "ilvl": 32, "material": "Silver-oak, one half sound", "raises": ["str"], "signature": "ansgar_splinter"},
+    {"id": "sink_sleepers_cord", "name": "The Sleeper’s Cord", "source": "grendis_mudmother", "base": "oil_lantern", "rarity": "rare", "ilvl": 24, "material": "Plaited hide, three thousand years wet", "raises": ["res"], "signature": "sink_cord"},
+    {"id": "sink_mudmothers_gaff", "name": "Mudmother’s Gaff", "source": "grendis_mudmother", "base": "dagger", "rarity": "rare", "ilvl": 24, "material": "A boat hook, bent back", "raises": ["dex"], "signature": "sink_gaff"},
+    {"id": "spire_second_boots", "name": "Boots of the Second Man", "source": "the_third_man", "base": "leather_feet", "rarity": "rare", "ilvl": 40, "material": "Good Valenport leather", "raises": ["dex"], "signature": "spire_boots"},
+    {"id": "spire_chain_of_office", "name": "Ostra’s Chain of Office", "source": "keeper_prime_ostra", "base": "amulet", "rarity": "rare", "ilvl": 41, "material": "Concord silver and blue enamel", "raises": ["res"], "signature": "spire_office"},
+    {"id": "spire_way_light", "name": "Shard of the Way-Light", "source": "the_unmoored_core", "base": "elemental_orb", "rarity": "exquisite", "ilvl": 44, "material": "Ley crystal in broken bronze", "raises": ["spell_power"], "signature": "spire_shard"},
+    {"id": "spire_clean_diagonal", "name": "The Clean Diagonal", "source": "the_unmoored_core", "base": "greatsword", "rarity": "exquisite", "ilvl": 44, "material": "Sheared spire-iron", "raises": ["str"], "signature": "spire_diagonal"},
+    {"id": "sovereign_mantle", "name": "Siren-Scale Mantle", "source": "mother_of_the_arch", "base": "weave_mantle", "rarity": "rare", "ilvl": 37, "material": "Siren scale and sea silk", "raises": ["res"], "signature": "sovereign_arch"},
+    {"id": "sovereign_bosun_call", "name": "Grey-Lung’s Silver Call", "source": "bosun_hale_greylung", "base": "torc", "rarity": "rare", "ilvl": 38, "material": "Tarnished Valenport silver", "raises": ["attack_power"], "signature": "sovereign_call"},
+    {"id": "sovereign_tide_compass", "name": "Severin’s Tide-Compass", "source": "captain_aurel_severin", "base": "ley_compass", "rarity": "exquisite", "ilvl": 40, "material": "Silver, glass and star-ash", "raises": ["spell_power"], "signature": "sovereign_compass"},
+    {"id": "sovereign_rapier", "name": "The Wrong Star", "source": "captain_aurel_severin", "base": "rapier", "rarity": "exquisite", "ilvl": 40, "material": "Silvered steel, star-ash fuller", "raises": ["dex"], "signature": "sovereign_star"},
+    {"id": "ashwell_dry_tail", "name": "Lid of the First Well", "source": "old_dry_tail", "base": "amulet", "ilvl": 10, "material": "A plug of ochre sandstone on a bucket-rope", "rarity": "rare", "raises": ["res"], "signature": "hollow_den"},
+    {"id": "millrace_grindstone", "name": "Grindstone’s Clasp", "source": "old_grindstone", "base": "band", "ilvl": 9, "material": "River iron, worn smooth from the inside", "rarity": "rare", "raises": ["str"], "signature": "second_winding"},
+    {"id": "barrow_ulwen", "name": "The Serving Ring", "source": "ulwen_bog_crowned", "base": "signet", "ilvl": 10, "material": "Peat-dark bronze, a spoon cut in the seal", "rarity": "rare", "raises": ["spell_power"], "signature": "hollow_barrow"},
+    {"id": "roosts_skerry", "name": "Skerry’s Tally", "source": "mother_skerry", "base": "charm", "ilvl": 11, "material": "Eleven brass buttons on a fishing line, one for each she let go", "rarity": "rare", "raises": ["dex"], "signature": "returning_chime"},
+    {"id": "ravine_dowager", "name": "Dowager’s Mittens", "source": "dowager_nettlecoil", "base": "leather_hands", "ilvl": 13, "material": "Knitted, not woven. Eight are missing", "rarity": "rare", "raises": ["dex"], "signature": "nettlecoil_weave"},
+    {"id": "shelf_not_again", "name": "Fourth Fall", "source": "not_again", "base": "torc", "ilvl": 15, "material": "A ranger’s climbing ring bent by four landings", "rarity": "rare", "raises": ["str"], "signature": "second_winding"},
+    {"id": "ferry_last_penny", "name": "The Ferryman’s Penny", "source": "the_last_ferryman", "base": "charm", "ilvl": 17, "material": "A copper worn blank on one side, by a thumb", "rarity": "rare", "raises": ["spell_power"], "signature": "returning_chime"},
+    {"id": "bend_mother_tooth", "name": "Mother Bend’s Tooth", "source": "old_mother_bend", "base": "amulet", "ilvl": 19, "material": "A hand long, with somebody’s initials in it", "rarity": "rare", "raises": ["str"], "signature": "hollow_den"},
+    {"id": "king_ring", "name": "The Ring Nobody Claimed", "source": "majesty_of_spoons", "base": "amulet", "ilvl": 6, "material": "A wedding ring on a loop of gut, a little gnawed", "rarity": "rare", "raises": ["dex"], "signature": "second_winding"},
+    {"id": "den_dilly", "name": "The Hundredth Hoop", "source": "dilly_hoop", "base": "torc", "ilvl": 7, "material": "A barrel hoop cut down to fit a neck, still smelling of ale", "rarity": "rare", "raises": ["str"], "signature": "second_winding"},
+    {"id": "undercroft_mags", "name": "Hook of the Twelfth Cask", "source": "quartermaster_mags", "base": "dagger", "ilvl": 11, "material": "Boat iron and a tarred grip", "rarity": "rare", "raises": ["dex"], "signature": "second_winding"},
+    {"id": "undercroft_warden", "name": "Roll of the Lower Ward", "source": "the_first_warden", "base": "reliquary", "ilvl": 13, "material": "Bone boards and wax seals", "rarity": "rare", "raises": ["spell_power"], "signature": "hollow_barrow"},
+    {"id": "undercroft_aurel", "name": "Signet of Low Water", "source": "aurel_the_drowned", "base": "signet", "ilvl": 15, "material": "Valen gold, green in the engraving", "rarity": "rare", "raises": ["res"], "signature": "returning_chime"},
+    {"id": "undercroft_silt", "name": "What Settled", "source": "mother_silt", "base": "amulet", "ilvl": 9, "material": "A river pearl grown round a key", "rarity": "rare", "raises": ["spell_power"], "signature": "returning_chime"},
+    {"id": "cutstone_gruul", "name": "Gruul’s Third Brand", "source": "overseer_gruul", "base": "club", "ilvl": 22, "material": "Branding iron, never cooled", "rarity": "rare", "raises": ["str"], "signature": "mazra_cackle"},
+    {"id": "cutstone_one_eye", "name": "Lintel-Grips", "source": "old_one_eye", "base": "plate_hands", "ilvl": 25, "material": "Mine iron over cyclops hide", "rarity": "rare", "raises": ["str"], "signature": "rift_plate"},
+    {"id": "cutstone_stare", "name": "The Last Thing Seen", "source": "the_long_stare", "base": "amulet", "ilvl": 26, "material": "A stone tear on a bronze rune", "rarity": "rare", "raises": ["res"], "signature": "grey_gaze_stone"},
+    {"id": "tide_bow", "name": "Skrixx's Repeating Crossbow", "source": "bilge_baron_skrixx", "base": "crossbow", "rarity": "rare", "ilvl": 34, "material": "Spring steel and oak", "raises": ["dex"], "signature": "tide_ratchet"},
+    {"id": "tide_glass", "name": "Tinker's Goggles", "source": "bilge_baron_skrixx", "base": "cloth_head", "rarity": "rare", "ilvl": 34, "material": "Leather and smoked glass", "raises": ["spell_power"], "signature": "tide_flash"},
+    {"id": "tide_guard", "name": "Bronze Ley-Core Buckler", "source": "tide_clock_automaton", "base": "buckler", "rarity": "rare", "ilvl": 37, "material": "Verdigris bronze", "raises": ["max_hp"], "signature": "tide_winding"},
+    {"id": "tide_star", "name": "Marlowe's Brass Sextant", "source": "captain_marlowe", "base": "charm", "rarity": "exquisite", "ilvl": 40, "material": "Brass and sea glass", "raises": ["spell_power"], "signature": "tide_meridian"},
+    {"id": "tide_blade", "name": "Cutlass of the Sundered Tide", "source": "captain_marlowe", "base": "sword_1h", "rarity": "exquisite", "ilvl": 40, "material": "Salt-blued steel", "raises": ["attack_power"], "signature": "tide_riptide"},
+    {"id": "maw_bow", "name": "Heartwood Bow of the Weeping Bough", "source": "thorn_warden_briarsong", "base": "longbow", "rarity": "rare", "ilvl": 31, "material": "Living heartwood", "raises": ["dex"], "signature": "syl_briar"},
+    {"id": "maw_robes", "name": "Shadow-Vein Silk Robes", "source": "arch_weaver_vexis", "base": "cloth_chest", "rarity": "rare", "ilvl": 35, "material": "Violet shadow-silk", "raises": ["spell_power"], "signature": "malrik_guest_right"},
+    {"id": "maw_seal", "name": "Drath Signet Ring", "source": "arch_weaver_vexis", "base": "signet", "rarity": "rare", "ilvl": 35, "material": "Black glass and silver", "raises": ["res"], "signature": "hollow_web"},
+    {"id": "maw_mantle", "name": "Mantle of the Last Cord", "source": "mycelial_leviathan", "base": "pelt_cloak", "rarity": "exquisite", "ilvl": 38, "material": "Spore-felt and root fibre", "raises": ["max_hp"], "signature": "corvus_ichor"},
+    {"id": "forge_gristle", "name": "Fuse Snips", "source": "gristle", "base": "dagger", "rarity": "rare", "ilvl": 21, "material": "Ground shear steel", "raises": ["dex"], "signature": "shed_skin"},
+    {"id": "forge_clank", "name": "Thirteen-Tooth Ratchet", "source": "clank", "base": "club", "rarity": "rare", "ilvl": 24, "material": "Water-darkened bronze", "raises": ["str"], "signature": "mazra_cackle"},
+    {"id": "forge_cinder_scale", "name": "Scarf of the First Pour", "source": "cinder_scale", "base": "torc", "rarity": "rare", "ilvl": 26, "material": "Woven drake scales", "raises": ["res"], "signature": "hollow_barrow"},
+    {"id": "forge_halgrum", "name": "Spoon of the Assayer", "source": "halgrum", "base": "charm", "rarity": "exquisite", "ilvl": 27, "material": "Hallmarked silver", "raises": ["spell_power"], "signature": "returning_chime"},
+    {"id": "forge_quenched_blade", "name": "Glass Temper", "source": "quenched_blade", "base": "amulet", "rarity": "exquisite", "ilvl": 29, "material": "Frost glass", "raises": ["res"], "signature": "grey_gaze_stone"},
+    {"id": "forge_fourth_mold", "name": "Thumb of the Maker", "source": "fourth_mold", "base": "signet", "rarity": "exquisite", "ilvl": 30, "material": "Copper and lampblack", "raises": ["dex"], "signature": "hollow_den"},
+    {"id": "forge_foreman_rust_spanner", "name": "Brass Pressure-Gauntlets", "source": "foreman_rust_spanner", "base": "plate_hands", "rarity": "rare", "ilvl": 23, "material": "Brass with steam vents", "raises": ["str"], "signature": "rift_plate"},
+    {"id": "forge_slag_colossus", "name": "Core of Unquenched Fire", "source": "slag_colossus", "base": "elemental_orb", "rarity": "exquisite", "ilvl": 27, "material": "Slag over a heart of fire", "raises": ["spell_power"], "signature": "hollow_web"},
+    {"id": "forge_runesmith_thorek", "name": "Bel-Khaz War-Hammer", "source": "runesmith_thorek", "base": "maul", "rarity": "exquisite", "ilvl": 30, "material": "Runed iron with an oath-ember", "raises": ["str"], "signature": "falling_hammer"},
+    {"id": "ssketh_fang", "name": "Serpent-Fang Ritual Dagger", "source": "high_hierophant_ssketh", "base": "dagger", "rarity": "rare", "ilvl": 44, "material": "Etched jade", "raises": ["dex"], "signature": "shed_skin"},
+    {"id": "kaelor_greaves", "name": "Rift-Scarred Greaves", "source": "kaelor_rift_scarred", "base": "plate_legs", "rarity": "rare", "ilvl": 46, "material": "Rift iron", "raises": ["str"], "signature": "rift_plate"},
+    {"id": "kaelor_cloak", "name": "Ember-Scale Cloak", "source": "kaelor_rift_scarred", "base": "pelt_cloak", "rarity": "rare", "ilvl": 46, "material": "Smoke-cured scales", "raises": ["dex"], "signature": "caldera"},
+    {"id": "azzaroth_heart", "name": "Heart of the Shattered Fang", "source": "azzaroth", "base": "charm", "rarity": "exquisite", "ilvl": 49, "material": "Split obsidian", "raises": ["res"], "signature": "second_sky"},
+    {"id": "azzaroth_crown", "name": "Crown of Emerald Fire", "source": "azzaroth", "base": "chain_head", "rarity": "exquisite", "ilvl": 49, "material": "Green fireglass", "raises": ["dex"], "signature": "shed_skin"},
+    {"id": "thornwall_bung", "name": "Bung of the Last Vintage", "source": "the_last_vintage", "base": "charm", "rarity": "rare", "ilvl": 18, "material": "Wine-black oak and pitch", "raises": ["max_hp"], "signature": "corvus_ichor"},
+    {"id": "thornwall_corkscrew", "name": "Pell's Corkscrew", "source": "pell_who_pours", "base": "dagger", "rarity": "rare", "ilvl": 19, "material": "Table silver", "raises": ["dex"], "signature": "malrik_three_courses"},
+    {"id": "thornwall_key_ring", "name": "The Turnkey's Ring", "source": "the_turnkey", "base": "band", "rarity": "rare", "ilvl": 19, "material": "Cell iron worn bright", "raises": ["str"], "signature": "hollow_mine"},
+    {"id": "thornwall_mitts", "name": "Bone-Stitched Mitts", "source": "the_sexton", "base": "leather_hands", "rarity": "rare", "ilvl": 20, "material": "Shroud leather and finger bone", "raises": ["dex"], "signature": "nettlecoil_weave"},
+    {"id": "thornwall_pruning_hook", "name": "Thornwall Pruning-Hook", "source": "the_gardener", "base": "polearm", "rarity": "rare", "ilvl": 19, "material": "Orange wood and garden steel", "raises": ["str"], "signature": "redjaw_pack_cleave"},
+    {"id": "maribel_signet", "name": "Maribel's Rose Signet", "source": "lady_maribel", "base": "signet", "rarity": "exquisite", "ilvl": 21, "material": "Rose gold round a red thorn", "raises": ["res"], "signature": "malrik_guest_right"},
+    {"id": "maribel_stays", "name": "Stays of the Evergreen Lady", "source": "lady_maribel", "base": "cloth_chest", "rarity": "rare", "ilvl": 21, "material": "Green silk on briar boning", "raises": ["res"], "signature": "syl_answer"},
+    {"id": "conclave_drowned_proctor", "name": "Proctor's Lantern-Hook", "source": "drowned_proctor", "base": "spear", "rarity": "rare", "ilvl": 45, "material": "Drowned bronze", "raises": ["str"], "signature": "broken_star"},
+    {"id": "conclave_glass_tongue", "name": "Tongue of Quicksilver", "source": "glass_tongue", "base": "amulet", "rarity": "rare", "ilvl": 47, "material": "Mirror silver", "raises": ["res"], "signature": "silver_thread"},
+    {"id": "conclave_second_index_scribe", "name": "The Erasing Knife", "source": "second_index_scribe", "base": "dagger", "rarity": "rare", "ilvl": 48, "material": "Pen-steel", "raises": ["dex"], "signature": "broken_star"},
+    {"id": "conclave_conduit_eater", "name": "Coil of the Live Conduit", "source": "conduit_eater", "base": "band", "rarity": "rare", "ilvl": 50, "material": "Coiled conduit silver", "raises": ["max_hp"], "signature": "broken_star"},
+    {"id": "conclave_silent_meridian", "name": "Mantle of the First Meridian", "source": "silent_meridian", "base": "weave_mantle", "rarity": "exquisite", "ilvl": 51, "material": "Star-ash felt and brass wire", "raises": ["res"], "signature": "second_sky"},
+    {"id": "conclave_apprentice_of_the_twelfth", "name": "Gloves of the Twelfth Seat", "source": "apprentice_of_the_twelfth", "base": "cloth_hands", "rarity": "exquisite", "ilvl": 52, "material": "Lens-grinder's silk", "raises": ["res"], "signature": "second_sky"},
+    {"id": "seraphine_orb", "name": "Mirror-Glass Focus Orb", "source": "arch_librarian_seraphine", "base": "elemental_orb", "rarity": "rare", "ilvl": 48, "material": "Silvered glass", "raises": ["res"], "signature": "broken_star"},
+    {"id": "seraphine_robes", "name": "Robes of the Silver Concord", "source": "arch_librarian_seraphine", "base": "cloth_chest", "rarity": "rare", "ilvl": 48, "material": "Silver thread", "raises": ["res"], "signature": "silver_thread"},
+    {"id": "titan_crystal", "name": "Crystalline Pauldrons of the Moon", "source": "star_ash_titan", "base": "plate_shoulders", "rarity": "rare", "ilvl": 51, "material": "Petrified starlight", "raises": ["max_hp"], "signature": "broken_star"},
+    {"id": "malveron_staff", "name": "Staff of the Pale Crown", "source": "magister_malveron", "base": "staff", "rarity": "exquisite", "ilvl": 53, "material": "Star-ash and pearl", "raises": ["res"], "signature": "second_sky"},
+    {"id": "crown_ice_maw_alpha", "name": "Collar of the Bear Pits", "source": "ice_maw_alpha", "base": "torc", "rarity": "exquisite", "ilvl": 52, "material": "Bear-clawed iron", "raises": ["str"], "signature": "greymane_frost_howl"},
+    {"id": "crown_hearth_tender_ulf", "name": "Ladle of the Long Hearth", "source": "hearth_tender_ulf", "base": "club", "rarity": "exquisite", "ilvl": 54, "material": "Fire-blackened bronze", "raises": ["res"], "signature": "malrik_guest_right"},
+    {"id": "crown_cinder_tongs", "name": "Quenching Gauntlets", "source": "cinder_tongs", "base": "plate_hands", "rarity": "exquisite", "ilvl": 55, "material": "Slag-pitted runesteel", "raises": ["str"], "signature": "caldera"},
+    {"id": "crown_oath_breaker_grim", "name": "The Struck-Out Name", "source": "oath_breaker_grim", "base": "signet", "rarity": "exquisite", "ilvl": 56, "material": "Obsidian with one rune filed off", "raises": ["str"], "signature": "falling_hammer"},
+    {"id": "crown_rime_sentinel", "name": "Witness-Stone", "source": "rime_sentinel", "base": "charm", "rarity": "exquisite", "ilvl": 57, "material": "Ice that will not melt", "raises": ["res"], "signature": "winter_court"},
+    {"id": "crown_spear_bender_halvor", "name": "The Unbent Spearhead", "source": "spear_bender_halvor", "base": "dagger", "rarity": "exquisite", "ilvl": 58, "material": "Giant-forged spear iron", "raises": ["dex"], "signature": "hollow_mine"},
+    {"id": "crown_wind_shear_wyvern", "name": "Wind-Shear Hood", "source": "wind_shear_wyvern", "base": "leather_head", "rarity": "exquisite", "ilvl": 55, "material": "Wing membrane", "raises": ["dex"], "signature": "moll_unheard_step"},
+    {"id": "crown_honor_captain_vael", "name": "Guest-Right Pennant", "source": "honor_captain_vael", "base": "pelt_cloak", "rarity": "exquisite", "ilvl": 56, "material": "Gold-stitched scale silk", "raises": ["max_hp"], "signature": "rook_stand_and_deliver"},
+    {"id": "crown_gilded_maw", "name": "Coin-Tooth Necklace", "source": "gilded_maw", "base": "amulet", "rarity": "exquisite", "ilvl": 58, "material": "Fused Concord silver", "raises": ["str"], "signature": "hoard_fire"},
+    {"id": "crown_cinder_plume", "name": "Quill of the Second Flight", "source": "cinder_plume", "base": "elemental_orb", "rarity": "exquisite", "ilvl": 59, "material": "Ember-shafted quill", "raises": ["spell_power"], "signature": "second_sky"},
+    {"id": "crown_frost_bane", "name": "Titan-Killer’s Spur", "source": "frost_bane", "base": "sword_1h", "rarity": "exquisite", "ilvl": 59, "material": "Crystal wing-spur", "raises": ["str"], "signature": "amber_eye_pounce"},
+    {"id": "crown_rift_speaker", "name": "Voice Behind the Lens", "source": "rift_speaker", "base": "signet", "rarity": "exquisite", "ilvl": 60, "material": "Veil-glass", "raises": ["res"], "signature": "silver_thread"},
+    {"id": "hrungnir_cleaver", "name": "Hrungnir's Runic Cleaver", "source": "war_smith_hrungnir", "base": "greataxe", "rarity": "rare", "ilvl": 55, "material": "Obsidian and runesteel", "raises": ["str"], "signature": "falling_hammer"},
+    {"id": "skadi_mantle", "name": "Mantle of the Eternal Winter", "source": "jarlkona_skadi", "base": "pelt_cloak", "rarity": "exquisite", "ilvl": 57, "material": "Icebear hide", "raises": ["max_mana"], "signature": "winter_court"},
+    {"id": "torvald_plate", "name": "Titan-Forged Breastplate", "source": "king_torvald", "base": "plate_chest", "rarity": "mythic", "ilvl": 61, "material": "Giant-forged runesteel", "raises": ["max_hp", "str"], "signature": "jotuns_unyielding_poise"},
+    {"id": "aurelion_shield", "name": "Aurelion's Scorched Scale Shield", "source": "aurelion_cinder_wing", "base": "kite_shield", "rarity": "exquisite", "ilvl": 58, "material": "Bronze-bound scale", "raises": ["block_value"], "signature": "caldera"},
+    {"id": "aurelion_band", "name": "Ring of the Molten Hoard", "source": "aurelion_cinder_wing", "base": "band", "rarity": "exquisite", "ilvl": 58, "material": "Unquenched gold", "raises": ["str"], "signature": "hoard_fire"},
+    {"id": "kaelithra_ward", "name": "The Stormward", "source": "kaelithra", "base": "amulet", "rarity": "exquisite", "ilvl": 59, "material": "Veil-struck fulgurite", "raises": ["res"], "signature": "broken_star"},
+    {"id": "veil_beam", "name": "The Weighing Beam", "source": "veil_tollkeeper", "base": "polearm", "rarity": "exquisite", "ilvl": 62, "material": "Black iron and bronze", "raises": ["str"], "signature": "fair_weight"},
+    {"id": "veil_hammer", "name": "Fourth Hammer", "source": "veil_master_smith", "base": "hammer_1h", "rarity": "exquisite", "ilvl": 63, "material": "Sky-gold and black iron", "raises": ["str"], "signature": "fourth_blow"},
+    {"id": "veil_link", "name": "Link of the First Chain", "source": "veil_chain_keeper", "base": "amulet", "rarity": "mythic", "ilvl": 65, "material": "Gold that never cools", "raises": ["res", "max_hp"], "signature": "first_link"},
+    {"id": "veil_mantle", "name": "Slag-Scale Mantle", "source": "veil_chain_keeper", "base": "pelt_cloak", "rarity": "mythic", "ilvl": 65, "material": "Slag scales", "raises": ["max_hp", "res_fire"], "signature": "caldera"},
+    {"id": "vaelryx_fang", "name": "Fang of Vaelryx", "source": "vaelryx", "base": "sword_1h", "rarity": "mythic", "ilvl": 64, "material": "Dragon ivory", "raises": ["str", "melee_haste_pct"], "signature": "tempest_of_the_pale_crown"},
+    {"id": "vaelryx_cloak", "name": "Pale-Crowned Dragonscale Cloak", "source": "vaelryx", "base": "pelt_cloak", "rarity": "mythic", "ilvl": 64, "material": "Rime scales", "raises": ["res", "res_cold"], "signature": "winter_court"},
+    {"id": "brakk_torc", "name": "Torc of the Winter Herd", "source": "tusk_mother_brakk", "base": "torc", "rarity": "exquisite", "ilvl": 53, "material": "Carved tusk", "raises": ["max_hp"], "signature": "herd_heart"},
+    {"id": "vorak_crossing", "name": "The Last Crossing", "source": "gorge_king_vorak", "base": "leather_feet", "rarity": "exquisite", "ilvl": 45, "material": "River hide", "raises": ["dex"], "signature": "shed_skin"},
+    {"id": "twelfth_tooth", "name": "The Twelfth Tooth", "source": "nix_sunpicker", "base": "torc", "rarity": "rare", "ilvl": 9, "material": "Notched brass on hide", "raises": ["dex"], "signature": "hollow_den"},
+    {"id": "meret_signet", "name": "Signet of the Last Watch", "source": "meret_last_watch", "base": "signet", "rarity": "rare", "ilvl": 14, "material": "Pale enamel in silver", "raises": ["res"], "signature": "hollow_barrow"},
+    {"id": "pendulum_torc", "name": "Pendulum Torc", "source": "nineweight", "base": "torc", "rarity": "rare", "ilvl": 18, "material": "Hammered counterweight bronze", "raises": ["dex"], "signature": "hollow_den"},
+    {"id": "last_ephemeris", "name": "The Last Ephemeris", "source": "archivist_ved", "base": "amulet", "rarity": "rare", "ilvl": 22, "material": "Etched black crystal", "raises": ["spell_power"], "signature": "hollow_web"},
+    {"id": "black_meridian", "name": "The Black Meridian", "source": "solenne_unsetting", "base": "signet", "rarity": "rare", "ilvl": 26, "material": "Eclipse glass and gold", "raises": ["res"], "signature": "hollow_barrow"},
+    {"id": "letter_opener_keepsake", "name": "Postrunner’s Slippers", "source": "letter_opener", "base": "leather_feet", "rarity": "rare", "ilvl": 6, "material": "Soft suede with a leaf folded into each sole", "raises": ["dex"], "signature": "moll_unheard_step"},
+    {"id": "snibs_lamplighter_gloves", "name": "Lamplighter’s Gloves", "source": "seven_lamp_snib", "base": "leather_hands", "rarity": "rare", "ilvl": 8, "material": "Dwarven calfskin, singed at the fingertips, seven notches on the cuff", "raises": ["dex"], "signature": "moll_unheard_step"},
+    {"id": "vellum_widow_keepsake", "name": "Copyist’s Cuffs", "source": "vellum_widow", "base": "leather_hands", "rarity": "rare", "ilvl": 7, "material": "Silk wound around two stained ivory nibs", "raises": ["dex"], "signature": "nettlecoil_weave"},
+    {"id": "tallow_tooth_keepsake", "name": "Lamp-Lighter’s Mantle", "source": "tallow_tooth", "base": "pelt_cloak", "rarity": "rare", "ilvl": 7, "material": "Wolf fur with a horn clasp darkened by smoke", "raises": ["dex"], "signature": "greymane_frost_howl"},
+    {"id": "crosscut_keepsake", "name": "Crosscut’s Antler", "source": "crosscut", "base": "greataxe", "rarity": "rare", "ilvl": 15, "material": "One black antler, sharpened on dead trees", "raises": ["str"], "signature": "hollow_den"},
+    {"id": "mother_damask_keepsake", "name": "The Bride’s Side of the Cloth", "source": "mother_damask", "base": "leather_hands", "rarity": "rare", "ilvl": 17, "material": "White silk with a pattern of moths that only shows in dust", "raises": ["dex"], "signature": "nettlecoil_weave"},
+    {"id": "halfcord_keepsake", "name": "Halfcord’s Measure", "source": "foreman_halfcord", "base": "band", "rarity": "rare", "ilvl": 14, "material": "A link of surveyor’s chain, a thumb’s breadth short", "raises": ["attack_power"], "signature": "second_winding"},
+    {"id": "sits_longest_keepsake", "name": "The Patient Stone", "source": "sits_longest", "base": "band", "rarity": "rare", "ilvl": 53, "material": "Fjord granite, worn smooth from the inside", "raises": ["max_hp"], "signature": "second_winding"},
+    {"id": "second_helping_keepsake", "name": "The Whale's Button", "source": "second_helping", "base": "band", "rarity": "rare", "ilvl": 50, "material": "Whalebone, turned by somebody who had all winter", "raises": ["attack_power"], "signature": "second_winding"},
+    {"id": "gull_taker_keepsake", "name": "Gull-Taker's Quill", "source": "gull_taker", "base": "band", "rarity": "rare", "ilvl": 51, "material": "A flight feather bound into a ring", "raises": ["attack_power"], "signature": "second_winding"},
+    {"id": "dinner_guest_keepsake", "name": "The Fourth Plate", "source": "dinner_guest", "base": "greataxe", "rarity": "rare", "ilvl": 55, "material": "A pewter plate the size of a shield, sharpened on one side", "raises": ["str"], "signature": "falling_hammer"},
+    {"id": "linchpin_keepsake", "name": "The Carter’s Linchpin", "source": "linchpin", "base": "band", "rarity": "rare", "ilvl": 8, "material": "An iron linchpin bent into a ring, with tooth marks all round", "raises": ["attack_power"], "signature": "hollow_den"},
+    {"id": "old_low_water_keepsake", "name": "The Tide-Gauge", "source": "old_low_water", "base": "torc", "rarity": "rare", "ilvl": 32, "material": "A piece of shell with eighty-four notches in it", "raises": ["max_hp"], "signature": "second_winding"},
+    {"id": "nobodys_island_keepsake", "name": "The Chart With One Island Too Many", "source": "nobodys_island", "base": "torc", "rarity": "rare", "ilvl": 36, "material": "Oiled sailcloth, with an island crossed out three times", "raises": ["max_hp"], "signature": "second_winding"},
+    {"id": "the_late_student_keepsake", "name": "Note of Absence", "source": "the_late_student", "base": "amulet", "rarity": "rare", "ilvl": 34, "material": "A wax tablet, still legible: “the bearer is excused until further notice”", "raises": ["spell_power"], "signature": "returning_chime"},
+    {"id": "plumstone_keepsake", "name": "Plumstone’s Claw", "source": "plumstone", "base": "band", "rarity": "rare", "ilvl": 33, "material": "A claw bent into a ring, with a plum stone set in it", "raises": ["dex"], "signature": "hollow_den"},
+    {"id": "quarantine_keepsake", "name": "The Warden’s Collar", "source": "quarantine", "base": "torc", "rarity": "rare", "ilvl": 26, "material": "Iron links, stamped “refused” eleven times", "raises": ["dex"], "signature": "hollow_den"},
+    {"id": "two_ropes_keepsake", "name": "The Second Rope", "source": "two_ropes", "base": "band", "rarity": "rare", "ilvl": 38, "material": "A ring of plaited sinew that has never been needed", "raises": ["dex"], "signature": "second_winding"},
+    {"id": "the_doorkeeper_keepsake", "name": "The Guest List", "source": "the_doorkeeper", "base": "amulet", "rarity": "rare", "ilvl": 39, "material": "A gilt card with forty names and a tick behind each", "raises": ["spell_power"], "signature": "returning_chime"},
+    {"id": "grand_cru_keepsake", "name": "Grand Cru’s Cork", "source": "grand_cru", "base": "torc", "rarity": "rare", "ilvl": 40, "material": "A cork as wide as a fist, on a chain", "raises": ["str"], "signature": "hollow_den"},
+    {"id": "ox_thief_keepsake", "name": "A Yoke With Nobody In It", "source": "ox_thief", "base": "torc", "rarity": "rare", "ilvl": 44, "material": "Ox-yoke, claw marks, the size of a collar for somebody ambitious", "raises": ["attack_power"], "signature": "hollow_den"},
+    {"id": "the_unlisted_keepsake", "name": "The Missing Page", "source": "the_unlisted", "base": "amulet", "rarity": "rare", "ilvl": 29, "material": "A folded page of the Court’s book, blank on both sides", "raises": ["spell_power"], "signature": "returning_chime"},
+    {"id": "gate_shy_keepsake", "name": "Gate-Shy’s Tines", "source": "gate_shy", "base": "band", "rarity": "rare", "ilvl": 30, "material": "A ring of grey antler with a crack of light in it", "raises": ["attack_power"], "signature": "second_winding"},
+    {"id": "ninth_guest_keepsake", "name": "Supper Bell Ring", "source": "ninth_guest", "base": "band", "rarity": "rare", "ilvl": 10, "material": "Hammered brass from a split sledge bell", "raises": ["attack_power"], "signature": "second_winding"},
+    {"id": "ninth_voice_keepsake", "name": "The Extra Part", "source": "ninth_voice", "base": "amulet", "rarity": "rare", "ilvl": 31, "material": "A sheet of birch bark with one line of music, folded into silver", "raises": ["spell_power"], "signature": "returning_chime"},
+    {"id": "hush_keepsake", "name": "Hush's Torn Ear", "source": "hush", "base": "band", "rarity": "rare", "ilvl": 30, "material": "A strip of black hide, stitched round a ring that does not click", "raises": ["dex"], "signature": "moll_unheard_step"},
+    {"id": "tenant_keepsake", "name": "The Tenant's Key", "source": "tenant", "base": "band", "rarity": "rare", "ilvl": 29, "material": "A knot hole with the wood still round it, worn smooth by one thumb-sized claw", "raises": ["max_hp"], "signature": "second_winding"},
+    {"id": "absent_guest_keepsake", "name": "The Other Boot's Lace", "source": "absent_guest", "base": "band", "rarity": "rare", "ilvl": 58, "material": "Three turns of bootlace as thick as a finger, with a brass tag", "raises": ["max_hp"], "signature": "jotuns_unyielding_poise"},
+    {"id": "unblinking_keepsake", "name": "Lid of the Unblinking", "source": "unblinking", "base": "amulet", "rarity": "rare", "ilvl": 58, "material": "The clear second eyelid of a drake, set in silver. It has never closed", "raises": ["spell_power"], "signature": "hoard_fire"},
+    {"id": "old_nobody_keepsake", "name": "Nobody's Collar", "source": "old_nobody", "base": "amulet", "rarity": "rare", "ilvl": 57, "material": "A cord of white fur, tied by somebody who got very close", "raises": ["dex"], "signature": "moll_unheard_step"},
+    {"id": "green_pilot_keepsake", "name": "Pilot’s Glint", "source": "green_pilot", "base": "band", "rarity": "rare", "ilvl": 16, "material": "Cat’s-eye set in a loop of dark glass", "raises": ["crit_pct"], "signature": "amber_eye_pounce"},
+    {"id": "mud_abbot_keepsake", "name": "The Quiet Sounding", "source": "mud_abbot", "base": "amulet", "rarity": "rare", "ilvl": 19, "material": "A green tooth on a knotted sounding line", "raises": ["spell_power"], "signature": "returning_chime"},
+    {"id": "rook_briar_sabre", "name": "Rook's Briar-Hilt Sabre", "source": "captain_rook_thornwall", "base": "sword_1h", "rarity": "rare", "ilvl": 16, "material": "Thornwall family steel, the briar on the hilt filed off", "raises": ["dex"], "signature": "rook_stand_and_deliver"},
+    {"id": "vane_claymore", "name": "Vane's Moon-Touched Claymore", "source": "baron_aldric_vane", "base": "greatsword", "rarity": "rare", "ilvl": 28, "material": "Moon-silvered ossuary steel", "raises": ["str"], "signature": "vane_moonrise"},
+    {"id": "vane_tome", "name": "Tome of the Hollow Pact", "source": "baron_aldric_vane", "base": "reliquary", "rarity": "rare", "ilvl": 28, "material": "Black vellum in a silver clasp", "raises": ["spell_power"], "signature": "vane_last_clause"},
+    {"id": "isolde_pendant", "name": "Isolde's Moonstone Pendant", "source": "lady_isolde", "base": "amulet", "rarity": "rare", "ilvl": 25, "material": "Moonstone in Vane silver", "raises": ["healing_power"], "signature": "isolde_hush"},
+    {"id": "veyn_lantern", "name": "Saint Veyn's Purifying Lantern", "source": "abbot_veyn", "base": "oil_lantern", "rarity": "rare", "ilvl": 37, "material": "Honey glass bound in votive brass", "raises": ["res_disease"], "signature": "veyn_wick"},
+    {"id": "veyn_crozier", "name": "Crozier of the Ashen Mercy", "source": "abbot_veyn", "base": "staff", "rarity": "rare", "ilvl": 37, "material": "Split sunwood veined with silver", "raises": ["spell_power"], "signature": "veyn_mercy"},
+    {"id": "matron_girdle", "name": "Girdle of Enduring Flesh", "source": "blight_swollen_matron", "base": "cloth_waist", "rarity": "rare", "ilvl": 33, "material": "Gold-stitched winding linen", "raises": ["max_hp"], "signature": "matron_suture"},
+    {"id": "corvus_mask", "name": "Beaked Mask of the Apothecary", "source": "apothecary_general_corvus", "base": "cloth_head", "rarity": "rare", "ilvl": 30, "material": "Waxed quarantine linen", "raises": ["spell_power"], "signature": "corvus_filter"},
+    {"id": "corvus_vial", "name": "Vial of Pale Ichors", "source": "apothecary_general_corvus", "base": "charm", "rarity": "rare", "ilvl": 30, "material": "Clouded dispensary glass", "raises": ["max_hp"], "signature": "corvus_ichor"},
+    {"id": "malrik_dirk", "name": "Silver Serving-Dirk", "source": "steward_malrik", "base": "dagger", "rarity": "rare", "ilvl": 22, "material": "Vane table silver", "raises": ["dex"], "signature": "malrik_three_courses"},
+    {"id": "malrik_signet", "name": "Signet of the Feast", "source": "steward_malrik", "base": "signet", "rarity": "rare", "ilvl": 22, "material": "Blackened banquet silver", "raises": ["spell_power"], "signature": "malrik_guest_right"},
+    {"id": "ironmaw_greatsword", "name": "Ironmaw's Jagged Greatsword", "source": "war_chief_ironmaw", "base": "greatsword", "rarity": "rare", "ilvl": 18, "material": "Silvered Concord Steel", "raises": ["str"], "signature": "redjaw_pack_cleave"},
+    {"id": "torvald_crown", "name": "Crown of the Frost-Thane", "source": "king_torvald", "base": "plate_head", "rarity": "mythic", "ilvl": 61, "material": "Stoneborn Runesteel", "raises": ["str", "res_cold"], "signature": "jotuns_unyielding_poise"},
+    {"id": "vaelryx_longbow", "name": "Vaelryx's Pale-Crowned Longbow", "source": "vaelryx", "base": "longbow", "rarity": "mythic", "ilvl": 64, "material": "Star-Ash Damascus", "raises": ["dex", "crit_pct"], "signature": "tempest_of_the_pale_crown"},
+    {"id": "greymane_pelt", "name": "Greymane's Frost-Tipped Pelt", "source": "old_greymane", "base": "pelt_cloak", "rarity": "rare", "ilvl": 10, "material": "Frost-tipped wolf pelt", "raises": ["dex"], "signature": "greymane_frost_howl"},
+    {"id": "aldric_signet", "name": "Aldric's Barrow Signet", "source": "sir_aldric_the_unburied", "base": "signet", "rarity": "rare", "ilvl": 10, "material": "Barrow silver", "raises": ["res"], "signature": "aldric_last_vigil"},
+    {"id": "brindle_tusk_charm", "name": "Brindle's Tusk Charm", "source": "tuskmother_brindle", "base": "charm", "rarity": "rare", "ilvl": 9, "material": "Boar tusk", "raises": ["max_hp"], "signature": "brindle_sow_guard"},
+    {"id": "molls_quiet_paws", "name": "Moll's Quiet Paws", "source": "silent_moll", "base": "leather_feet", "rarity": "rare", "ilvl": 8, "material": "Lynx hide", "raises": ["dex"], "signature": "moll_unheard_step"},
+    {"id": "nettlecoil_silk", "name": "Nettlecoil Silk Wraps", "source": "widow_nettlecoil", "base": "leather_hands", "rarity": "rare", "ilvl": 10, "material": "Spider silk", "raises": ["dex"], "signature": "nettlecoil_weave"},
+    {"id": "hollowfang_torc", "name": "Hollowfang's Howling Torc", "source": "hollowfang", "base": "torc", "rarity": "rare", "ilvl": 11, "material": "Wolf fang and bronze", "raises": ["attack_power"], "signature": "hollowfang_pine_howl"},
+    {"id": "gnarljaw_hide", "name": "Gnarljaw's Scarred Hide", "source": "gnarljaw", "base": "leather_chest", "rarity": "rare", "ilvl": 18, "material": "Crocodile hide", "raises": ["armor"], "signature": "gnarljaw_old_hide"},
+    {"id": "amber_eye_band", "name": "Amber-Eye's Band", "source": "amber_eye", "base": "band", "rarity": "rare", "ilvl": 16, "material": "River amber", "raises": ["crit_pct"], "signature": "amber_eye_pounce"},
+    {"id": "mazra_jawbone", "name": "Mazra's Jawbone Club", "source": "cackling_mazra", "base": "club", "rarity": "rare", "ilvl": 10, "material": "Hyena jawbone", "raises": ["str"], "signature": "mazra_cackle"},
+    {"id": "redstinger_barb", "name": "Redstinger's Barb", "source": "redstinger", "base": "dagger", "rarity": "rare", "ilvl": 8, "material": "Scorpion barb", "raises": ["dex"], "signature": "redstinger_venom"},
+    {"id": "scarmane_mantle", "name": "Scarmane's Mantle", "source": "scarmane", "base": "chain_shoulders", "rarity": "rare", "ilvl": 21, "material": "Lion mane and chain", "raises": ["str"], "signature": "scarmane_pride"},
+    {"id": "grey_gaze_eye", "name": "Eye of the Grey Gaze", "source": "the_grey_gaze", "base": "amulet", "rarity": "rare", "ilvl": 21, "material": "Petrified eye", "raises": ["res"], "signature": "grey_gaze_stone"},
+    {"id": "dividend_keepsake", "name": "The Floating Rate", "source": "dividend", "base": "band", "rarity": "rare", "ilvl": 6, "material": "Pierced silver washer", "raises": ["dex"], "signature": "gnawbone_plague_ward"},
+    {"id": "second_signature_keepsake", "name": "Signet of the Sole Witness", "source": "second_signature", "base": "signet", "rarity": "rare", "ilvl": 8, "material": "Verdigris and seal wax", "raises": ["res"], "signature": "hollow_barrow"},
+    {"id": "sailcloth_keepsake", "name": "Splice of the Last Kite", "source": "sailcloth", "base": "torc", "rarity": "rare", "ilvl": 9, "material": "Copper sail rings and waxed line", "raises": ["dex"], "signature": "hollow_den"},
+    {"id": "rattlegut_keepsake", "name": "Rattlegut's Last Mouthful", "source": "rattlegut", "base": "band", "rarity": "rare", "ilvl": 7, "material": "One span rivet, chewed round", "raises": ["str"], "signature": "hollow_mine"},
+    {"id": "ninepence_keepsake", "name": "The Ninth Penny", "source": "ninepence", "base": "amulet", "rarity": "rare", "ilvl": 10, "material": "Holed copper on a chain of ice", "raises": ["spell_power"], "signature": "returning_chime"},
+    {"id": "unpaid_hour_keepsake", "name": "The Thirteenth Notch", "source": "unpaid_hour", "base": "band", "rarity": "rare", "ilvl": 13, "material": "Charred escapement wheel", "raises": ["attack_power"], "signature": "second_winding"},
+    {"id": "old_clamps_keepsake", "name": "Band of the Broken Davit", "source": "old_clamps", "base": "band", "rarity": "rare", "ilvl": 4, "material": "Hoist brass lined with nacre", "raises": ["attack_power"], "signature": "hollow_mine"},
+    {"id": "green_account_keepsake", "name": "Waterproof Tax Stamp", "source": "green_account", "base": "charm", "rarity": "rare", "ilvl": 5, "material": "Green amber and a tax seal", "raises": ["max_hp"], "signature": "brindle_sow_guard"},
+    {"id": "mister_exact_keepsake", "name": "Toll of Lower Copper Street", "source": "mister_exact", "base": "amulet", "rarity": "rare", "ilvl": 7, "material": "Punched brass ticket on a gilt chain", "raises": ["spell_power"], "signature": "hollow_web"},
+    {"id": "spooltail_ring", "name": "Spooltail’s Lucky Coil", "source": "spooltail", "base": "band", "rarity": "rare", "ilvl": 5, "material": "Copper wire around a brass washer", "raises": ["attack_power"], "signature": "second_winding"},
+    {"id": "stolen_bell", "name": "Stolen Net Bell", "source": "bell_thief", "base": "amulet", "rarity": "rare", "ilvl": 9, "material": "Sea glass in a silver bell", "raises": ["spell_power"], "signature": "returning_chime"},
+    {"id": "soot_daughter_ear", "name": "Ear for the Glass", "source": "soot_daughter", "base": "torc", "rarity": "rare", "ilvl": 35, "material": "A curl of drake horn that hums when it stands on glass", "raises": ["dex"], "signature": "second_winding"},
+    {"id": "quartermaster_buckle", "name": "Buckle of the Third Supply", "source": "the_quartermaster", "base": "torc", "rarity": "rare", "ilvl": 49, "material": "A brass harness buckle with a number nobody can assign", "raises": ["str"], "signature": "second_winding"},
+    {"id": "plough_rivet", "name": "Rivet as Big as a Fist", "source": "the_plough", "base": "band", "rarity": "rare", "ilvl": 50, "material": "An iron rivet, bored through and worn on a thumb", "raises": ["str"], "signature": "second_winding"},
+    {"id": "buckle_thief_best", "name": "The Best of the Buckles", "source": "the_buckle_thief", "base": "torc", "rarity": "rare", "ilvl": 45, "material": "Silver, and polished with a beak", "raises": ["dex"], "signature": "second_winding"},
+    {"id": "ninth_broom_crystal", "name": "Crystal With a Crack in It", "source": "ninth_broom", "base": "torc", "rarity": "rare", "ilvl": 44, "material": "Star-ash crystal, dark, with a line of light in the crack", "raises": ["dex"], "signature": "second_winding"},
+    {"id": "hallgrim_boot", "name": "The Other Boot", "source": "one_boot_hallgrim", "base": "leather_feet", "rarity": "rare", "ilvl": 43, "material": "Good leather, resoled twice, still not a pair", "raises": ["dex"], "signature": "second_winding"},
+    {"id": "slag_foot_toe", "name": "Cooled Toe", "source": "slag_foot", "base": "band", "rarity": "rare", "ilvl": 32, "material": "Black stone, still warm on the inside", "raises": ["str"], "signature": "second_winding"},
+    {"id": "mirrorback_scale", "name": "Scale That Shows You", "source": "mirrorback", "base": "torc", "rarity": "rare", "ilvl": 31, "material": "A basilisk scale one can shave in", "raises": ["dex"], "signature": "second_winding"},
+    {"id": "squint_eye", "name": "Squint’s Good Eye", "source": "squint", "base": "band", "rarity": "rare", "ilvl": 26, "material": "A smoked lens in a brass ring, scorched on one side", "raises": ["dex"], "signature": "second_winding"},
+    {"id": "nine_minutes_clock", "name": "Keeper’s Clock, Slow", "source": "nine_minutes", "base": "band", "rarity": "rare", "ilvl": 29, "material": "A brass clock case with a finger hole. It ticks when it feels like it", "raises": ["str"], "signature": "second_winding"},
+    {"id": "scaldback_ring", "name": "Scaldback's Tusk Ring", "source": "scaldback", "base": "torc", "rarity": "rare", "ilvl": 22, "material": "Bog-brown ivory, polished by a tree he did not like", "raises": ["str"], "signature": "herd_heart"},
+    {"id": "nobodys_collar", "name": "The Collar With No Name", "source": "nobodys_cat", "base": "amulet", "rarity": "rare", "ilvl": 20, "material": "Red leather and a brass plate with nothing on it", "raises": ["dex"], "signature": "amber_eye_pounce"},
+    {"id": "rivet_glove", "name": "Aunt Rivet's Good Glove", "source": "aunt_rivet", "base": "leather_hands", "rarity": "rare", "ilvl": 18, "material": "Boiled hide with room for three fingers", "raises": ["dex"], "signature": "tide_ratchet"},
+    {"id": "whistler_lid", "name": "A Kettle's Lid", "source": "whistler", "base": "buckler", "rarity": "rare", "ilvl": 17, "material": "A brass lid with a hole in the middle that hums in the wind", "raises": ["res"], "signature": "returning_chime"},
+    {"id": "breakgate_ring", "name": "Breakgate's Nose Ring", "source": "breakgate", "base": "torc", "rarity": "rare", "ilvl": 9, "material": "Wrought iron, wide enough for a neck", "raises": ["str"], "signature": "second_winding"},
+    {"id": "broken_tusk_half", "name": "The Other Half", "source": "broken_tusk", "base": "torc", "rarity": "rare", "ilvl": 13, "material": "Mammoth ivory, one end splintered, the other worn smooth", "raises": ["str"], "signature": "second_winding"},
+    {"id": "short_measure_hoop", "name": "The Cooper's Hoop", "source": "short_measure", "base": "band", "rarity": "rare", "ilvl": 11, "material": "An iron cask hoop, bent small by a very large paw", "raises": ["attack_power"], "signature": "second_winding"},
+    {"id": "wool_gatherer_fleece", "name": "The Last One Home", "source": "wool_gatherer", "base": "pelt_cloak", "rarity": "rare", "ilvl": 26, "material": "One whole fleece, with a knot in it to remember which", "raises": ["str"], "signature": "second_winding"},
+    {"id": "counterweight_weight", "name": "The Short Weight", "source": "old_counterweight", "base": "torc", "rarity": "rare", "ilvl": 23, "material": "An iron weight on a ship's rope, filed down on one side", "raises": ["str"], "signature": "second_winding"},
+    {"id": "updraft_down", "name": "Down of the Grandmother", "source": "updraft", "base": "amulet", "rarity": "rare", "ilvl": 21, "material": "White down that never settles, under glass", "raises": ["spell_power"], "signature": "returning_chime"},
+    {"id": "mind_the_drop_curl", "name": "Curl of the Pushing Horn", "source": "mind_the_drop", "base": "band", "rarity": "rare", "ilvl": 18, "material": "The outermost turn of a very old horn", "raises": ["attack_power"], "signature": "second_winding"},
+    {"id": "old_wick_lantern", "name": "The Lamplighter's Lantern", "source": "old_wick", "base": "oil_lantern", "rarity": "rare", "ilvl": 6, "material": "Valenport brass, etched all over and still warm", "raises": ["res"], "signature": "redstinger_lamp"},
+    {"id": "gnawbone_crown", "name": "Gnawbone's Tin Crown", "source": "king_gnawbone", "base": "band", "rarity": "rare", "ilvl": 5, "material": "Bent tin", "raises": ["dex"], "signature": "gnawbone_plague_ward"},
+    {"id": "mange_collar", "name": "Old Mange's Spiked Collar", "source": "old_mange", "base": "torc", "rarity": "rare", "ilvl": 5, "material": "Iron spikes and leather", "raises": ["attack_power"], "signature": "old_mange_bite"},
+    {"id": "syl_gutter_scribe_relic", "name": "Register of Rain", "source": "syl_gutter_scribe", "base": "reliquary", "rarity": "rare", "ilvl": 10, "material": "Waxed vellum", "raises": ["spell_power"], "signature": "syl_briar"},
+    {"id": "syl_rosethorn_relic", "name": "Gloves of the First Cutting", "source": "syl_rosethorn", "base": "leather_hands", "rarity": "rare", "ilvl": 11, "material": "Waxed thornhide", "raises": ["dex"], "signature": "syl_briar"},
+    {"id": "syl_clerk_relic", "name": "The Auditor’s Quill", "source": "syl_clerk", "base": "dagger", "rarity": "rare", "ilvl": 14, "material": "Hollow silver", "raises": ["dex"], "signature": "syl_echo"},
+    {"id": "syl_tax_relic", "name": "The Widow’s Exception", "source": "syl_tax", "base": "band", "rarity": "rare", "ilvl": 16, "material": "Coin gold", "raises": ["attack_power"], "signature": "syl_answer"},
+    {"id": "syl_whistle_relic", "name": "Mantle of Pinions", "source": "syl_whistle", "base": "pelt_cloak", "rarity": "rare", "ilvl": 19, "material": "Oiled flight feathers", "raises": ["dex"], "signature": "syl_answer"},
+    {"id": "syl_shatterwing_relic", "name": "Talonsteps", "source": "syl_shatterwing", "base": "leather_feet", "rarity": "rare", "ilvl": 21, "material": "Griffin leather", "raises": ["dex"], "signature": "syl_echo"},
+    {"id": "syl_vel_relic", "name": "Veil of the Third Watch", "source": "syl_vel", "base": "cloth_head", "rarity": "rare", "ilvl": 25, "material": "Smoke-dyed silk", "raises": ["spell_power"], "signature": "syl_answer"},
+    {"id": "syl_wire_relic", "name": "The Winch Key", "source": "syl_wire", "base": "sword_1h", "rarity": "rare", "ilvl": 28, "material": "Counterweighted steel", "raises": ["dex"], "signature": "syl_echo"},
+    {"id": "syl_precentor_relic", "name": "Reed of the Deep Choir", "source": "syl_precentor", "base": "staff", "rarity": "rare", "ilvl": 30, "material": "Bone and river glass", "raises": ["spell_power"], "signature": "syl_briar"},
+    {"id": "syl_orin_relic", "name": "Orin’s Vigil", "source": "syl_orin", "base": "oil_lantern", "rarity": "rare", "ilvl": 32, "material": "Opal panes", "raises": ["res_disease"], "signature": "syl_answer"},
+    {"id": "syl_second_relic", "name": "Unsilvered Eye", "source": "syl_second", "base": "elemental_orb", "rarity": "rare", "ilvl": 36, "material": "Smoked quartz", "raises": ["res"], "signature": "syl_briar"},
+    {"id": "syl_parallax_relic", "name": "Shoulders of the Spheres", "source": "syl_parallax", "base": "plate_shoulders", "rarity": "rare", "ilvl": 36, "material": "Star brass", "raises": ["max_hp"], "signature": "syl_echo"},
+    {"id": "syl_lilac_relic", "name": "The Unopened Letter", "source": "syl_lilac", "base": "cloth_chest", "rarity": "rare", "ilvl": 39, "material": "Folded lilac satin", "raises": ["res"], "signature": "syl_answer"},
+    {"id": "syl_pendulum_relic", "name": "The Final Measure", "source": "syl_pendulum", "base": "greatsword", "rarity": "rare", "ilvl": 40, "material": "Engraved sunsteel", "raises": ["str"], "signature": "syl_echo"},
+    {"id": "pennywick_band", "name": "Pennywick's Last Copper", "source": "pennywick", "base": "band", "rarity": "rare", "ilvl": 5, "material": "Serrated brass", "raises": ["attack_power"], "signature": "hollow_mine"},
+    {"id": "old_greenback_pick", "name": "Greenback's Swallowed Hammer", "source": "old_greenback", "base": "mace_1h", "rarity": "rare", "ilvl": 7, "material": "Verdigrised steel", "raises": ["str"], "signature": "hollow_mine"},
+    {"id": "keziah_shuttered_eye", "name": "Keziah’s Shuttered Eye", "source": "keziah_lanthorn", "base": "amulet", "rarity": "rare", "ilvl": 5, "material": "A lighthouse prism behind a brass shutter", "raises": ["spell_power"], "signature": "hollow_mine"},
+    {"id": "hask_short_pound", "name": "Hask’s Short Pound", "source": "assay_weigh_master", "base": "mace_1h", "rarity": "rare", "ilvl": 8, "material": "An iron pound, filed hollow", "raises": ["str"], "signature": "hollow_barrow"},
+    {"id": "keel_nine_nails_band", "name": "Keel's Rivet Ring", "source": "keel_nine_nails", "base": "band", "rarity": "rare", "ilvl": 7, "material": "Serrated brass", "raises": ["attack_power"], "signature": "hollow_mine"},
+    {"id": "senn_ash_clad_signet", "name": "Senn's Seal of Ash", "source": "senn_ash_clad", "base": "signet", "rarity": "rare", "ilvl": 5, "material": "Grave silver", "raises": ["res"], "signature": "hollow_barrow"},
+    {"id": "old_tolljaw_keepsake", "name": "Tolljaw's Ferry Ring", "source": "old_tolljaw", "base": "band", "rarity": "rare", "ilvl": 19, "material": "Tooth-scored brass stamped with a ferry mark", "raises": ["attack_power"], "signature": "second_winding"},
+    {"id": "elsin_of_the_reeds_keepsake", "name": "The Reedwife's Locket", "source": "elsin_of_the_reeds", "base": "amulet", "rarity": "rare", "ilvl": 24, "material": "A twist of rushes sealed in green lantern glass", "raises": ["spell_power"], "signature": "returning_chime"},
+    {"id": "sunspindle_keepsake", "name": "The Tide Needle", "source": "sunspindle", "base": "amulet", "rarity": "rare", "ilvl": 6, "material": "Carved shell with a blue enamel hand", "raises": ["spell_power"], "signature": "returning_chime"},
+    {"id": "korr_of_the_lost_clutch_keepsake", "name": "Clutch-Keeper’s Loop", "source": "korr_of_the_lost_clutch", "base": "band", "rarity": "rare", "ilvl": 9, "material": "Braided gold around an eggshell shard", "raises": ["attack_power"], "signature": "second_winding"},
+    {"id": "saar_the_lamplighter_keepsake", "name": "Saar's Sight Glass", "source": "saar_the_lamplighter", "base": "amulet", "rarity": "rare", "ilvl": 13, "material": "Smoky quartz in a shutter of beaten gold", "raises": ["spell_power"], "signature": "returning_chime"},
+    {"id": "overtime_escapement", "name": "Overtime's Escapement", "source": "old_overtime", "base": "band", "rarity": "rare", "ilvl": 16, "material": "Brass ratchet and blued steel spring", "raises": ["attack_power"], "signature": "hollow_mine"},
+    {"id": "haldrick_tide_ring", "name": "Haldrick's Tide Ring", "source": "bosun_haldrick", "base": "signet", "rarity": "rare", "ilvl": 10, "material": "Sea glass in tarnished silver", "raises": ["res"], "signature": "hollow_barrow"},
+    {"id": "lady_morren_signet", "name": "Morren's Salt Signet", "source": "lady_morren", "base": "signet", "rarity": "rare", "ilvl": 8, "material": "Grave silver", "raises": ["res"], "signature": "hollow_barrow"},
+    {"id": "bellspindle_amulet", "name": "Bellspindle's Dewdrop", "source": "bellspindle", "base": "amulet", "rarity": "rare", "ilvl": 5, "material": "Amber on silk", "raises": ["spell_power"], "signature": "hollow_web"},
+    {"id": "red_whorl_amulet", "name": "Red Whorl's Amber Tear", "source": "red_whorl", "base": "amulet", "rarity": "rare", "ilvl": 7, "material": "Amber on silk", "raises": ["spell_power"], "signature": "hollow_web"},
+    {"id": "grey_latch_torc", "name": "Grey Latch's Fang", "source": "grey_latch", "base": "torc", "rarity": "rare", "ilvl": 5, "material": "Twisted hide and bone", "raises": ["dex"], "signature": "hollow_den"},
+    {"id": "warden_nosegay", "name": "The First Warden’s Nosegay", "source": "reliquary_warden", "base": "amulet", "rarity": "rare", "ilvl": 25, "material": "Twelve herbs in a bronze beak, one of them still green", "raises": ["max_hp"], "signature": "hollow_barrow"},
+    {"id": "standing_ovation_keepsake", "name": "The Empty Seat", "source": "standing_ovation", "base": "torc", "rarity": "rare", "ilvl": 43, "material": "A ring of warm stone, worn smooth where something lay in it", "raises": ["dex"], "signature": "hollow_den"},
+    {"id": "lost_property_keepsake", "name": "Somebody Else’s Key", "source": "lost_property", "base": "amulet", "rarity": "rare", "ilvl": 42, "material": "A brass door key on a green ribbon, still warm", "raises": ["spell_power"], "signature": "returning_chime"},
+    {"id": "heavy_landing_keepsake", "name": "A Feather of Slate", "source": "heavy_landing", "base": "band", "rarity": "rare", "ilvl": 41, "material": "A quill of grey stone bent round a finger", "raises": ["attack_power"], "signature": "second_winding"},
+    {"id": "matriarch_third_lid", "name": "The Matriarch's Third Lid", "source": "basalt_matriarch", "base": "amulet", "rarity": "rare", "ilvl": 19, "material": "A lens of grey horn, clear when held to the light", "raises": ["max_hp"], "signature": "hollow_den"},
+    {"id": "heatherback_torc", "name": "Heatherback's Winter Torc", "source": "heatherback", "base": "torc", "rarity": "rare", "ilvl": 8, "material": "Twisted hide and bone", "raises": ["dex"], "signature": "hollow_den"}
   ]
 }

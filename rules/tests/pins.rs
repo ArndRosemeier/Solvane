@@ -347,6 +347,7 @@ fn pin_gear_model_matches_rolled_items() {
                 let b = bases[i % bases.len()];
                 let spec = ItemSpec {
                     base: b.id.clone(),
+                    craft: None,
                     rarity,
                     ilvl: 40,
                     region: None,

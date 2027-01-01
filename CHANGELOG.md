@@ -3,6 +3,29 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.408 (2027-01-01)
+
+- Nothing new to play: one of the quick checks took too long on the server and held back 1.406. It reads the dungeon files as written now.
+
+## 1.407 (2027-01-01)
+
+- Magic items are clearer and rarer. An Uncommon item raises one thing, and by enough to notice: a level 20 breastplate gives +21 Strength where it used to give a handful of small bonuses. A Rare one raises two things. Exquisite and Mythic items have a big bonus and always an enchantment; Uncommon and Rare ones never have one.
+- Plain gear comes in grades: ordinary, Fine and Masterwork. A masterwork has a fifth more damage or armour than ordinary work, more than any magic item short of a Mythic, so a plain find can be the best sword you have seen.
+- Plain gear raises nothing any more. Your character grows stronger by itself instead, so fights are about as hard as before.
+- Ordinary foes leave something magic about once in 100 kills (it was once in 40). A boss leaves one magic item and one masterwork. A veteran always leaves something good: mostly a masterwork, magic about one time in three.
+- Chests hold a masterwork or a magic item, enchanted about one time in five. The reliquary at the end of a dungeon always holds an enchanted one.
+- Small quests pay in finely made plain gear, big ones in Uncommon, the greatest in Rare. Traders sell ordinary, fine and masterwork things.
+- Named items raise one thing (the Mythic ones two) and keep their enchantment.
+- Items your characters already have stay as they are.
+- For makers: `items.json` `crafts` and `kits`; an affix has one `stat`; a named item `raises` stats instead of `locked`, `prefixes` and `suffixes`; `loot.json` has `craft` and `masterworks` per rank, `good_finds` and `treasure`; `combat.json` `own_share`.
+
+## 1.406 (2027-01-01)
+
+- Secret doors look like the wall they are in. Until your character has noticed one there is nothing to see: no outline, no footprints, no cobweb and no other piece of wall, and a click there finds nothing. Ordinary Cunning notices it from about 3.5 metres, low Cunning from less than 2 and high Cunning from 7. Only then do the signs appear, finer than before. Whoever leans on the right spot still goes through.
+- When a secret door opens, the rock before it comes down in dust and the wall behind it turns.
+- Loose stones in walls are hidden the same way until you notice them.
+- The minimap no longer shows a bay in the wall where a secret door is, and rubble lies at its foot as along any other wall.
+
 ## 1.405 (2027-01-01)
 
 - A chest from which only the useless keepsake was taken still holds its real loot after the change of 1.404.

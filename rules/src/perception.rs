@@ -52,6 +52,9 @@ pub struct Perception {
     /// Arm's reach, m: no distance is ever shorter.
     pub reach_m: f32,
     pub reach_note: String,
+    /// Share of its distance from which something is noticed that looks like the wall round it.
+    pub unseen: f32,
+    pub unseen_note: String,
     pub tracks: TrackRule,
     /// Metres Sense Traps adds for a trap.
     pub sense_traps_m: f32,
@@ -168,8 +171,10 @@ pub enum Apparent {
     Open,
     /// Somebody in hiding.
     Hiding,
-    /// A hidden thing: a false wall, a loose stone, an inscription.
+    /// A hidden thing that is there to see: an inscription, a false bottom, a false wall from behind.
     Secret,
+    /// One that looks no different from the wall it is in: a false wall, a loose stone.
+    Unseen,
     /// A hidden thing that harms or raises the alarm.
     Trap,
 }
@@ -187,12 +192,13 @@ impl Bodies {
 }
 
 impl Rules {
-    /// How much of `cunning` counts for noticing: all that class, people and
-    /// level give, and a share of what gear and buffs add ([`CunningRule`]).
+    /// How much of `cunning` counts for noticing: all that calling and people
+    /// give, and a share of what gear and buffs add ([`CunningRule`]). The strength that
+    /// comes with practice ([`Rules::own_points`]) makes nobody's eyes sharper.
     pub fn cunning_counts(&self, class: &str, race: &str, level: u32, cunning: f32) -> Result<f32, LoadError> {
         let c = &self.perception.cunning;
-        let bare = self.natural_attrs(class, race, level)?[&Attr::Dex];
-        let worn = ((cunning - bare) * c.gear).min(c.gear_most * c.ordinary.at(level as f32));
+        let bare = self.class(class)?.gift(Attr::Dex, level) + self.race(race)?.attributes[&Attr::Dex];
+        let worn = ((cunning - self.natural_attrs(class, race, level)?[&Attr::Dex]) * c.gear).min(c.gear_most * c.ordinary.at(level as f32));
         Ok((bare + worn).max(0.0))
     }
 
@@ -229,10 +235,11 @@ impl Rules {
     /// From how far `eyes` notice `what`, which becomes apparent to ordinary
     /// eyes at `base_m`. Never less than arm's reach.
     pub fn apparent_m(&self, base_m: f32, what: Apparent, eyes: &Eyes) -> f32 {
+        let base_m = if what == Apparent::Unseen { base_m * self.perception.unseen } else { base_m };
         let gift = match what {
             Apparent::Open => 0.0,
             Apparent::Hiding => eyes.hiding_m,
-            Apparent::Secret => eyes.secret_m,
+            Apparent::Secret | Apparent::Unseen => eyes.secret_m,
             Apparent::Trap => eyes.secret_m + eyes.trap_m,
         };
         (base_m * eyes.sharp + gift).max(self.perception.reach_m)
@@ -310,6 +317,7 @@ impl Rules {
             && c.gear >= 0.0
             && c.gear_most >= 0.0
             && p.reach_m > 0.0
+            && (0.0..=1.0).contains(&p.unseen)
             && 0.0 < p.tracks.easy
             && p.tracks.easy < p.tracks.sharp
             && p.tracks.sharp < p.tracks.rare
@@ -342,7 +350,7 @@ mod tests {
         for level in [1, 10, 30, 60] {
             let [brute, thief] = ["paladin", "rogue"].map(|class| worn(class, "human", level, Rarity::Uncommon));
             println!("{level}: paladin {brute:?}, rogue {thief:?}");
-            assert!(brute.sharp <= 0.75 && thief.sharp >= 1.7, "level {level}: {brute:?} {thief:?}");
+            assert!(brute.sharp <= 0.75 && thief.sharp >= 1.65, "level {level}: {brute:?} {thief:?}");
             for e in [brute, thief] {
                 assert!((c.low..=c.high).contains(&e.sharp));
                 assert_eq!(r.apparent_m(0.5, Apparent::Secret, &e), r.perception.reach_m, "who leans on it finds it");

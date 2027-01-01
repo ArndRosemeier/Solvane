@@ -86,8 +86,7 @@ pub fn items(rules: &Rules) -> Table {
         ("Req", 50.0),
         ("Weapon", 210.0),
         ("Armor", 70.0),
-        ("Fixed stats", 460.0),
-        ("Random", 150.0),
+        ("Raises", 300.0),
         ("Material", 200.0),
         ("Signature", 220.0),
         ("From", 220.0),
@@ -95,15 +94,10 @@ pub fn items(rules: &Rules) -> Table {
     for sd in &rules.loot.seeded_items {
         let source =
             (rules.boss(&sd.source).map(|b| b.name.clone())).unwrap_or_else(|_| sd.source.clone());
-        let random = match (sd.prefixes, sd.suffixes) {
-            (0, 0) => "none".to_string(),
-            (p, s) => format!("{p} prefix, {s} suffix"),
-        };
         let named = solvane_rules::LootSource::Seeded { id: &sd.id };
         match rules.loot(&named, 1).and_then(|d| d.one()) {
             Ok(item) => {
                 let fixed: Vec<String> = (item.lines.iter())
-                    .filter(|l| matches!(l.source.as_str(), "implicit" | "minor" | "locked"))
                     .flat_map(|l| l.stats.iter().map(|(s, v)| stat_line(rules, *s, *v)))
                     .collect();
                 let weapon = item.weapon.as_ref().map_or(String::new(), |w| {
@@ -122,7 +116,6 @@ pub fn items(rules: &Rules) -> Table {
                         String::new()
                     },
                     fixed.join(", "),
-                    random,
                     sd.material.clone(),
                     sd.signature.clone(),
                     source,
@@ -132,7 +125,7 @@ pub fn items(rules: &Rules) -> Table {
                 let mut row = vec![String::new(); t.columns.len()];
                 row[0] = sd.name.clone();
                 row[7] = format!("cannot be made: {e}");
-                row[11] = source;
+                row[10] = source;
                 t.push(row);
             }
         }

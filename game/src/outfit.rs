@@ -1078,6 +1078,7 @@ mod tests {
         let mut request = OutfitRequest::default();
         let spec = ItemSpec {
             base: "cloth_chest".into(),
+            craft: None,
             rarity: Rarity::Uncommon,
             ilvl: 1,
             region: None,
@@ -1348,6 +1349,7 @@ mod tests {
         for id in ["cloth_legs", "cloth_head"] {
             let spec = ItemSpec {
                 base: id.into(),
+                craft: None,
                 rarity: Rarity::Common,
                 ilvl: 1,
                 region: None,

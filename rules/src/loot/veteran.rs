@@ -44,24 +44,16 @@ impl Rules {
         };
         let from = if usable.is_empty() { &bases } else { &usable };
         let base = from[(rng.next_u64() % from.len() as u64) as usize];
-        let total: f32 = k.rarity.values().sum();
-        let mut x = rng.f32() * total;
-        let mut rarity = *k.rarity.keys().last().expect("validated: not empty");
-        for (r, w) in &k.rarity {
-            if x < *w {
-                rarity = *r;
-                break;
-            }
-            x -= w;
-        }
+        let (rarity, craft) = super::pick_good(&mut rng, &self.loot.good_finds.rarity);
         let spec = ItemSpec {
             base: base.id.clone(),
-            rarity,
+            rarity: self.good_on(base, rarity),
             ilvl: level.max(1),
             region: None,
             lineage: None,
             quality: None,
             crafted: false,
+            craft: Some(craft),
             class: class.map(str::to_string),
         };
         let mut item = self.build_item(&spec, rng.next_u64())?;

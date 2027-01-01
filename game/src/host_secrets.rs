@@ -1,13 +1,14 @@
 //! What dungeons hide ([`Secret`]): who has noticed what, and the walls that give way to whoever
 //! leans on them. Noticing is each player's own, kept with the character among what they
-//! discovered; what was opened is open for everybody. Noticing only turns the head and names the
-//! thing: whoever sees the clue by their own eyes can lean, or click, at once.
+//! discovered; what was opened is open for everybody. A false wall and a loose stone look like the
+//! wall round them to whoever has not noticed them, and a click there finds nothing: it takes
+//! cunning, or leaning on the wall.
 //!
 //! The small ones: something behind a loose stone, or under the bottom of a chest that has been
 //! emptied; words on a wall; a wire that gives away whoever walks through it. Seeing a wire saves
 //! nobody from it: one jumps over it, or cuts it.
 use super::*;
-use solvane_areas::dungeon::{Hides, Secret, FALSE_WALL_M, WRITING_UP_M};
+use solvane_areas::dungeon::{Hides, Secret, WRITING_UP_M};
 use solvane_rules::perception::Apparent;
 use solvane_rules::UnitId;
 
@@ -17,8 +18,6 @@ const EVERY_TICKS: u64 = 5;
 const FARTHEST_M: f32 = 30.;
 /// Whoever presses against a false wall for so long leans on it (s).
 const LEANS_S: f32 = 0.5;
-/// Feet so near to its face press against it: a body and a little (m).
-const PRESSED_M: f32 = 0.5;
 /// How far (m) from a secret they noticed people still glance at it.
 const GLANCES_M: f32 = 12.;
 /// Whoever is so near a tripwire is watched (m): more than half as wide as the widest one.
@@ -65,6 +64,27 @@ impl Host {
     pub fn hides(&self, who: PlayerId, id: &str) -> bool {
         let Some(secret) = self.mechanisms.hidden.by_id.get(id) else { return false };
         !self.mechanism_open(id) && !self.noticed(who, id) && !(secret.is == Hides::Web && self.dusted(id))
+    }
+
+    /// Whether `id` looks no different from the wall it is in to `who`.
+    pub(in crate::host) fn looks_like_wall(&self, who: PlayerId, id: &str) -> bool {
+        self.mechanisms.hidden.by_id.get(id).is_some_and(|s| matches!(s.is, Hides::Wall | Hides::Stone)) && self.hides(who, id)
+    }
+
+    /// The shut false wall `id`.
+    fn shut_wall(&self, id: &str) -> Option<&Secret> {
+        self.mechanisms.hidden.by_id.get(id).filter(|s| s.is == Hides::Wall && !self.mechanism_open(id))
+    }
+
+    /// Where whoever stands at `feet` lays a hand on `m`: on a shut false wall, whatever is nearest of it.
+    pub(in crate::host) fn handle_of(&self, m: &Mechanism, feet: Pos) -> Pos {
+        self.shut_wall(&m.id).map_or_else(|| m.handle(feet), |s| s.nearest(feet))
+    }
+
+    /// Metres from a click at `point` to `m`.
+    pub(in crate::host) fn click_off(&self, m: &Mechanism, point: Pos, feet: Pos) -> f32 {
+        let off = |s: &Secret| Vec3::from_array(s.nearest(point)).distance(Vec3::from_array(point));
+        self.shut_wall(&m.id).map_or_else(|| m.click_distance(point, feet), off)
     }
 
     pub(in crate::host) fn is_secret(&self, id: &str) -> bool {
@@ -127,12 +147,19 @@ impl Host {
         for (&who, p) in self.players.iter().filter(|(who, p)| p.dead_since.is_none() && !self.is_companion(**who)) {
             for s in self.secrets_near(p.feet, FARTHEST_M) {
                 let d = interaction_distance(p.feet, s.before(p.feet, 0.));
-                let what = if s.is == Hides::Tripwire || s.is.in_the_open() { Apparent::Trap } else { Apparent::Secret };
+                // (From inside, a passage that ends at a wall says enough.)
+                let inside = || Frame::new(s.at, s.yaw_deg).to_own(p.feet)[1] < 0.;
+                let what = match s.is {
+                    Hides::Tripwire | Hides::Pit | Hides::Snare | Hides::Web => Apparent::Trap,
+                    Hides::Stone => Apparent::Unseen,
+                    Hides::Wall if !inside() => Apparent::Unseen,
+                    Hides::Wall | Hides::Bottom | Hides::Writing => Apparent::Secret,
+                };
                 let sees = || self.in_view(s) && self.notices_m(who, s.distance_m, what).is_some_and(|far| d <= far) && self.faces(p.feet, s);
                 if self.hides(who, &s.id) && sees() {
                     seen.push((who, Secret::mark(&s.id)));
                 }
-                if self.mechanisms.by_id.get(&s.id).is_some_and(|m| m.pressed_by(p.feet)) {
+                if s.pressed(p.feet) {
                     pressed.push((who, s.id.clone()));
                 }
             }
@@ -172,17 +199,6 @@ impl Host {
             self.restore_fixtures(&[id]);
             self.raise_alarm(at, unit);
         }
-    }
-}
-
-impl Mechanism {
-    /// Whether whoever stands at `feet` presses against this piece of false wall.
-    fn pressed_by(&self, feet: Pos) -> bool {
-        let Some(leaf) = self.leaf() else { return false };
-        let [across, through] = Frame::new(leaf.at, leaf.yaw).to_own(feet);
-        across.abs() <= leaf.width * 0.5
-            && through.abs() <= FALSE_WALL_M * 0.5 + PRESSED_M
-            && (-0.6..1.).contains(&(feet[1] - leaf.at[1]))
     }
 }
 

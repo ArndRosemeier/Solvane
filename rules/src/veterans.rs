@@ -6,7 +6,7 @@
 //! comes with its kill through `Rules::loot`, rules/src/loot/veteran.rs). The
 //! host rolls and roams them (game/src/host_veterans.rs).
 
-use crate::data::{Rank, Rarity};
+use crate::data::Rank;
 use crate::rng::{name_hash, Rng};
 use crate::sheet::Sheet;
 use crate::{LoadError, Rules};
@@ -55,9 +55,8 @@ pub struct Roam {
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct Keepsake {
-    /// `{owner}` and `{base}`.
+    /// `{owner}` and `{base}`. (How good it is: `loot.json` → `good_finds`.)
     pub name: String,
-    pub rarity: BTreeMap<Rarity, f32>,
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -210,9 +209,6 @@ impl Rules {
         }
         if r.walk_mps <= 0.0 || r.stall_s <= 0.0 || r.max_rise_m <= 0.0 {
             return bad("roam: walk_mps, stall_s and max_rise_m must be above 0".into());
-        }
-        if v.keepsake.rarity.is_empty() || v.keepsake.rarity.values().any(|w| *w < 0.0) {
-            return bad("keepsake: rarity needs weights of 0 or more".into());
         }
         if !v.keepsake.name.contains("{owner}") || !v.keepsake.name.contains("{base}") {
             return bad("keepsake: name must hold {owner} and {base}".into());
