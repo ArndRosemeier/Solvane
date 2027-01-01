@@ -69,7 +69,7 @@
       "effects": {
         "damage": {
           "amount": {
-            "weapon": 0.55
+            "weapon": 0.688
           },
           "type": "blunt",
           "bonus": [
@@ -108,7 +108,7 @@
       "effects": {
         "damage": {
           "amount": {
-            "weapon": 1.4
+            "weapon": 1.75
           },
           "type": "blunt"
         }
@@ -128,7 +128,7 @@
       "effects": {
         "damage": {
           "amount": {
-            "weapon": 2.1
+            "weapon": 2.625
           },
           "type": "blunt"
         },
@@ -164,7 +164,7 @@
       "effects": {
         "damage": {
           "amount": {
-            "weapon": 0.5
+            "weapon": 0.625
           },
           "type": "blunt"
         },
@@ -330,7 +330,7 @@
       "effects": {
         "damage": {
           "amount": {
-            "weapon": 2.6
+            "weapon": 3.25
           },
           "type": "blunt"
         },
@@ -390,7 +390,7 @@
       "effects": {
         "damage": {
           "amount": {
-            "weapon": 1.4
+            "weapon": 1.75
           },
           "type": "blunt"
         },
@@ -553,7 +553,7 @@
       "effects": {
         "damage": {
           "amount": {
-            "weapon": 1.3
+            "weapon": 1.625
           },
           "type": "blunt",
           "bonus": [
@@ -596,7 +596,7 @@
       "effects": {
         "damage": {
           "amount": {
-            "weapon": 0.85
+            "weapon": 1.062
           },
           "type": "blunt",
           "hits": 2,
@@ -714,7 +714,7 @@
         },
         "damage": {
           "amount": {
-            "weapon": 0.8
+            "weapon": 1.0
           },
           "type": "blunt"
         },
@@ -1448,7 +1448,7 @@
     {
       "level": 1,
       "name": "Zen Meditation",
-      "text": "Body and breath trained as one: a quarter more health, a fifth more damage, and sitting in stillness the monk mends three times as fast as others resting.",
+      "text": "Body and breath trained as one: a quarter more health, a fifth more damage, and sitting in stillness the monk mends three times as fast as others resting. Your damage grows a little more with every level.",
       "status": {
         "id": "zen_meditation",
         "toggle": true,
@@ -1459,7 +1459,8 @@
           },
           {
             "stat": "damage_done_pct",
-            "value": 0.2
+            "value": 0.2,
+            "per_level": 0.005
           },
           {
             "stat": "sit_hp_pct",

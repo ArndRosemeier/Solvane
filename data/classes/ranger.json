@@ -143,7 +143,8 @@
       "effects": {
         "damage": {
           "amount": {
-            "weapon": 0.9
+            "weapon": 0.8,
+            "flat": 12
           },
           "type": "pierce"
         },
@@ -514,7 +515,7 @@
       "effects": {
         "damage": {
           "amount": {
-            "weapon": 2.4
+            "weapon": 1.92
           },
           "type": "pierce",
           "bonus": [
@@ -755,7 +756,7 @@
       "effects": {
         "damage": {
           "amount": {
-            "weapon": 1
+            "weapon": 0.7
           },
           "type": "pierce",
           "hits": 2,
@@ -1548,7 +1549,7 @@
     {
       "level": 9,
       "name": "Trail-Hardened",
-      "text": "Years outdoors: 15% more health and 15% more damage.",
+      "text": "Years outdoors: 15% more health and a quarter more damage.",
       "status": {
         "id": "trail_hardened",
         "toggle": true,
@@ -1559,7 +1560,7 @@
           },
           {
             "stat": "damage_done_pct",
-            "value": 0.15
+            "value": 0.25
           }
         ]
       }

@@ -12,7 +12,7 @@ Systems pass 1 (0.007), updated in pass 2 (0.009). This fills the combat, attrib
 - **One seamless world, no zone lines.** Sanctuary leashes and "zone entrance" wording in the bible mean a dungeon or region entrance, not a loading screen.
 - **Difficulty is a setting picked at a new game** (`story`, `normal`, `veteran`, `hard`, `legend` in `combat.json`): it multiplies mob health and damage on top of `power.mob`. The ladder was raised on 2026-12-14 (Arnd: every level too easy, issue #463). Base `power.mob` is now hp 1.25 and damage 0.8, and the levels give story 0.85/0.8, normal 1/1, veteran 1.12/1.1, hard 1.25/1.2, legend 1.5/1.4. The ladder leans on mob health because health is what reaches casters and pet classes: fights last longer, mobs reach the caster, and adds overlap. Damage alone hardly touches them. Legend recovery went from 0.18 to 0.3, so that rests stay near 4 minutes. In the sim's median class, even fights are always won, and an add is survived about 50% of the time on Normal, 25% on Hard and under 10% on Legend.
 - **Charges are kept until spent** (Arnd, 2026-12-16). Counted pools that build in a fight (Wizard Ley Charge, Paladin Zeal, Rogue Edge, Shadowknight Dread, Warrior Momentum) no longer fade out of a fight: a player saves them for the next pull, a strategic resource. Only death clears them. Ranger Focus, which refills by itself in a fight, still fades out of one. The loader refuses `decay_rest` on a pool without in-fight regeneration.
-- **Class traits** (`classes/*.json` `passives`, from a level): toggles the player always has (`Sheet::passives`). Warrior Iron Constitution gives +60% health recovery out of a fight and 0.4% of max health per second in a fight (`Stat::HpRegenPct`, `Stat::HpRegenCombat`). Monk Zen Meditation gives +25% health, +20% damage and 3× health recovery while sitting (`Stat::SitHpPct`). Rogue Cutthroat's Grit gives +25% health and +20% damage. Melee needed these to stay playable under the new ladder. Escapes came earlier too: Rogue Smoke-Bomb at Lv 11, Crimson Flask at Lv 6 (and it triples health recovery for 30 s), Monk Feign Death at Lv 8, and the new Warrior Fall Back at Lv 6. **Mobs never scale with party size** (CMB-23): a Standard mob is the same mob for 1 or 4 players.
+- **Class traits** (`classes/*.json` `passives`, from a level): toggles the player always has (`Sheet::passives`). Warrior Iron Constitution gives +60% health recovery out of a fight and 0.4% of max health per second in a fight (`Stat::HpRegenPct`, `Stat::HpRegenCombat`). Monk Zen Meditation gives +25% health, +20% damage and 3× health recovery while sitting (`Stat::SitHpPct`). Rogue Cutthroat's Grit gives +25% health and +20% damage, growing by level. Melee needed these to stay playable under the new ladder. Escapes came earlier too: Rogue Smoke-Bomb at Lv 11, Crimson Flask at Lv 6 (and it triples health recovery for 30 s), Monk Feign Death at Lv 8, and the new Warrior Fall Back at Lv 6. **Mobs never scale with party size** (CMB-23): a Standard mob is the same mob for 1 or 4 players.
 - **Level 9 reserves**. Each class can learn a free-to-cast, instant self buff at the trainer. The player chooses when to activate it, even against one enemy. No crowd bonus appears on a second pull. Normal rotations leave this cooldown alone. See [Summoning, control and the level 9 reserves](SUMMONING_AND_RESERVES.md) for the class bonuses, recovery curve, upkeep and test cases. The Ranger's Trail-Hardened and the Wizard's Seasoned Arcanist remain independent traits.
 - **Augment points**. An extra lesson with `keeps_augment_point` leaves the class's point schedule intact. All level 9 reserves use it. A Cleric, Enchanter, Magician or Rogue already had another lesson there and still gets no point at 9. The other ten classes keep their point. `Rules::augment_levels` applies this to old saves and new characters alike.
 - **Abilities are data.** Every ability is one JSON record with an `effects` block: a big structure of possible effects (damage, heal, statuses, resources, threat, interrupt, movement, cleanse, summon, cooldown changes) of which an ability fills one or a few. Using an ability is one function, `Fight::use_ability`, and applying effects is one function, `Fight::apply_effects`. Procs, song pulses and (later) augments are just more `Effects` records through the same function, so a new special is data, not code.
@@ -120,6 +120,35 @@ cargo run --release -p solvane_sim -- --region cinderwick   # the same for the g
 **Who plays.** A person (`rules/src/fight/person.rs`), not the bare rotation: they act on something new only after `reaction_s`, leave `pause_s` between casts and sometimes turn to the wrong enemy (`wrong_target`). `--hands perfect|steady|clumsy`; `steady` is the ordinary player. They know what everybody knows: put a second enemy to sleep or root it, do not wake it, slow every chaser and walk round them when they fight from afar, step back from a blow that can be dodged, heal a friend, strike together. Nobody, computer companions included, casts a root or a sleep on somebody immune to it. `--focus helpers` kills healers first. All of this follows from what an ability does, never from its id.
 
 **Not modelled**, so a real player can do better: walls and corners (nothing to hide behind, so a dodgeable shot from afar always lands), pulling one enemy away from the others, potions, and any order of keys that the class's rotation does not know. Fights near the edge swing: a class may do better with `steady` than with `perfect` hands, because whoever waits a moment keeps more mana.
+
+## How much each class hurts (Arnd, 2027-01-01)
+
+Damage against one ordinary enemy of the same level, 1.0 being the median of the fourteen. It is meant in general,
+not for every level. Lasting summoned pets count in full. A charm that never breaks counts half for the Bard (about 7%
+more) and a quarter for the Druid (about 5%), for nobody else. Measure with `python3 -B tools/class_damage.py`, which
+plays each class thrifty and lavish and takes the better: a rotation that hoards power hides half of what a class can do.
+
+| Class | Wanted | Measured | Why |
+| --- | --- | --- | --- |
+| Wizard | 1.25 | 1.26 | fragile, lives by damage |
+| Rogue | 1.25 | 1.27 | a real damage dealer, little to offer a group |
+| Magician | 1.15 | 1.15 | its pets are its whole strength |
+| Monk | 1.10 | 1.08 | damage and Feign Death |
+| Ranger | 1.10 | 1.15 | damage from afar, some snares |
+| Necromancer | 1.05 | 1.08 | pet, drain and Feign Death |
+| Druid | 1.00 | 1.00 | root, heals, travel |
+| Shaman | 1.00 | 1.04 | pet, slows, heals |
+| Warrior | 0.85 | 0.90 | toughest, few other tricks; always above paladin and shadowknight |
+| Enchanter | 0.85 | 0.85 | best control |
+| Bard | 0.80 | 0.80 | helps the whole group, has sleep |
+| Shadowknight | 0.75 | 0.75 | tough, pet, drain, Feign Death |
+| Paladin | 0.70 | 0.69 | tough, heals, strong against undead |
+| Cleric | 0.70 | 0.74 | best healer, has a root |
+
+Melee grows more slowly than magic by itself, so the traits of rogue, monk and warrior add damage per level
+(`per_level` on the trait's `damage_done_pct`). Paladin, Shadowknight and Enchanter take less damage in return for
+what they lost. A second enemy is meant to be answered with control or a limited power: Bard and Enchanter lose such
+fights, and fights against bosses, when they play alone without it.
 
 ## Calibration (first pass)
 

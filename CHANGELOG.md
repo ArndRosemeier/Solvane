@@ -3,6 +3,15 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Every class now deals the damage its role asks for. Against one enemy of your level, wizard and rogue hurt most, then magician, monk, ranger and necromancer; druid and shaman are in the middle; warrior, enchanter, bard, shadowknight, paladin and cleric hurt less, because they bring toughness, healing or control.
+- Rogue: all strikes hit about a third harder, and Cutthroat's Grit adds more damage with every level. Monk: kicks and punches hit a quarter harder, and Zen Meditation grows too. Ranger: more damage from Trail-Hardened and a stronger Quick Shot at low levels. Warrior: Iron Constitution lends the blows more weight with every level, so a warrior out-damages paladin and shadowknight at every level.
+- Paladin: Sun-Lance Smite, Consecrated Ground, Beacon of Grace and Judgment of Vaelor hit softer. From level 10 Oathbound takes 30% off all damage. The bonus against undead stays.
+- Shadowknight: Siphon Strike, Harm Touch and Soul-Rend Cleave cost more or hit softer, and the cleave now spends three Dread. From level 9 Grave-Hardened halves all damage taken, Siphon Strike heals for more than it deals, and Sovereign of Dusk protects instead of adding damage.
+- Bard: Resonant Thrust no longer carries the whole fight; Growing Voice adds a little damage with every level. Enchanter: Psychic Lash is much weaker, and from level 4 Mirrored Self takes 40% off all damage. Against two enemies both need their sleep.
+- Cleric: Solar Bolt and Smite the Wicked hit a quarter softer. Druid: Winter Orchard hits harder, so that level 60 is no step back.
+
 ## 1.424 (2027-01-01)
 
 - Paladins are tough rather than deadly. Judgment of Vaelor (level 36) used to give back so much mana that a paladin could strike without pause, and their damage more than doubled in one level. It now hits softer, gives no mana and heals the paladin for a tenth of their health. Dawnwarden Smiter follows: its critical hits heal instead of restoring mana, and its extra hit at level 50 is smaller.

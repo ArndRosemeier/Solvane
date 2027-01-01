@@ -69,16 +69,15 @@
       "costs": [
         {
           "resource": "mana",
-          "starter_amount": 4,
           "amount": 7
         }
       ],
       "effects": {
         "damage": {
           "amount": {
-            "weapon": 0.63,
-            "spell": 0.225,
-            "flat": 11.7
+            "weapon": 0.347,
+            "spell": 0.124,
+            "flat": 6.435
           },
           "type": "radiant",
           "bonus": [
@@ -370,7 +369,7 @@
               "effects": {
                 "damage": {
                   "amount": {
-                    "spell": 0.5
+                    "spell": 0.35
                   },
                   "type": "radiant"
                 },
@@ -492,7 +491,7 @@
       "effects": {
         "damage": {
           "amount": {
-            "spell": 0.8
+            "spell": 0.5
           },
           "type": "radiant"
         },
@@ -711,7 +710,7 @@
                 "effects": {
                   "damage": {
                     "amount": {
-                      "spell": 0.55
+                      "spell": 0.35
                     },
                     "type": "radiant"
                   }
@@ -1665,6 +1664,23 @@
       },
       "cast": 0.8,
       "description": "Tower over your companions. Your reach and footing stay the same. Light the way."
+    }
+  ],
+  "passives": [
+    {
+      "level": 10,
+      "name": "Oathbound",
+      "text": "Your oath stands between you and every blow: you take 30% less damage.",
+      "status": {
+        "id": "oathbound",
+        "toggle": true,
+        "mods": [
+          {
+            "stat": "damage_taken_pct",
+            "value": -0.3
+          }
+        ]
+      }
     }
   ]
 }

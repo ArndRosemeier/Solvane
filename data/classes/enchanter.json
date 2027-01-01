@@ -137,7 +137,8 @@
       "effects": {
         "damage": {
           "amount": {
-            "spell": 0.8
+            "spell": 0.25,
+            "flat": 8
           },
           "type": "psychic"
         }
@@ -557,14 +558,14 @@
             "mods": [
               {
                 "stat": "damage_done_pct",
-                "value": 0.5
+                "value": 0.3
               }
             ]
           }
         ]
       },
       "description": "Time your strongest attacks to land while the echo amplifies your damage.",
-      "note": "Echoes at 50% power: +50% damage."
+      "note": "Echoes at 30% power: +30% damage."
     },
     {
       "id": "mirror_step",
@@ -1516,6 +1517,23 @@
       },
       "cast": 0.8,
       "description": "Surround yourself with four little water spirits circling in the air. Breathe underwater."
+    }
+  ],
+  "passives": [
+    {
+      "level": 4,
+      "name": "Mirrored Self",
+      "text": "Blows land on a reflection first: you take 40% less damage.",
+      "status": {
+        "id": "mirrored_self",
+        "toggle": true,
+        "mods": [
+          {
+            "stat": "damage_taken_pct",
+            "value": -0.4
+          }
+        ]
+      }
     }
   ]
 }

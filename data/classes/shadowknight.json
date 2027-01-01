@@ -68,17 +68,16 @@
       "costs": [
         {
           "resource": "mana",
-          "starter_amount": 5,
-          "amount": 8
+          "amount": 12
         }
       ],
       "effects": {
         "damage": {
           "amount": {
-            "weapon": 0.608
+            "weapon": 0.5
           },
           "type": "shadow",
-          "lifesteal": 0.75
+          "lifesteal": 1.1
         },
         "resources": [
           {
@@ -107,7 +106,7 @@
       "effects": {
         "damage": {
           "amount": {
-            "spell": 1.0
+            "spell": 0.7
           },
           "type": "shadow"
         },
@@ -244,14 +243,14 @@
       "costs": [
         {
           "resource": "mana",
-          "pct_of_base": 0.1
+          "pct_of_base": 0.25
         }
       ],
       "spell": true,
       "effects": {
         "damage": {
           "amount": {
-            "spell": 4.8
+            "spell": 2.4
           },
           "type": "shadow",
           "unresistable": true,
@@ -309,7 +308,7 @@
             "periodic": {
               "kind": "damage",
               "total": {
-                "spell": 1.0
+                "spell": 0.7
               },
               "type": "disease"
             }
@@ -425,13 +424,17 @@
       "costs": [
         {
           "resource": "mana",
-          "amount": 45
+          "amount": 220
+        },
+        {
+          "resource": "dread",
+          "amount": 3
         }
       ],
       "effects": {
         "damage": {
           "amount": {
-            "weapon": 1.6
+            "weapon": 0.8
           },
           "type": "shadow",
           "bonus": [
@@ -444,13 +447,6 @@
             }
           ]
         },
-        "resources": [
-          {
-            "resource": "mana",
-            "on": "self",
-            "amount": 10
-          }
-        ],
         "threat": {
           "mult": 2.5
         }
@@ -515,8 +511,8 @@
             "duration": 15,
             "mods": [
               {
-                "stat": "damage_done_pct",
-                "value": 0.25
+                "stat": "damage_taken_pct",
+                "value": -0.25
               }
             ],
             "periodic": {
@@ -524,7 +520,7 @@
               "effects": {
                 "damage": {
                   "amount": {
-                    "spell": 0.4
+                    "spell": 0.1
                   },
                   "type": "shadow",
                   "lifesteal": 1.0
@@ -534,7 +530,7 @@
           }
         ]
       },
-      "description": "Strike harder as waves of shadow lash your foe.",
+      "description": "Turn aside much of every blow while waves of shadow feed on your foe.",
       "note": "The Lich-Knight pet upgrade is not modelled."
     },
     {
@@ -1432,6 +1428,23 @@
       "cast": 0.8,
       "cooldown": 900,
       "description": "Lead three skeletons in your footsteps. Breathe underwater."
+    }
+  ],
+  "passives": [
+    {
+      "level": 9,
+      "name": "Grave-Hardened",
+      "text": "Half in the grave already: you take only half the damage.",
+      "status": {
+        "id": "grave_hardened",
+        "toggle": true,
+        "mods": [
+          {
+            "stat": "damage_taken_pct",
+            "value": -0.5
+          }
+        ]
+      }
     }
   ]
 }
