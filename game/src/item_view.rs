@@ -1408,20 +1408,20 @@ mod tests {
         let card = show(&kit, "emboldening");
         assert_eq!(line(&card, "Fits now"), None);
         let later = line(&card, "Fits later").unwrap();
-        assert!(later.starts_with("Fits later: level 7 Grave Lantern, 12 Funeral Procession, 18 Lich Form (Dark Pact)"));
+        assert!(later.starts_with("Fits later: level 7 Grave Lantern, 18 Lich Form (Dark Pact)"));
         assert!(!card.set_rune, "a click would open a book that does not offer it");
         assert!(line(&card, "You have no ability for it yet").is_some());
         kit.level = 18;
-        kit.untrained.extend(["grave_lantern", "funeral_procession", "lich_form"].map(String::from));
+        kit.untrained.extend(["grave_lantern", "lich_form"].map(String::from));
         let card = show(&kit, "emboldening");
         assert!(!card.set_rune && line(&card, "Fits now").is_none());
         assert_eq!(line(&card, "Fits once learned").unwrap(),
-            "Fits once learned: Grave Lantern, Funeral Procession, Lich Form (Dark Pact)");
-        kit.untrained.remove("funeral_procession");
+            "Fits once learned: Grave Lantern, Lich Form (Dark Pact)");
+        kit.untrained.remove("grave_lantern");
         let card = show(&kit, "emboldening");
         assert!(card.set_rune);
-        assert_eq!(line(&card, "Fits now").unwrap(), "Fits now: Funeral Procession");
-        assert_eq!(line(&card, "Fits once learned").unwrap(), "Fits once learned: Grave Lantern, Lich Form (Dark Pact)");
+        assert_eq!(line(&card, "Fits now").unwrap(), "Fits now: Grave Lantern");
+        assert_eq!(line(&card, "Fits once learned").unwrap(), "Fits once learned: Lich Form (Dark Pact)");
         assert!(line(&card, "Fits later").unwrap().contains("23 Borrowed Bones"));
         // Every rune a class may use is worth something to it at some level.
         for (class, pool) in &rules.augments.pools {
