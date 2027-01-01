@@ -117,7 +117,7 @@ pub fn items(rules: &Rules) -> Table {
                     },
                     fixed.join(", "),
                     sd.material.clone(),
-                    sd.signature.clone(),
+                    sd.signature.clone().unwrap_or_default(),
                     source,
                 ]);
             }

@@ -4,7 +4,7 @@
 the underlying systems. Game data owns the numbers.
 
 - [Treasure rolls](../rules/src/loot/treasure.rs) reserve an aspect and a compatible
-  base even at level one. [Seven recipes](../data/loot.json) are exclusive to treasure.
+  base even at level one, from [the same enchantments](../data/loot.json) a boss can leave.
   A piece still carries one aspect. A trigger can apply any number of ordered effects,
   including repeated kinds, through the combat evaluator. Old single records still load.
 - [Site selection](../game/src/dungeon/delves/treasure.rs) uses existing occupants,

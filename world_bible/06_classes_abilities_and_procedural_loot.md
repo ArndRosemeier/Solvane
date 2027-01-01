@@ -666,20 +666,33 @@ Every Loom-Forged item rolls one of **five canonical rarity tiers**, strictly ad
 
 Exquisite and Mythic gear always carries an enchantment, Uncommon and Rare gear never. Named rewards may have one of their own, and the great chest at a dungeon's end always holds one. These **Behavioral Aspects** are tactile combat behaviors gated by fair **Internal Cooldowns (`ICD`)** so they spark thrilling build synergies without breaking math:
 
-| Aspect Name | Category | Tradition / Biome Affinity | Mechanical Effect (`ICD` Gated) |
-| :--- | :--- | :--- | :--- |
-| **Cinder-Veil Ignition** | Offensive | Veil of Flame / Bel-Khaz / Solkara | Weapon/spell crits sear the target with blackbody fire (`45%` AP/SP over `6s`) and lower Fire Resist by `15`. (`10s ICD`) |
-| **Glacial Rime-Shatter** | Offensive | Frozen Crown / Frost-Thane | Hitting a Snared, Rooted, or Slowed foe triggers a burst of razor ice dealing bonus Cold damage (`+25%` vs. Stunned). (`8s ICD`) |
-| **Silver-Dawn Exorcism** | Offensive | Veridia / Solarius / Duskhollow | Strikes against *Hollowed Dead* or *Ashen Blight* pulse a `6 m` `3400K` solar flare dealing bonus radiant damage & micro-stagger. (`12s ICD`) |
-| **Spore-Maw Leech** | Sustain | Root-Maw Abyss / Sylvan | DoT ticks and melee hits have a `15%` chance to sprout bioluminescent sap, restoring `5%` Max HP & Mana. (`12s ICD`) |
-| **Loom-Echo Resonance** | Caster/Bard | Vault of Pale Conclave / Ley-Arcana | Casting a spell or Crescendo has a `12%` chance to echo at `40%` potency for zero mana and zero extra threat. (`15s ICD`) |
-| **Aegis of the Ironspine** | Defensive | Khaz-Dûrn / Bel-Khaz / Tanks | Dropping below `45%` HP automatically raises a runic granite barrier absorbing `18%` Max HP for `8s`. (`45s ICD`) |
-| **Dusk-Vein Siphon** | Defensive/Solo | Nyx-Vael / Umbral / Shadow | Parrying, dodging, or landing an interrupt drains `6%` of the enemy's remaining cast/swing momentum into self-healing. (`10s ICD`) |
-| **Clockwork Overdrive** | Utility/Haste | Cinderwick Under-Vaults / Goblin | Landing 3 consecutive hits vents pressurized steam granting `+18%` Haste and `+10%` Move Speed for `6s`. (`20s ICD`) |
-| **Serpent-Fang Venom** | Offensive/Control | Ziggurat of Shattered Fang | Applies a stacking `25%` Snare + Poison DoT; at 3 stacks, briefly silences enemy casters for `1.5s`. (`14s ICD`) |
-| **Silver-Beak Filter** | Defensive/Blight | Blighted Abbey / Order of Silver Beak | Automatically neutralizes the first *Ash-Choke* or Disease/Blight stack every `18s` and heals `4%` HP when cleansed. (`18s ICD`) |
-| **Alpha's Pack-Howl** | Pet/Summoner | Gnollcrag / Emerald Reach | Your active Pet, Charmed Ally, or Skeleton gains `+20%` Haste and `15%` lifesteal for `8s` whenever you crit. (`18s ICD`) |
-| **Star-Ash Refraction** | Endgame/Planar | Outer Veils / Sky-Roost | Refracts `20%` of incoming magical damage into a `6s` offensive Arcane/Elemental empowerment buff. (`20s ICD`) |
+| Aspect Name | Tradition | What the wearer notices |
+| :--- | :--- | :--- |
+| **Emberstride** | Primal-Sap | You run a fifth faster and leave burning footprints. |
+| **Springheel** | Martial | Springs in the heels throw you far higher when you jump. |
+| **Second Step** | Ley-Arcana | Jump again in mid-air, outside a fight. |
+| **Feather-Light** | Ley-Arcana | You drift down from any height unhurt and walk on still water. Take it off to dive. |
+| **Deep Breath** | Primal-Sap | You breathe under water as long as you like. |
+| **Thief's Eye** | Martial | You notice traps before they spring and see what is invisible. |
+| **Treasure Seeker** | Ley-Arcana | The blade glows when treasure is near, and finds the weak spot more often. |
+| **Borrowed Stature** | Ley-Arcana | You wear the guise of a halfling. |
+| **Hearthbound** | Divine-Grace | Your wounds close twice as fast once the fight is over. |
+| **Cinderward** | Martial | A blocked blow bursts into flame over every foe around you. |
+| **Twin Fangs** | Primal-Sap | Two fangs strike along with you, one of fire and one of poison. |
+| **Cinder-Veil Ignition** | Martial | A foe you kill bursts into flame and burns the others around it. |
+| **Alpha's Pack-Howl** | Primal-Sap | Every kill drives you on: you and your pet strike and run faster. |
+| **Spore-Maw Leech** | Primal-Sap | You drink from the dying. Each kill gives back health and mana. |
+| **Glacial Rime-Shatter** | Ley-Arcana | A critical hit freezes your foe to the spot. |
+| **Serpent-Fang Venom** | Primal-Sap | Your hits leave a venom that burns on and weighs the legs down. |
+| **Silver-Dawn Exorcism** | Divine-Grace | Dawn breaks out of your blows against the undead and sears those beside them. |
+| **Aegis of the Ironspine** | Martial | When you are badly hurt, a wall of stone closes around you. |
+| **Dusk-Vein Siphon** | Shadow-Hollowing | Whoever misses you pays for it: you drain their life. |
+| **Loom-Echo** | Resonance | One spell in four strikes your foe a second time. |
+| **Clockwork Overdrive** | Martial | The gears catch: for a few breaths you strike and cast far faster. |
+| **Star-Ash Refraction** | Ley-Arcana | Whoever strikes you is burned by the light that breaks out of you. |
+| **Silver-Beak Filter** | Divine-Grace | Poison and disease never stay in you for long. |
+
+`data/loot.json` owns the numbers. The test for a new one (Arnd, 2027-01-01): the wearer misses it within a minute of taking the item off. A named item's aspect belongs to that item alone; no other item in the world has it.
 
 ---
 

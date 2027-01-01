@@ -34,6 +34,7 @@ use crate::load::Rules;
 use crate::pace::Breath;
 use crate::rng::Rng;
 use crate::sheet::Sheet;
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -2804,21 +2805,25 @@ impl<'r> Fight<'r> {
             if hits >= cap {
                 break;
             }
-            let u = &self.units[id];
-            let near = same_floor(centre, u.pos)
-                && self.space_distance(centre, u.pos) <= area.radius
-                && self.space_sees(centre, u.pos);
             if id != target
-                && id != user
-                && near
-                && self.can_target_foe(user, id)
-                && !self.spares(user, id)
-                && (u.engaged || area.unengaged)
+                && self.caught(user, id, centre, area.radius)
+                && (self.units[id].engaged || area.unengaged)
                 && self.land_part(user, ab, id, ctx, Part::Area)
             {
                 hits += 1;
             }
         }
+    }
+
+    /// Whether `id` is a foe `user` may hit that stands within `radius` metres of `centre`.
+    fn caught(&self, user: UnitId, id: UnitId, centre: Pos, radius: f32) -> bool {
+        let pos = self.units[id].pos;
+        id != user
+            && same_floor(centre, pos)
+            && self.space_distance(centre, pos) <= radius
+            && self.space_sees(centre, pos)
+            && self.can_target_foe(user, id)
+            && !self.spares(user, id)
     }
 
     fn land_ability(&mut self, user: UnitId, ab: &Ability, target: UnitId, ctx: Ctx) -> bool {
@@ -2852,12 +2857,8 @@ impl<'r> Fight<'r> {
             .then(|| self.units[user].sheet.augments.get(&ab.id).cloned())
             .flatten();
         for record in std::iter::once(&ab.effects).chain(extra.iter().flatten()) {
-            let fx = match part {
-                Part::Whole => record,
-                Part::Area => &area_part(record),
-                Part::Caster => &caster_part(record),
-            };
-            self.apply_effects(user, target, fx, ctx_with_threat(ctx, fx));
+            let fx = part.of(record);
+            self.apply_effects(user, target, &fx, ctx_with_threat(ctx, &fx));
         }
         true
     }
@@ -4033,9 +4034,9 @@ impl<'r> Fight<'r> {
             }
         }
         if !ctx.periodic {
-            self.fire_procs(user, target, Trigger::OnHit, ctx);
+            self.fire_procs_of(user, target, Trigger::OnHit, Some(dtype), ctx);
             if crit {
-                self.fire_procs(user, target, Trigger::OnCrit, ctx);
+                self.fire_procs_of(user, target, Trigger::OnCrit, Some(dtype), ctx);
             }
             if !ctx.spell {
                 self.fire_procs(target, user, Trigger::OnStruck, ctx);
@@ -4197,6 +4198,10 @@ impl<'r> Fight<'r> {
                 killer: user,
             });
             self.blame_pet_owner(owner, user);
+            let credited = self.pet_owner(user).unwrap_or(user);
+            if self.foes(target, credited) {
+                self.fire_procs(credited, target, Trigger::OnKill, ctx);
+            }
         }
     }
 
@@ -4294,6 +4299,18 @@ impl<'r> Fight<'r> {
     }
 
     fn fire_procs(&mut self, holder: UnitId, other: UnitId, trigger: Trigger, ctx: Ctx) {
+        self.fire_procs_of(holder, other, trigger, None, ctx);
+    }
+
+    /// `school`: the kind of damage of the hit that fires them.
+    fn fire_procs_of(
+        &mut self,
+        holder: UnitId,
+        other: UnitId,
+        trigger: Trigger,
+        school: Option<DamageType>,
+        ctx: Ctx,
+    ) {
         if ctx.depth >= 2 || !self.units[holder].alive {
             return;
         }
@@ -4301,7 +4318,10 @@ impl<'r> Fight<'r> {
         let hp_pct = self.units[holder].hp / self.max_hp(holder);
         for s in &self.units[holder].statuses {
             for (pi, p) in s.def.procs.iter().enumerate() {
-                if p.trigger != trigger || s.proc_ready[pi] > self.t {
+                if p.trigger != trigger
+                    || s.proc_ready[pi] > self.t
+                    || (p.school.is_some() && p.school != school)
+                {
                     continue;
                 }
                 if trigger == Trigger::OnLowHp && hp_pct >= p.hp_pct {
@@ -4349,11 +4369,30 @@ impl<'r> Fight<'r> {
                 auto: false,
                 threat_mult: 1.0,
             };
-            for fx in &p.effects {
-                self.apply_effects(holder, target, fx, sub);
-            }
+            self.land_proc(holder, target, p, sub);
             if self.events.is_some() {
                 self.cause = outer;
+            }
+        }
+    }
+
+    /// What a proc does to its target and, when it reaches `around`, to the foes beside it.
+    /// It wakes no mezzed foe and pulls nobody who is not fighting yet.
+    fn land_proc(&mut self, holder: UnitId, target: UnitId, p: &Proc, ctx: Ctx) {
+        let centre = self.units[target].pos;
+        let cap = self.rules.combat.aoe.target_cap as usize;
+        let near = (0..self.units.len()).filter(|&id| {
+            p.around > 0.0
+                && id != target
+                && self.caught(holder, id, centre, p.around)
+                && self.units[id].engaged
+                && !self.has_cc(id, Cc::Mez)
+        });
+        let first = if p.trigger == Trigger::OnKill { Part::Caster } else { Part::Whole };
+        let all: Vec<_> = [(target, first)].into_iter().chain(near.take(cap).map(|id| (id, Part::Area))).collect();
+        for (id, part) in all {
+            for fx in &p.effects {
+                self.apply_effects(holder, id, &part.of(fx), ctx);
             }
         }
     }
@@ -5194,6 +5233,16 @@ enum Part {
     Whole,
     Area,
     Caster,
+}
+
+impl Part {
+    fn of(self, fx: &Effects) -> Cow<'_, Effects> {
+        match self {
+            Part::Whole => Cow::Borrowed(fx),
+            Part::Area => Cow::Owned(area_part(fx)),
+            Part::Caster => Cow::Owned(caster_part(fx)),
+        }
+    }
 }
 
 fn without_target(fx: &Effects) -> Effects {

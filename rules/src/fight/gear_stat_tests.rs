@@ -120,3 +120,67 @@ fn poise_shrugs_off_stuns_and_knockbacks() {
     wear(&mut f, me, &[(Stat::Poise, 2.0)]);
     assert_eq!(f.poise(me), 0.9, "never immune");
 }
+
+/// An enchantment made of one proc, as an item gives it.
+fn enchant(f: &mut Fight<'static>, id: UnitId, proc: &str) {
+    let def = format!(r#"{{"id": "aspect_x", "toggle": true, "tags": ["aspect"], "procs": [{proc}]}}"#);
+    f.apply_passive_statuses(id, vec![serde_json::from_str(&def).unwrap()]);
+}
+
+const BURST: &str = r#"{"trigger": "on_kill", "around": 6, "effects": [
+    {"damage": {"amount": {"flat": 50}, "type": "fire"}, "heal": {"amount": {"max_hp_pct": 0.1}}}]}"#;
+
+#[test]
+fn a_kill_bursts_over_the_foes_in_the_fight_and_mends_the_killer_once() {
+    let r = rules();
+    let mut f = Fight::new(r, 3, r.combat.tick);
+    let me = player(&mut f, "warrior");
+    let [prey, near, asleep, idle, far] = [(); 5].map(|_| mob(&mut f, "beast"));
+    f.units[far].pos = [40.0, 0.0, 0.0];
+    for m in [prey, near, asleep, far] {
+        f.aggro(m, me);
+    }
+    let mez = r#"{"id": "sleep", "duration": 20, "cc": "mez", "tags": ["mez"], "unresistable": true}"#;
+    f.apply_status(me, asleep, &serde_json::from_str(mez).unwrap(), BLOW);
+    assert!(f.has_cc(asleep, Cc::Mez) && !f.units[idle].engaged);
+    enchant(&mut f, me, BURST);
+    f.units[me].hp *= 0.5;
+    let (hp, before) = (f.units[me].hp, [near, asleep, idle, far].map(|m| f.units[m].hp));
+    f.take_damage(me, prey, 1e6, BLOW, 0.0, false);
+    assert!(!f.units[prey].alive);
+    assert!(f.units[near].hp < before[0], "the one beside it burns");
+    assert_eq!([asleep, idle, far].map(|m| f.units[m].hp), [before[1], before[2], before[3]]);
+    let healed = (f.units[me].hp - hp) / f.max_hp(me);
+    assert!(healed > 0.05 && healed < 0.2, "mended by {healed} of full health");
+}
+
+#[test]
+fn a_kill_by_the_pet_counts_for_its_owner() {
+    let r = rules();
+    let mut f = Fight::new(r, 3, r.combat.tick);
+    let me = player(&mut f, "magician");
+    let prey = mob(&mut f, "beast");
+    f.aggro(prey, me);
+    enchant(&mut f, me, BURST);
+    f.summon(me, "earth_elemental").unwrap();
+    f.units[me].hp *= 0.5;
+    let (pet, hp) = (f.pet_of(me).unwrap(), f.units[me].hp);
+    f.take_damage(pet, prey, 1e6, BLOW, 0.0, false);
+    assert!(f.units[me].hp > hp);
+}
+
+#[test]
+fn a_proc_of_one_school_waits_for_that_kind_of_damage() {
+    let r = rules();
+    let mut f = Fight::new(r, 3, r.combat.tick);
+    let me = player(&mut f, "wizard");
+    let foe = mob(&mut f, "beast");
+    enchant(&mut f, me, r#"{"trigger": "on_hit", "school": "fire", "effects": {"resources": [{"resource": "mana", "on": "self", "pct_of_max": 0.1}]}}"#);
+    f.change_pool(me, Resource::Mana, -1e6);
+    for (kind, gains) in [("cold", false), ("fire", true)] {
+        let d: Damage = serde_json::from_str(&format!(r#"{{"amount": {{"flat": 5}}, "type": "{kind}"}}"#)).unwrap();
+        // A few times: a spell can be resisted in full.
+        (0..20).for_each(|_| f.hit(me, foe, &d, BLOW));
+        assert_eq!(f.units[me].pool(Resource::Mana) > 0.0, gains, "{kind}");
+    }
+}

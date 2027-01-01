@@ -139,7 +139,7 @@ class ManualDataTests(unittest.TestCase):
 
     def test_treasure_guide_lists_the_eligible_finds(self):
         names = {a["name"] for a in read(ROOT / "data/loot.json")["aspects"]
-                 if a.get("treasure_weight")}
+                 if not a.get("signature")}
         self.assertEqual({a["name"] for a in self.book["treasure"]}, names)
         self.assertTrue(all(a["description"].strip() for a in self.book["treasure"]))
 
