@@ -1559,6 +1559,21 @@
           }
         ]
       }
+    },
+    {
+      "level": 38,
+      "name": "Old Campaigner",
+      "text": "You have learned to roll with the blows. You take 15% less damage.",
+      "status": {
+        "id": "old_campaigner",
+        "toggle": true,
+        "mods": [
+          {
+            "stat": "damage_taken_pct",
+            "value": -0.15
+          }
+        ]
+      }
     }
   ]
 }

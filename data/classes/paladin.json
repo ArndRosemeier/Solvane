@@ -492,7 +492,7 @@
       "effects": {
         "damage": {
           "amount": {
-            "spell": 2.2
+            "spell": 0.8
           },
           "type": "radiant"
         },
@@ -512,14 +512,15 @@
             "group": "snare"
           }
         ],
-        "resources": [
-          {
-            "resource": "mana",
-            "on": "self",
-            "pct_of_max": 0.12
+        "heal": {
+          "on": "self",
+          "amount": {
+            "max_hp_pct": 0.1
           }
-        ]
-      }
+        }
+      },
+      "description": "Spend Zeal to pass judgment on a foe. Its steps grow heavy, and the light mends you.",
+      "note": "Gave back 12% of full mana until 1.423, without a cooldown: an endless supply that raised the paladin's damage 2.4 times at level 36. Arnd, 2027-01-01: tough enough, but lower damage."
     },
     {
       "id": "slay_undead",
@@ -1317,7 +1318,7 @@
         },
         {
           "level": 35,
-          "text": "Critical hits restore 3% mana, up to once every 3 seconds.",
+          "text": "Critical hits heal you for 3% of your health, up to once every 3 seconds.",
           "passives": [
             {
               "id": "smiter_tithe",
@@ -1327,13 +1328,12 @@
                 {
                   "trigger": "on_crit",
                   "effects": {
-                    "resources": [
-                      {
-                        "resource": "mana",
-                        "on": "self",
-                        "pct_of_max": 0.03
+                    "heal": {
+                      "on": "self",
+                      "amount": {
+                        "max_hp_pct": 0.03
                       }
-                    ]
+                    }
                   },
                   "icd": 3
                 }
@@ -1350,7 +1350,7 @@
               "effects": {
                 "damage": {
                   "amount": {
-                    "spell": 0.28
+                    "spell": 0.05
                   },
                   "type": "radiant"
                 }
