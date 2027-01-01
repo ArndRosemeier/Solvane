@@ -3,11 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- In dungeons you can try ordinary things: turn a torch or a lantern, push a barrel or a shelf, turn a statue. Point at one within reach and click. Nearly all of them only give a little. A few, 44 in 32 dungeons, open a secret door in the same room, for anybody and whatever their Cunning. Nothing tells them apart. Leaning on the wall still works.
-- For makers: reading a dungeon's file is as fast as before 1.406 again.
-
 ## 1.410 (2027-01-01)
 
 - The game no longer stops when you come to the Veil of Flame. A check of 1.283 took its crags and mountains for things that stand too far from their own place to be drawn.
