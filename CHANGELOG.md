@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.433 (2027-01-01)
+
+- One more test near 100 ms runs with the slow ones now.
+
 ## 1.432 (2027-01-01)
 
 - The Cleric's Pillar of Judgement is a column of golden light; it looked like steam.
