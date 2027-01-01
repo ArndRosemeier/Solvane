@@ -3,13 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Processions (Pied Piper, Spirit Pup, Drake's Apprentice and the others) are now strong helpers for a tight spot. You can call one in the middle of a fight. It fights beside you for 45 seconds, costs no power to keep and then rests for 15 minutes together with your other processions. Its bonus, such as a better recovery while sitting, lasts as long as it does.
-- Only the Magician keeps a procession for good. Pebble Parade has no rest, and each pebble costs a tenth of full natural recovery where it used to cost 40%.
-- A procession is equally strong whatever its number: three rats do together what two pups do.
-- Mend Elemental and other spells on your pet now go to the pet you picked on the pet panel. They used to reach only the newest.
-
 ## 1.420 (2027-01-01)
 
 - The engine film can now follow a player up the inverted arch and around all six sides of Ada’s room in the Palace of the Thirteenth Hour. Both camera angles use the same route as the palace walking tests.
