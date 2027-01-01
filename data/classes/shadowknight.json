@@ -1322,7 +1322,7 @@
           "buff"
         ],
         "group": "pastime",
-        "toggle": true,
+        "duration": 45,
         "pastime": {
           "kind": "train",
           "scale": 0.85,
@@ -1331,6 +1331,7 @@
         }
       },
       "cast": 0.8,
+      "cooldown": 900,
       "description": "Lead two skeletal guards in your footsteps."
     },
     {
@@ -1368,7 +1369,7 @@
           "buff"
         ],
         "group": "pastime",
-        "toggle": true,
+        "duration": 45,
         "pastime": {
           "kind": "train",
           "scale": 0.78,
@@ -1383,6 +1384,7 @@
         ]
       },
       "cast": 0.8,
+      "cooldown": 900,
       "description": "Lead two wolves in your footsteps. Chart a wider stretch of land."
     },
     {
@@ -1419,7 +1421,7 @@
           "water_breathing"
         ],
         "group": "pastime",
-        "toggle": true,
+        "duration": 45,
         "pastime": {
           "kind": "train",
           "scale": 0.72,
@@ -1428,6 +1430,7 @@
         }
       },
       "cast": 0.8,
+      "cooldown": 900,
       "description": "Lead three skeletons in your footsteps. Breathe underwater."
     }
   ]

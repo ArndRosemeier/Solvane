@@ -2397,8 +2397,8 @@ impl<'r> Fight<'r> {
             Condition::DistanceBelow { m } => target.is_some_and(|t| self.distance(user, t) < *m),
             Condition::PetPresent => self.pet_of(user).is_some(),
             Condition::PetAbsent => self.pet_of(user).is_none(),
-            Condition::PetHpBelow { pct } => self.pet_of(user).is_some_and(|p| hp_pct(p) < *pct),
-            Condition::PetLacks { tag } => self.pet_of(user).is_some_and(|p| !self.has_tag(p, tag)),
+            Condition::PetHpBelow { pct } => self.cared_pet(user).is_some_and(|p| hp_pct(p) < *pct),
+            Condition::PetLacks { tag } => self.cared_pet(user).is_some_and(|p| !self.has_tag(p, tag)),
             Condition::Recent { event, within } => u
                 .events
                 .get(&ev_key(*event))
@@ -2553,7 +2553,7 @@ impl<'r> Fight<'r> {
                 match picked.filter(|&t| self.friends(user, t)) {
                     Some(t) if t == user || self.units[t].alive => t,
                     Some(_) => return Err(Refused::NoTarget),
-                    None if ab.pet_first => self.pet_of(user).unwrap_or(user),
+                    None if ab.pet_first => self.cared_pet(user).unwrap_or(user),
                     None => user,
                 }
             }
@@ -2965,7 +2965,7 @@ impl<'r> Fight<'r> {
         match on {
             Who::Caster => vec![user],
             Who::Target => vec![target],
-            Who::Pet => self.pet_of(user).into_iter().collect(),
+            Who::Pet => self.cared_pet(user).into_iter().collect(),
             Who::Party | Who::Allies => {
                 let reach = self.rules.combat.songs.range;
                 (0..self.units.len())

@@ -1028,7 +1028,8 @@ impl Rules {
         };
         let cv = &self.mobs.curves;
         let lv = level as f32;
-        let scale = p.power * p.damage;
+        let share = self.minion_share(pet);
+        let scale = p.power * p.damage * share;
         let reach = self.mobs.pet_rules.melee_reach_m;
         Ok(Sheet {
             name: format!("{name} L{level}"),
@@ -1041,7 +1042,7 @@ impl Rules {
                 t
             },
             attrs: BTreeMap::new(),
-            max_hp: cv.pet_hp.at(lv) * p.power * p.hp,
+            max_hp: cv.pet_hp.at(lv) * p.power * p.hp * share,
             armor: self.armor_for(cv.mitigation, lv),
             resist: BTreeMap::new(),
             usual_resist: 0.0,

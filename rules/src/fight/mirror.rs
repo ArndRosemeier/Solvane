@@ -45,6 +45,9 @@ pub struct UnitMirror {
     /// The ordered active links. The pet's owner alone survives its death.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pets: Vec<UnitId>,
+    /// The pet the owner picked to look after.
+    #[serde(rename = "cp", default, skip_serializing_if = "Option::is_none")]
+    pub chosen_pet: Option<UnitId>,
     /// A mob charmed by its owner: it fights on the owner's side.
     #[serde(rename = "ch", default, skip_serializing_if = "is_false")]
     pub charmed: bool,
@@ -187,6 +190,7 @@ impl Fight<'_> {
             close: u.close,
             owner: u.owner,
             pets: self.pets_of(id).collect(),
+            chosen_pet: u.chosen_pet(),
             charmed: u.charmed.is_some(),
             pet_stance: u.orders.stance(),
             pet_staying: u.orders.staying(),
@@ -360,7 +364,7 @@ impl Fight<'_> {
         u.meditating = m.meditating;
         u.close = m.close;
         u.owner = m.owner;
-        u.mirror_roster(&m.pets);
+        u.mirror_roster(&m.pets, m.chosen_pet);
         let owner_side = m
             .owner
             .and_then(|o| self.units.get(o))

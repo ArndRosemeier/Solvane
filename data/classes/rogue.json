@@ -1539,7 +1539,7 @@
           "buff"
         ],
         "group": "pastime",
-        "toggle": true,
+        "duration": 45,
         "pastime": {
           "kind": "train",
           "scale": 0.58,
@@ -1554,6 +1554,7 @@
         ]
       },
       "cast": 0.8,
+      "cooldown": 900,
       "description": "Lead a little spider in your footsteps. Chart a wider stretch of land."
     },
     {
@@ -1568,7 +1569,7 @@
           "buff"
         ],
         "group": "pastime",
-        "toggle": true,
+        "duration": 45,
         "pastime": {
           "kind": "train",
           "scale": 0.8,
@@ -1577,6 +1578,7 @@
         }
       },
       "cast": 0.8,
+      "cooldown": 900,
       "description": "Lead two wharf rats in your footsteps."
     },
     {

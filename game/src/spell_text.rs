@@ -549,6 +549,41 @@ impl Ctx<'_> {
         out.push(line);
     }
 
+    /// The followers a procession calls, how long they stay and what they cost.
+    fn train(&self, s: &StatusDef, dur: &str, out: &mut Vec<String>) {
+        let Some(solvane_rules::data::Pastime::Train { count, .. }) = s.pastime.as_deref() else { return };
+        let level = self.rules.mobs.pet_rules.minion_level_pct;
+        let one = *count == 1;
+        let who = if one { "minion" } else { "minions" };
+        out.push(format!("Calls {count} {who} at {level}% of your level to defend you{dur}"));
+        out.push(if s.toggle {
+            let (_, _, share) = self.rules.pet_shares(self.caster);
+            format!("Each costs {} of full natural recovery", pct(share))
+        } else {
+            format!("{} no power to keep", if one { "It costs" } else { "They cost" })
+        });
+        out.push("The effect ends when the last one leaves".into());
+    }
+
+    /// What its use does to the rest of other abilities. A class's processions
+    /// rest together: one line, where a list of them would bury everything else.
+    fn rests(&self, e: &Effects, out: &mut Vec<String>) {
+        if e.calls_train() && !e.cooldowns.is_empty() {
+            out.push("Your other processions rest with this one".into());
+            return;
+        }
+        for c in &e.cooldowns {
+            let n = self.name(&c.ability);
+            if c.reduce < 0.0 {
+                out.push(format!("Puts {n} on a {} cooldown too", secs(-c.reduce)));
+            } else if c.reduce >= 300.0 {
+                out.push(format!("Resets {n}'s cooldown"));
+            } else if c.reduce > 0.0 {
+                out.push(format!("Takes {} off {n}'s cooldown", secs(c.reduce)));
+            }
+        }
+    }
+
     fn status(&self, s: &StatusDef, out: &mut Vec<String>) {
         let who = self.who(s.on);
         let dur = if !s.toggle && s.duration > 0.0 {
@@ -558,12 +593,7 @@ impl Ctx<'_> {
         };
         let lead = lead(s);
         let start = out.len();
-        if let Some(solvane_rules::data::Pastime::Train { count, .. }) = s.pastime.as_deref() {
-            let (_, _, share) = self.rules.pet_shares(self.caster);
-            let level = self.rules.mobs.pet_rules.minion_level_pct;
-            out.push(format!("Calls {count} {} at {level}% of your level to defend you. Each costs {} of full natural recovery. The effect ends when the last one leaves",
-                if *count == 1 { "minion" } else { "minions" }, pct(share)));
-        }
+        self.train(s, &dur, out);
         if let Some(c) = s.cc {
             let mut l = format!("{} {who}{dur} ({})", self.cc(c), self.cc_why(c));
             if s.break_chance_on_hit > 0.0 {
@@ -868,16 +898,7 @@ impl Ctx<'_> {
             ));
         }
         self.summon(e, out);
-        for c in &e.cooldowns {
-            let n = self.name(&c.ability);
-            if c.reduce < 0.0 {
-                out.push(format!("Puts {n} on a {} cooldown too", secs(-c.reduce)));
-            } else if c.reduce >= 300.0 {
-                out.push(format!("Resets {n}'s cooldown"));
-            } else if c.reduce > 0.0 {
-                out.push(format!("Takes {} off {n}'s cooldown", secs(c.reduce)));
-            }
-        }
+        self.rests(e, out);
         if !e.end_statuses.is_empty() {
             let v: Vec<String> = e.end_statuses.iter().map(|s| self.name(s)).collect();
             out.push(format!("Ends {}", v.join(", ")));

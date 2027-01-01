@@ -589,12 +589,19 @@ fn effect_sequence<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<Effects
 }
 
 /// A train summons mortal defenders. Orbits and costumes are illusions.
-/// Scale affects only appearance. Combat numbers live in PetRules.
+/// Scale affects only appearance. Combat numbers live in PetRules: what a whole
+/// train has there is shared out among its members, times `strength`.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Pastime {
     Costume { scale: f32 },
-    Train { creature: String, scale: f32, count: u8 },
+    Train {
+        creature: String,
+        scale: f32,
+        count: u8,
+        #[serde(default = "one")]
+        strength: f32,
+    },
     Orbit { creature: String, scale: f32, count: u8 },
 }
 
@@ -602,7 +609,8 @@ impl Pastime {
     pub fn valid(&self) -> bool {
         let scale = match self {
             Self::Costume { scale } => scale,
-            Self::Train { creature, scale, count } | Self::Orbit { creature, scale, count } => {
+            Self::Train { strength, .. } if *strength <= 0. || !strength.is_finite() => return false,
+            Self::Train { creature, scale, count, .. } | Self::Orbit { creature, scale, count } => {
                 if creature.is_empty() || !(1..=4).contains(count) {
                     return false;
                 }
@@ -1920,6 +1928,10 @@ pub struct UtilityDef {
     /// Cast time in seconds when cast as a spell (`utility_spells.rs`).
     #[serde(default)]
     pub cast: f32,
+    /// Seconds of rest after a use, through death and logout. All trains of a
+    /// class that have one rest together.
+    #[serde(default)]
+    pub cooldown: f32,
     #[serde(default, rename = "note")]
     pub(crate) _design_note: String,
     /// Optional player-facing advice. Never fall back to internal design notes.

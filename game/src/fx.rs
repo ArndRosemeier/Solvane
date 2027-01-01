@@ -123,7 +123,7 @@ pub fn is_lance(a: &Ability, reach_m: f32) -> bool {
 /// and summons, its pet for a heal on the pet, else the unit aimed at.
 fn main_target(fight: &Fight, user: UnitId, a: &Ability, aimed: UnitId) -> UnitId {
     match delivery(fight, user, a) {
-        Delivery::Heal(Who::Pet) => fight.pet_of(user).unwrap_or(user),
+        Delivery::Heal(Who::Pet) => fight.cared_pet(user).unwrap_or(user),
         Delivery::Heal(Who::Caster | Who::Allies | Who::Party) | Delivery::Summon(_) => user,
         _ if a.target == TargetKind::Caster || a.caster_pulse().is_some() => user,
         _ => aimed,

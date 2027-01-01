@@ -20,6 +20,17 @@ and Effects. No second spell book or private spell dispatcher.
   Keep the original visual sizes, bonuses and class trainer lessons. End the
   associated benefit when the last follower goes. No free automatic replacements.
   Allow dismissal of individuals. One procession at once, alongside major pets.
+* A procession is a strong helper for a tight spot, not a pet to keep (Arnd,
+  2027-01-01: "What I do NOT want is that now everybody becomes a pet class").
+  It stays 45 seconds, can be called in a fight, costs no upkeep and then rests
+  15 minutes, offline time included. All processions of a class rest together
+  (`utility_spells.rs` `share_the_rest`). The Magician is the pet class: Pebble
+  Parade stays until sent away, has no rest and is paid for.
+* A whole procession is as strong as one body: `pet_rules.minion` in
+  `mobs.json` times the train's `strength`, shared by its members. So three rats
+  do as much as two pups, and the number is only a look.
+* Spells on "your pet" (Mend Elemental, Pack Bond) go to the major pet picked on
+  the pet panel, else to the newest (`Fight::cared_pet`).
 * Orbiting magic and costumes remain visual status effects without upkeep.
   Clearly spectral illusions can stay decorative. Avoid a solid animal that
   ignores a fight. Light should agree with what the creature actually emits.
@@ -33,9 +44,10 @@ Bill only living creatures. Zero is free. Count major summons and charms
 together. The first major costs 20% for Magician, 25% Necromancer, 30% Shaman and
 Shadowknight, 35% Enchanter, 40% for everyone else. Each additional
 major pet adds 80 percentage points. For a Magician that gives 20, 100, 180 and 260%.
-Each minor ally adds a flat 40 percentage points independently. Three cost
-120%, two 80%, one 40%. A Magician with Earth and three minions pays 140%.
+Each minor ally that stays until sent away (the Magician's) adds a flat 10
+percentage points independently: Earth and two pebbles cost 40%.
 A minor never uses the first major discount or escalates the major price.
+Processions that leave by themselves cost nothing to keep.
 Recalculate on death, dismissal, replacement, charm break and loss of control.
 
 Use the class and level's full natural primary recovery in the current state
@@ -105,9 +117,21 @@ Verify main through the normal build and startup check before play.
 With no other casts or movement, a level 1 Human Magician starting with
 167.6 mana has about 129 left after casting two elementals back to back,
 including recovery during the casts. The first loss occurs about 27 seconds
-later. A level 60 Druid with the reference equipment can maintain three wolf
-pups for about 36 seconds standing at full power. These are isolated estimates.
+later. This is an isolated estimate.
 Sitting, using a power or entering combat changes the result immediately.
+
+## Processions in a fight (2027-01-01, simulated, 60 fights a cell)
+
+Every class alone, level 9 power unused. "With" calls the procession as the
+fight begins.
+
+| Level | One enemy takes, without / with | Two enemies won, without / with |
+|---|---|---|
+| 15 | 25 s / 17 s | 52% / 92% |
+| 30 | 25 s / 19 s | 64% / 89% |
+| 60 | 22 s / 18 s | 76% / 89% |
+
+Half the strength gives 75, 77 and 84% against two, double 100, 96 and 95%.
 
 Physical pools refill faster. The original four-member Monk and Warrior
 groups lasted only 4.3 seconds standing, the three-member Rogue group 7.3.

@@ -4,7 +4,7 @@
     "first": { "magician": 0.20, "necromancer": 0.25, "shaman": 0.30, "shadowknight": 0.30, "enchanter": 0.35 },
     "default_first": 0.40,
     "additional": 0.80,
-    "minor": 0.40,
+    "minor": 0.10,
     "geared_level": 30
   },
   "flow": {

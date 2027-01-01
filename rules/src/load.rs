@@ -33,6 +33,14 @@ pub(crate) fn err<T>(msg: impl Into<String>) -> Result<T, LoadError> {
     Err(LoadError(msg.into()))
 }
 
+/// One member of a train (`Pastime::Train`).
+#[derive(Clone, Debug, PartialEq)]
+struct Minion {
+    model: String,
+    scale: f32,
+    share: f32,
+}
+
 /// All rules, loaded once. Read-only after `Rules::load`.
 #[derive(Debug, Clone)]
 pub struct Rules {
@@ -42,7 +50,7 @@ pub struct Rules {
     pub races: BTreeMap<String, RaceDef>,
     pub mobs: MobsFile,
     /// Mutate only via Rules::train_models when loading the class spell lists.
-    minions: BTreeMap<String, (String, f32)>,
+    minions: BTreeMap<String, Minion>,
     /// What enemies do for a living (`mob_trades.json`, see `crate::mob_trades`).
     pub mob_trades: crate::mob_trades::MobTradesFile,
     pub items: ItemsFile,
@@ -1122,10 +1130,9 @@ impl Rules {
     fn train_models(
         classes: &BTreeMap<String, ClassDef>,
         pets: &PetRules,
-    ) -> Result<BTreeMap<String, (String, f32)>, LoadError> {
+    ) -> Result<BTreeMap<String, Minion>, LoadError> {
         if !(1..=100).contains(&pets.minion_level_pct)
-            || !(0.0..1.0).contains(&pets.minion.power)
-            || pets.minion.power == 0.
+            || pets.minion.power <= 0.
             || pets.minion.damage <= 0.
         {
             return err("invalid minion strength in pet_rules");
@@ -1134,11 +1141,16 @@ impl Rules {
         for class in classes.values() {
             for spell in class.abilities.iter().chain(&class.utility_spells) {
                 for s in &spell.effects.statuses {
-                    let Some(Pastime::Train { creature, scale, .. }) = s.pastime.as_deref() else {
+                    let Some(Pastime::Train { creature, scale, count, strength }) = s.pastime.as_deref() else {
                         continue;
                     };
-                    let model = (creature.clone(), *scale);
-                    if !s.toggle || s.on != Who::Caster || !spell.effects.switch
+                    let model = Minion {
+                        model: creature.clone(),
+                        scale: *scale,
+                        share: strength / f32::from(*count),
+                    };
+                    let ends = s.toggle || s.duration > 0.;
+                    if !ends || s.on != Who::Caster || s.toggle != spell.effects.switch
                         || models.insert(Self::minion_kind(&s.id), model.clone()).is_some_and(|old| old != model)
                     {
                         return err(format!("invalid or conflicting train status {}", s.id));
@@ -1161,7 +1173,12 @@ impl Rules {
 
     /// The model and size of a summoned train member, from its own spell.
     pub fn minion(&self, kind: &str) -> Option<(&str, f32)> {
-        self.minions.get(kind).map(|(model, scale)| (model.as_str(), *scale))
+        self.minions.get(kind).map(|m| (m.model.as_str(), m.scale))
+    }
+
+    /// What one member of a train has of `pet_rules.minion`, which is a whole train's.
+    pub(crate) fn minion_share(&self, kind: &str) -> f32 {
+        self.minions.get(kind).map_or(1., |m| m.share)
     }
 
     pub fn pet(&self, id: &str) -> Result<&PetDef, LoadError> {

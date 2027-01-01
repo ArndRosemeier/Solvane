@@ -1421,7 +1421,7 @@
           "buff"
         ],
         "group": "pastime",
-        "toggle": true,
+        "duration": 45,
         "pastime": {
           "kind": "train",
           "scale": 1.0,
@@ -1430,6 +1430,7 @@
         }
       },
       "cast": 0.8,
+      "cooldown": 900,
       "description": "Lead a wild piglet in your footsteps."
     },
     {
@@ -1444,7 +1445,7 @@
           "buff"
         ],
         "group": "pastime",
-        "toggle": true,
+        "duration": 45,
         "pastime": {
           "kind": "train",
           "scale": 0.88,
@@ -1459,6 +1460,7 @@
         ]
       },
       "cast": 0.8,
+      "cooldown": 900,
       "description": "Lead a hound in your footsteps. Recover health faster while sitting."
     },
     {
@@ -1473,7 +1475,7 @@
           "buff"
         ],
         "group": "pastime",
-        "toggle": true,
+        "duration": 45,
         "pastime": {
           "kind": "train",
           "scale": 0.36,
@@ -1482,6 +1484,7 @@
         }
       },
       "cast": 0.8,
+      "cooldown": 900,
       "description": "Lead two little skeletal guards in your footsteps."
     },
     {

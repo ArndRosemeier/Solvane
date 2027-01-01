@@ -1551,7 +1551,7 @@
           "buff"
         ],
         "group": "pastime",
-        "toggle": true,
+        "duration": 45,
         "pastime": {
           "kind": "train",
           "scale": 0.43,
@@ -1560,6 +1560,7 @@
         }
       },
       "cast": 0.8,
+      "cooldown": 900,
       "description": "Lead a little griffin in your footsteps."
     },
     {
@@ -1625,7 +1626,7 @@
           "buff"
         ],
         "group": "pastime",
-        "toggle": true,
+        "duration": 45,
         "pastime": {
           "kind": "train",
           "scale": 0.81,
@@ -1640,6 +1641,7 @@
         ]
       },
       "cast": 0.8,
+      "cooldown": 900,
       "description": "Lead two pale wolves in your footsteps. Chart a wider stretch of land."
     },
     {

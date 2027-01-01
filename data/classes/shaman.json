@@ -1378,7 +1378,7 @@
           "buff"
         ],
         "group": "pastime",
-        "toggle": true,
+        "duration": 45,
         "pastime": {
           "kind": "train",
           "scale": 0.4,
@@ -1387,6 +1387,7 @@
         }
       },
       "cast": 0.8,
+      "cooldown": 900,
       "description": "Lead a little pale wolf in your footsteps."
     },
     {
@@ -1401,7 +1402,7 @@
           "buff"
         ],
         "group": "pastime",
-        "toggle": true,
+        "duration": 45,
         "pastime": {
           "kind": "train",
           "scale": 0.39,
@@ -1410,6 +1411,7 @@
         }
       },
       "cast": 0.8,
+      "cooldown": 900,
       "description": "Lead three little spirit wolves in your footsteps."
     },
     {
@@ -1497,7 +1499,7 @@
           "buff"
         ],
         "group": "pastime",
-        "toggle": true,
+        "duration": 45,
         "pastime": {
           "kind": "train",
           "scale": 0.72,
@@ -1512,6 +1514,7 @@
         ]
       },
       "cast": 0.8,
+      "cooldown": 900,
       "description": "Lead two white bears in your footsteps. Recover health faster while sitting."
     }
   ]

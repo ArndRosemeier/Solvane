@@ -69,7 +69,7 @@ fn roster_orders_track_living_links_and_check_both_ends() {
 }
 
 #[test]
-fn every_train_cast_builds_its_own_models_and_toggle_withdraws_survivors() {
+fn every_train_cast_builds_its_own_models_and_the_train_leaves_again() {
     let mut exercised = 0;
     for class in rules().classes.keys() {
         let sheet = trained(class, 60);
@@ -79,6 +79,7 @@ fn every_train_cast_builds_its_own_models_and_toggle_withdraws_survivors() {
                     creature,
                     scale,
                     count,
+                    ..
                 }) = s.pastime.as_deref()
                 else {
                     continue;
@@ -95,7 +96,15 @@ fn every_train_cast_builds_its_own_models_and_toggle_withdraws_survivors() {
                     let kind = unit.pet_kind().unwrap();
                     assert_eq!(rules().minion(kind), Some((creature.as_str(), *scale)));
                 }
-                cast_until(&mut f, me, &spell.id, None, |f| !f.has_tag(me, &s.id));
+                // Only the magician, whose craft is pets, keeps a train for good.
+                assert_eq!(s.toggle, class == "magician", "{}", spell.id);
+                if s.toggle {
+                    cast_until(&mut f, me, &spell.id, None, |f| !f.has_tag(me, &s.id));
+                } else {
+                    assert_eq!((s.duration, spell.cooldown), (45., 900.), "{}", spell.id);
+                    f.set_time(f.time() + 45.1);
+                    f.tick_statuses(me);
+                }
                 assert_eq!(f.alive_units.len(), 1);
                 exercised += 1;
             }
@@ -207,4 +216,69 @@ fn ending_a_procession_keeps_major_pets_and_stale_orders_cannot_recall_it() {
     f.set_sheet(me, player("magician", 7));
     assert_eq!(f.pets_of(me).collect::<Vec<_>>(), [earth]);
     assert!(!f.has_tag(me, spell));
+}
+
+/// Arnd, 2027-01-01: useful but limited, or everybody becomes a pet class.
+#[test]
+fn a_train_comes_in_a_fight_costs_nothing_and_all_of_a_class_rest_together() {
+    let mut f = world();
+    let me = f.add_unit(trained("ranger", 60), Side::Players, 0.);
+    let foe = f.add_unit(mob("beast", 60), Side::Mobs, 8.);
+    f.set_controlled(foe, true);
+    f.aggro(foe, me);
+    f.step();
+    assert!(f.unit(me).engaged());
+    cast_until(&mut f, me, "camp_followers", None, |f| f.has_tag(me, "camp_followers"));
+    assert_eq!(f.pets_of(me).count(), 3);
+    assert!(f.pet_bill(me).is_none_or(|b| b.per_second == 0.));
+    let trains = ["first_tracks", "camp_followers", "griffin_scout", "moonlit_pack"];
+    for spell in trains {
+        let left = f.unit(me).cooldown_left(spell, f.time());
+        assert!((899. ..=900.).contains(&left), "{spell}: {left}");
+        assert!(f.use_ability(me, spell, None).is_err());
+    }
+    assert_eq!(f.saved_cooldowns(me, 1000).keys().filter(|k| trains.contains(&k.as_str())).count(), 4);
+}
+
+/// The same strength together, however many share it.
+#[test]
+fn a_bigger_train_is_no_stronger_than_a_small_one() {
+    let r = rules();
+    let whole = |class: &str, train: &str| {
+        let Some(Pastime::Train { count, strength, .. }) = r.classes[class].utility_spells.iter()
+            .find(|a| a.id == train).unwrap().effects.appearance() else { panic!("{train}") };
+        let one = r.pet_sheet(&Rules::minion_kind(train), 30).unwrap();
+        [one.max_hp, one.weapon_dps].map(|v| v * f32::from(*count) / strength)
+    };
+    let one = whole("warrior", "camp_guard");
+    for (class, train) in [("monk", "silent_school"), ("druid", "foster_litter"), ("bard", "court_of_the_mountain_king")] {
+        for (a, b) in whole(class, train).into_iter().zip(one) {
+            assert!((a - b).abs() < 0.01 * b, "{train}: {a} {b}");
+        }
+    }
+}
+
+#[test]
+fn a_spell_on_your_pet_reaches_the_one_you_picked() {
+    let mut f = world();
+    let me = f.add_unit(player("magician", 30), Side::Players, 0.);
+    let earth = f.restore_pet(me, "earth_elemental").unwrap();
+    let fire = f.restore_pet(me, "fire_elemental").unwrap();
+    for pet in [earth, fire] {
+        f.units[pet].hp = 1.;
+    }
+    assert_eq!(f.cared_pet(me), Some(fire));
+    assert!(f.command_pet(me, PetCommand::Choose(earth)));
+    assert!(!f.command_pet(me, PetCommand::Choose(me)));
+    assert_eq!((f.cared_pet(me), f.pet_of(me)), (Some(earth), Some(fire)));
+    let wire = serde_json::to_vec(&f.mirror(me)).unwrap();
+    assert_eq!(serde_json::from_slice::<mirror::UnitMirror>(&wire).unwrap().chosen_pet, Some(earth));
+    cast_until(&mut f, me, "mend_elemental", None, |f| f.unit(earth).hp() > 100.);
+    assert!(f.unit(fire).hp() < f.unit(earth).hp());
+    // It goes: the newest again. A new summon is looked after at once.
+    assert!(f.release_one(me, earth));
+    assert_eq!(f.cared_pet(me), Some(fire));
+    assert!(f.command_pet(me, PetCommand::Choose(fire)));
+    let air = f.restore_pet(me, "air_elemental").unwrap();
+    assert_eq!(f.cared_pet(me), Some(air));
 }
