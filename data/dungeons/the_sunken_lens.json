@@ -1611,6 +1611,7 @@
     "draught"
    ],
    "distance_m": 7,
+   "opened_by": {"thing": "barrel", "at": [-1129.54, 11.32, 5269.67]},
    "open": "Slide the oil-black slab",
    "says": "It runs on glass balls, without a sound. Whatever is behind it, they did not want it shaken."
   },

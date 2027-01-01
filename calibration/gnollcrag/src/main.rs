@@ -17,7 +17,8 @@
 //! the creatures of these camps in their rooms (`dwellers.rs`), `GNOLL_FIGHT=<camp>` lets one fight there (`fight.rs`). The dungeon's wonders
 //! are there as in the game; `GNOLL_WONDERS=0` leaves them out. So are its doors, levers, notes and
 //! chests; `GNOLL_OPEN=<id>,...` opens some first, `GNOLL_NOTICED=<id>,...` notices
-//! secrets first (`fittings.rs`).
+//! secrets first (`fittings.rs`). `GNOLL_TRY=1`: in every second view somebody tries the torch, barrel or
+//! shelf in its middle, so that its last frame shows how far the thing gives.
 //!
 //! Run: `cargo run --release -p gnollcrag`; shots: see `calibration/README.md`.
 mod dwellers;
@@ -167,6 +168,7 @@ fn main() -> EngineResult<()> {
     let mut spills = vec![];
     let mut reveal = None;
     let mut embers = vec![];
+    let mut things = solvane_game::dungeon::things::Things::default();
     let mut dwellers = dwellers::Dwellers::load(&data, &warren)?;
     let mut bout = fight::Bout::load(&data, &warren, &area, &c)?;
     let mut fittings = fittings::Fittings::load(&data, &root().join("../../game/assets/props"), &warren, &area, &c)?;
@@ -209,6 +211,7 @@ fn main() -> EngineResult<()> {
                 spills = shown.spills;
                 reveal = shown.reveal;
                 embers = shown.embers;
+                things.add(shown.things);
                 if let Some(made) = wonder.take() {
                     wonders = Some(Wonders::spawn(world, made, vec![warren.clone()])?);
                 }
@@ -279,6 +282,14 @@ fn main() -> EngineResult<()> {
             for r in &mut rotors {
                 r.sync(world, eye, frame.time, false)?;
             }
+            // (A third of a second later it has given as far as it goes.)
+            if setting("GNOLL_TRY").is_some() && (frame_no / per) % 2 == 1 && frame_no % per == per - 22 {
+                let tried = things.meant(eye, d.normalize(), eye - Vec3::Y * 1.7, 50.).map(|t| (t.thing, t.at, t.label.to_owned()));
+                let (thing, at, label) = tried.ok_or_else(|| bad(format!("GNOLL_TRY: nothing to try in the middle of {name}")))?;
+                world.report(format!("tried_{name}"), format!("{label} at {at:?}"));
+                things.stir(thing, at);
+            }
+            things.update(world, frame.dt)?;
             for s in &mut spills {
                 s.sync(world)?;
             }

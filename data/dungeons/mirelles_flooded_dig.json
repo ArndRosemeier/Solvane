@@ -20,7 +20,7 @@
   {"kind": "cache", "look": "strongbox", "id": "dig_paymaster", "at": [-1749.5, 42, 1662], "yaw": 45},
   {"kind": "cache", "look": "casket", "id": "dig_gate_offering", "at": [-1659.3, 43, 1731.4], "yaw": 150},
   {"kind": "mark", "id": "dig_day_book", "at": [-1671, 51, 1647], "yaw": 135, "name": "Day book · Day 211: diggers have asked for nothing again. Day 212: water. Day 213: told them to stop. Day 214: told them to stop.", "label": "Read the day book", "on": "crate"},
-  {"kind": "secret", "is": "wall", "id": "dig_volunteers_wall", "at": [-1717.6, 44, 1703], "yaw": 90, "clues": ["footprints", "light"], "distance_m": 6, "open": "Push the boards", "says": "The boards swing inwards on two leather straps.", "close": "Pull the boards to"},
+  {"kind": "secret", "is": "wall", "id": "dig_volunteers_wall", "at": [-1717.6, 44, 1703], "yaw": 90, "clues": ["footprints", "light"], "distance_m": 6, "opened_by": {"thing": "light", "at": [-1712.3, 43.96, 1698.8]}, "open": "Push the boards", "says": "The boards swing inwards on two leather straps.", "close": "Pull the boards to"},
   {"kind": "secret", "is": "wall", "id": "dig_kept_wall", "at": [-1636.4, 45, 1686], "yaw": -90, "clues": ["footprints", "scratches"], "distance_m": 7, "open": "Push the clay aside", "says": "The clay is only a hand thick, and still soft."},
   {"kind": "cache", "look": "tin", "id": "dig_kept_things", "at": [-1621.8, 45, 1686], "yaw": -90},
   {"kind": "cache", "look": "coffer", "id": "dig_house_strongbox", "at": [-1704.5, 32, 1802], "yaw": -120},

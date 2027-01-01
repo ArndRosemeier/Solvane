@@ -326,7 +326,7 @@ def manual_data(root: Path) -> dict:
     book["treasure"] = [
         {"name": a["name"], "description": a["description"],
          "gear": a.get("kinds") or a.get("only") or a.get("slots") or []}
-        for a in read("loot")["aspects"] if a.get("treasure_weight")
+        for a in read("loot")["aspects"] if not a.get("signature")
     ]
     book["bank"] = {k: v for k, v in read("economy")["bank"].items() if k.endswith("slots")}
     book["home_stone"] = _fields(read("world")["bind"]["home_stone"], "open_s", "rest_s")

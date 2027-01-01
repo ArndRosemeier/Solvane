@@ -169,6 +169,13 @@ class Answers(unittest.TestCase):
         self.assertEqual(merge.read('HTTP/2.0 404 Not Found\n\n{"message": "no"}', ""), (404, {"message": "no"}))
         self.assertEqual(merge.read("", "no network\n"), (0, {"message": "no network"}))
 
+    def test_a_test_that_is_too_slow_is_named_though_main_passed(self):
+        with patch("builtins.print") as said:
+            merge.slow({"description": "passed in 300 s"})
+            said.assert_not_called()
+            merge.slow({"description": "passed in 300 s; 1 too slow for the fast tests: a_walk"})
+            self.assertIn("a_walk", said.call_args[0][0])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -663,6 +663,12 @@ pub enum Event {
         who: PlayerId,
         words: String,
     },
+    /// `who` tried an ordinary thing with its foot at `at`: it gives a little.
+    Tried {
+        who: PlayerId,
+        thing: solvane_areas::dungeon::Thing,
+        at: [f32; 3],
+    },
     /// `who` struck a door that takes more than one blow.
     DoorStruck {
         who: PlayerId,
@@ -2186,6 +2192,7 @@ impl Host {
         let watch = (!self.mirror && spells::interacts(&intent)).then_some(self.journal.fresh().len());
         match intent {
             Intent::Interact(id) => self.interact(who, &id),
+            Intent::Try { thing, at } => self.try_thing(who, thing, at),
             Intent::LootCache { id, index } => self.loot_cache(who, &id, index.map(|i| i as usize)),
             Intent::OpenDoor(at) => self.open_door(who, at),
             Intent::Ride => self.toggle_ride(who),

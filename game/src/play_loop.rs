@@ -2288,6 +2288,7 @@ impl PlayLoop {
             towns_left += 1;
         }
         parts.mark(world, "town arrivals");
+        dungeons.things.update(world, frame.dt)?;
         // One dungeon at a time, and never in a frame that a town comes in.
         if !towns.arriving() {
             use solvane_game::dungeon::furnish::Share;
@@ -3414,6 +3415,9 @@ impl PlayLoop {
             loot_click.on_event(e, who);
             loot_click.toast_event(&host, &e.event, who);
             party_ui.on_event(&e.event, now);
+            if let Event::Tried { thing, at, .. } = &e.event {
+                self.dungeons.things.stir(*thing, *at);
+            }
             if let Event::GroundKnocks { at } = &e.event {
                 sounds.knocks(*at);
             }
@@ -3588,7 +3592,7 @@ impl PlayLoop {
     ) -> EngineResult<ClicksOut> {
         let PlayLoop { ref mut character, mut clicks_right, mut clicks_tried, ref mut cloister,
             ref mut combat_hud, ref mut delve_set, demo, ref mut folk, front_demo, ref mut gatehouse, ref mut headless, hide_hud,
-            dungeons: solvane_game::dungeon::furnish::Dungeons { ref mut hinges, .. }, ref mut host, ref mut items_check, ref mut loot_click, mut most_looking, my_unit,
+            dungeons: solvane_game::dungeon::furnish::Dungeons { ref mut hinges, ref things, .. }, ref mut host, ref mut items_check, ref mut loot_click, mut most_looking, my_unit,
             paused, ref mut session, ref mut talk_click, ref mut talk_near, who, ref mut wildlife, .. } = *self;
         let Tick { me, .. } = *t;
         let AbilityBarOut { mut click_at, .. } = *ability_bar_out;
@@ -3610,13 +3614,18 @@ impl PlayLoop {
         if let Some(at) = hover {
             let (eye, ray) = world.camera().ray_through(at.x, at.y, view_px.x, view_px.y);
             let hit = world.cast_ray_ignoring(eye, ray, CLICK_RANGE_M, me);
+            let hit_m = hit.as_ref().map_or(CLICK_RANGE_M, |h| h.distance);
             let usable = hit.as_ref().is_some_and(|hit| {
                 fixtures.hit(world, me, feet, hit).is_some_and(|i| !hidden(&i)) && hit.point.distance(feet) <= HOVER_REACH_M
             }) || click_person(world, view_px, ppp, at, folk, me)
                 .is_some_and(|(_, d, _)| d <= solvane_game::host::TALK_M)
                 || hit.is_some_and(|hit| host.mechanism_at(who, hit.point.to_array()).is_some_and(|(id, ok)| ok && !host.hides(who, id)));
-            if usable {
+            let thing = (!usable).then(|| things.meant(eye, ray, feet, hit_m)).flatten();
+            if usable || thing.is_some() {
                 frame.ui.ctx().set_cursor_icon(engine::egui::CursorIcon::PointingHand);
+            }
+            if let Some(thing) = thing.filter(|_| !hide_hud) {
+                combat_hud.beside_pointer(frame, at, thing.label);
             }
         }
         // The actual body identifies the clicked door. Never substitute a
@@ -3654,13 +3663,19 @@ impl PlayLoop {
                     // loot: dead unit clicked
                     clicked_corpse = Some(p.unit);
                 }
-            } else if let Some((id, _)) = hit.and_then(|hit| host.mechanism_at(who, hit.point.to_array())) {
+            } else if let Some((id, _)) = hit.as_ref().and_then(|hit| host.mechanism_at(who, hit.point.to_array())) {
                 // A lever, a pyre, a cache: as the Talk key by it (the host says if out of reach).
                 let intent = Intent::Interact(id.into());
                 if let Some(c) = character.as_mut().filter(|_| !demo && !front_demo && !hide_hud) {
                     solvane_game::field_guide::FieldGuide::action(&mut c.guide, &intent);
                 }
                 work_fixture(loot_click, combat_hud, host, session, who, intent);
+            } else {
+                let (eye, ray) = world.camera().ray_through(at.x, at.y, view_px.x, view_px.y);
+                let hit_m = hit.as_ref().map_or(CLICK_RANGE_M, |h| h.distance);
+                if let Some(t) = things.meant(eye, ray, feet, hit_m) {
+                    session.act(host, who, Intent::Try { thing: t.thing, at: t.at });
+                }
             }
         }
         // The items demo clicks its kill the way the mouse does: at the body on

@@ -104,6 +104,9 @@ pub enum Fitting {
         /// From how far ordinary cunning notices it (m).
         #[serde(default)]
         distance_m: Option<f32>,
+        /// An ordinary thing in sight of a false wall that opens it, too.
+        #[serde(default)]
+        opened_by: Option<Opener>,
         /// The prompt for whoever has noticed it.
         open: String,
         /// The line for the party when it opens.
@@ -532,11 +535,14 @@ fn lies(file: &WarrenFile, f: &Fitting) -> Option<([f32; 3], f32)> {
     })
 }
 
+/// What opens a false wall stands at most so far from it (m).
+const OPENED_FROM_M: f32 = 16.;
+
 /// The fixture and the clues of a fitting of kind `secret`. `None` where it says too little, or
 /// something its kind has no use for.
 fn hidden(file: &WarrenFile, f: &Fitting) -> Option<(FixtureKind, Secret)> {
     let (at, yaw_deg) = lies(file, f)?;
-    let Fitting::Secret { id, is, of, name, clues, distance_m, open, says, close, used_by, .. } = f else {
+    let Fitting::Secret { id, is, of, name, clues, distance_m, opened_by, open, says, close, used_by, .. } = f else {
         return None;
     };
     let distance_m = distance_m.unwrap_or(is.notices_m());
@@ -552,7 +558,9 @@ fn hidden(file: &WarrenFile, f: &Fitting) -> Option<(FixtureKind, Secret)> {
         // These belong to the open land, by the regions' files.
         Hides::Pit | Hides::Snare | Hides::Web => false,
     };
-    let door_only = says.is_empty() && close.is_empty() && used_by.is_empty() && clues.is_empty();
+    let door_only = says.is_empty() && close.is_empty() && used_by.is_empty() && clues.is_empty() && opened_by.is_none();
+    // (Whoever tries it sees the wall move.)
+    let fits = fits && opened_by.is_none_or(|o| flat::dist(o.at, at) <= OPENED_FROM_M);
     if !fits || distance_m <= 0. || open.trim().is_empty() || !wall && !door_only {
         return None;
     }
@@ -569,7 +577,7 @@ fn hidden(file: &WarrenFile, f: &Fitting) -> Option<(FixtureKind, Secret)> {
     } else {
         FixtureKind::Hidden { is: *is, label: open.clone(), name: name.clone() }
     };
-    let secret = Secret { id: id.clone(), is: *is, within: of.clone(), at, yaw_deg, wide_m: 0., distance_m, clues: clues.clone(), rock_m: [0.; 3] };
+    let secret = Secret { id: id.clone(), is: *is, within: of.clone(), at, yaw_deg, wide_m: 0., distance_m, clues: clues.clone(), rock_m: [0.; 3], opened_by: *opened_by };
     Some((kind, secret))
 }
 

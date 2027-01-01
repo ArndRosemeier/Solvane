@@ -953,6 +953,7 @@
     "light"
    ],
    "distance_m": 7,
+   "opened_by": {"thing": "light", "at": [4118.54, 133.06, -2184.28]},
    "open": "Lean where the bands do not meet",
    "says": "The brick grinds back over old scrapes. Behind it nobody ever used a chisel.",
    "close": "Grind the brick back"

@@ -470,6 +470,15 @@ impl CombatHud {
         Ok(combat_ready && menu_ready)
     }
 
+    /// A few words beside the pointer, which is at `px` of the window.
+    pub fn beside_pointer(&self, frame: &Frame, px: Vec2, words: &str) {
+        let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
+        if !ui.page_open() {
+            let at = px * (ui.size().y / frame.height as f32);
+            crate::key_caps::draw(&ui, pos2(at.x + 22., at.y + 6.), words, "small");
+        }
+    }
+
     pub fn say(&mut self, line: String, tone: Tone) {
         self.log.push((line, tone));
         if self.log.len() > 60 {

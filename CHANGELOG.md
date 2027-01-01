@@ -10,6 +10,27 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - The combat log is a little narrower, so that the longer bar does not cover it.
 - For makers: save format 12 (`bars.slots` has ten places a bar). The example `party_talk` shows the ability bar, and with `TALK_VIEW=bars` the action bars window.
 
+## 1.412 (2027-01-01)
+
+- In dungeons you can try ordinary things: turn a torch or a lantern, push a barrel or a shelf, turn a statue. Point at one within reach and click. Nearly all of them only give a little. A few, 44 in 32 dungeons, open a secret door in the same room, for anybody and whatever their Cunning. Nothing tells them apart. Leaning on the wall still works.
+- For makers: reading a dungeon's file is as fast as before 1.406 again.
+
+## 1.411 (2027-01-01)
+
+- Enchantments are new, and made so that you miss one as soon as you take the item off. 23 of them can turn up in any chest or on any boss. Foes you kill burst into flame, a critical hit freezes your foe to the spot, a wall of stone closes around you when you are badly hurt, every kill makes you faster. Others change how you get around: jump again in mid-air, drift down from any height, walk on still water, breathe under water, see traps.
+- The strongest named items each have an enchantment that no other item has: 69 in all. The Collar of the Bear Pits turns you into a white bear when you are badly hurt. Grieve's Long Shovel makes hands reach out of the ground where a foe falls. The bosses' best-known rare finds have their own too, from Old Mange's collar at level 5 on.
+- The other named items have no enchantment any more. They raise their one thing, and by a lot. The small heal that 37 of them shared is gone.
+- An enchanted item's card says in plain words what it does, with the numbers under it.
+- For makers: procs know `on_kill`, `school` and `around`; every enchantment has a `description` and a `weight`; `signature` is optional on a named item and unique.
+
+## 1.410 (2027-01-01)
+
+- The game no longer stops when you come to the Veil of Flame. A check of 1.283 took its crags and mountains for things that stand too far from their own place to be drawn.
+
+## 1.409 (2027-01-01)
+
+- For makers: a fast test's time has three stages. Up to 10 ms is fine, up to 100 ms is flagged, and over 100 ms the test has to leave the fast tests. Its time alone no longer keeps a version from start.bat; `tools/merge.py check` names the ones that have to go.
+
 ## 1.408 (2027-01-01)
 
 - Nothing new to play: one of the quick checks took too long on the server and held back 1.406. It reads the dungeon files as written now.

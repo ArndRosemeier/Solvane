@@ -60,7 +60,7 @@
     {"kind": "cache", "look": "tin", "id": "shelf_landing", "at": [-1298.4, 396.5, -3008.6], "yaw": 60},
     {"kind": "cache", "look": "crate", "id": "shelf_eggs", "at": [-1233.2, 400.4, -2961.2], "yaw": -120},
     {"kind": "cache", "look": "sea_chest", "id": "shelf_hide", "at": [-1243.2, 405, -2997.6], "yaw": -110},
-    {"kind": "secret", "is": "wall", "id": "shelf_hall_wall", "at": [-1300.6, 394.6, -2937.4], "yaw": -34, "clues": ["footprints", "draught"], "distance_m": 7, "open": "Lean on the pale stones", "says": "Four stones on one hinge. It smells of rope and wet wool behind them."},
+    {"kind": "secret", "is": "wall", "id": "shelf_hall_wall", "at": [-1300.6, 394.6, -2937.4], "yaw": -34, "clues": ["footprints", "draught"], "distance_m": 7, "opened_by": {"thing": "light", "at": [-1298.12, 394.53, -2931.02]}, "open": "Lean on the pale stones", "says": "Four stones on one hinge. It smells of rope and wet wool behind them."},
     {"kind": "secret", "is": "wall", "id": "shelf_cave_wall", "at": [-1253, 400.2, -2961.9], "yaw": 108, "clues": ["scratches", "clean_joint"], "distance_m": 7, "open": "Push the slab out", "says": "The slab turns without a sound. The rangers have oiled it. Halfrope has been sleeping against the other side."},
     {"kind": "secret", "is": "wall", "id": "shelf_hide_wall", "at": [-1256.6, 405.7, -2996.8], "yaw": -90, "clues": ["footprints", "scratches"], "distance_m": 7, "open": "Shoulder the lichen aside", "says": "It is not lichen. It is a blanket somebody painted, over a hurdle, over a stair."},
     {"kind": "secret", "is": "stone", "id": "shelf_hide_stone", "at": [-1246, 405.2, -2995.6], "yaw": 180, "open": "Wiggle the short stone out"},

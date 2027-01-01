@@ -250,6 +250,7 @@
    "yaw": 90.0,
    "clues": ["footprints", "scratches"],
    "distance_m": 7,
+   "opened_by": {"thing": "barrel", "at": [-1406, 17.23, 2941]},
    "open": "Pull at the shelf with the bowls",
    "says": "The shelf swings out with every bowl on it. Cooks know how to hide food from a night shift.",
    "close": "Swing the shelf back"

@@ -347,6 +347,7 @@
    "yaw": 76.7,
    "clues": ["draught", "clean_joint"],
    "distance_m": 6,
+   "opened_by": {"thing": "light", "at": [-2057.18, 14.25, 3751.7]},
    "open": "Lean on the clean stones",
    "says": "Dust falls, then the whole patch of wall. Nobody has slept in here for eight years."
   },

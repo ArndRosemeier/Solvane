@@ -756,6 +756,12 @@
     "withies": {"gives": "door/gives_soft", "struck": "combat/hit_wood"},
     "wall": {"gives": "door/gives_stone", "struck": "combat/hit_stone"}
   },
+  "things": {
+    "light": {"set": "ui/lever", "gain": 0.55},
+    "barrel": {"set": "door/gives_wood", "gain": 0.5},
+    "shelf": {"set": "combat/hit_wood", "gain": 0.45},
+    "statue": {"set": "ambience/palace_pot_scrape", "gain": 0.8}
+  },
   "captain_pipes": "crew/pipes",
   "traps": {"breaks": "combat/hit_wood", "lands": "combat/body_fall", "snaps": "combat/bow_shot", "tears": "door/gives_soft"},
   "sources": {

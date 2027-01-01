@@ -579,7 +579,7 @@ impl Options {
         let mut o: Options = solvane_base::files::read_json(path).map_err(|e| {
             format!("{e} (fix it, or delete the file to start from the default settings)")
         })?;
-        // The bars had eight slots until 1.408: 9 and 0 may do something else.
+        // The bars had eight slots until 2027: 9 and 0 may do something else.
         for new in [Action::Voice, Action::Ability(9), Action::Ability(10)] {
             o.controls.make_room(new);
         }

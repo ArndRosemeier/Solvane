@@ -66,7 +66,7 @@
     {"kind": "secret", "is": "writing", "id": "perch_writing", "at": [-1172, 234.6, -2415.5], "yaw": 60, "open": "Read the tally", "name": "Bears 11 · Spiders 14 · Me 0, and glad of it"},
     {"kind": "secret", "is": "wall", "id": "honey_wall", "at": [-1183, 226.4, -2489], "yaw": 315, "clues": ["scratches", "draught"], "open": "Put a shoulder to the clawed slab", "says": "It grinds aside, and the air behind it is warm and sweet."},
     {"kind": "cache", "look": "cask", "id": "split_honey", "at": [-1163, 227, -2508], "yaw": 300},
-    {"kind": "secret", "is": "wall", "id": "dowry_wall", "at": [-1097.5, 225, -2444], "yaw": 305, "clues": ["light", "footprints"], "open": "Part the stone and the silk", "says": "The stone rolls on a bed of silk, without a sound."},
+    {"kind": "secret", "is": "wall", "id": "dowry_wall", "at": [-1097.5, 225, -2444], "yaw": 305, "clues": ["light", "footprints"], "opened_by": {"thing": "light", "at": [-1099.4, 224.96, -2438.16]}, "open": "Part the stone and the silk", "says": "The stone rolls on a bed of silk, without a sound."},
     {"kind": "cache", "look": "coffer", "id": "split_dowry", "at": [-1074, 226, -2461], "yaw": 310},
     {"kind": "secret", "is": "stone", "id": "winter_stone", "at": [-1218, 225, -2541], "yaw": 45, "open": "Work the loose stone out"}
   ]

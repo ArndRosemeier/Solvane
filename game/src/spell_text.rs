@@ -97,16 +97,14 @@ fn names(rules: &Rules) -> BTreeMap<String, String> {
     m
 }
 
-/// Describe the same effects as the buff card, including a trigger's chance and cooldown.
+/// What the wearer notices, then the same effects as on a buff card with their numbers.
 /// Item cards use base amounts and readable tag names, without building a spell index per item.
 pub(crate) fn enchantment_lines(rules: &Rules, aspect: &solvane_rules::items::AspectDef, level: u32) -> Vec<String> {
     let cx = Ctx { rules, caster: None, names: BTreeMap::new(), cost_level: level, brief: false };
-    let mut lines = vec![];
-    if !aspect.description.is_empty() {
-        lines.push(aspect.description.clone());
-    }
-    if lines.is_empty() || !aspect.status.procs.is_empty() {
-        cx.status(&aspect.status, &mut lines);
+    let mut lines = vec![aspect.description.clone()];
+    let s = &aspect.status;
+    if !(s.procs.is_empty() && s.mods.is_empty() && s.periodic.is_none()) {
+        cx.status(s, &mut lines);
     }
     lines
 }
@@ -133,6 +131,22 @@ fn secs(v: f32) -> String {
     } else {
         format!("{} s", num(v))
     }
+}
+
+/// How a line about a status that stays on begins.
+fn lead(s: &StatusDef) -> Option<&'static str> {
+    let has = |tag: &str| s.tags.iter().any(|t| t == tag);
+    s.toggle.then(|| {
+        if has("song") {
+            "While the song plays"
+        } else if s.is_enchantment() {
+            "While you wear it"
+        } else if has("form") {
+            "While in this form"
+        } else {
+            "While it is on"
+        }
+    })
 }
 
 /// "slash", "lightning".
@@ -362,7 +376,7 @@ impl Ctx<'_> {
             ArmorPierce => ("armour ignored".into(), false),
             SongUpkeepPct => ("song upkeep".into(), false),
             Regen(r) => (format!("{} per second", crate::augment_ui::resource_name(r)), true),
-            Lifesteal => ("of weapon damage returned as health".into(), false),
+            Lifesteal => ("weapon damage returned as health".into(), false),
             PeriodicDamagePct => ("damage over time".into(), false),
             BaneDamagePct => ("damage to the undead and the Blighted".into(), false),
             PetPowerPct => ("pet power".into(), false),
@@ -419,6 +433,7 @@ impl Ctx<'_> {
             Trigger::OnLowHp => format!("When below {} health", pct(p.hp_pct)),
             Trigger::OnCast => "After each spell cast".to_string(),
             Trigger::OnInterrupt => "On interrupting a cast".to_string(),
+            Trigger::OnKill => "When a foe falls to you".to_string(),
         };
         let mut extra = vec![];
         if p.chance < 1.0 {
@@ -430,6 +445,9 @@ impl Ctx<'_> {
         if let Some(w) = &p.when {
             extra.push(format!("only while {}", self.condition(w)));
         }
+        if let Some(d) = p.school {
+            extra.push(format!("{} damage only", damage_name(d)));
+        }
         let extra = if extra.is_empty() {
             String::new()
         } else {
@@ -438,6 +456,9 @@ impl Ctx<'_> {
         let mut inner = vec![];
         for fx in &p.effects {
             self.effects(fx, &mut inner);
+        }
+        if p.around > 0.0 {
+            inner.push(format!("Reaches every foe within {} m", num(p.around)));
         }
         let inner: Vec<String> = inner.iter().map(|l| lower_first(l)).collect();
         format!("{trig}{extra}: {}", inner.join("; "))
@@ -508,19 +529,7 @@ impl Ctx<'_> {
         } else {
             String::new()
         };
-        let song = s.tags.iter().any(|t| t == "song");
-        let form = s.tags.iter().any(|t| t == "form");
-        let lead = if s.toggle {
-            Some(if song {
-                "While the song plays"
-            } else if form {
-                "While in this form"
-            } else {
-                "While it is on"
-            })
-        } else {
-            None
-        };
+        let lead = lead(s);
         let start = out.len();
         if let Some(c) = s.cc {
             let mut l = format!("{} {who}{dur} ({})", self.cc(c), self.cc_why(c));
@@ -541,6 +550,8 @@ impl Ctx<'_> {
             let mods = mods.join(", ");
             out.push(match (lead, s.on) {
                 (Some(l), Who::Caster) => format!("{l}: {mods}"),
+                // The item puts it on its wearer, whatever it says.
+                (Some(l), _) if s.is_enchantment() => format!("{l}: {mods}"),
                 (Some(l), _) => format!("{l}, {who} get {mods}"),
                 (None, _) if s.cc.is_some() => format!("Also {mods}"),
                 (None, Who::Target) => format!("The target gets {mods}{dur}"),
@@ -1255,6 +1266,19 @@ mod tests {
     
 
     use solvane_rules::test_rules as rules;
+
+    #[test]
+    fn an_enchantments_card_speaks_of_its_wearer_first_in_words_then_in_numbers() {
+        let r = solvane_rules::test_rules();
+        for a in &r.loot.aspects {
+            let lines = enchantment_lines(r, a, 30);
+            assert_eq!(lines[0], a.description);
+            let s = &a.status;
+            let numbers = !(s.mods.is_empty() && s.procs.is_empty() && s.periodic.is_none());
+            assert_eq!(lines.len() > 1, numbers, "{}", a.id);
+            assert!(s.mods.is_empty() || lines[1].starts_with("While you wear it: "), "{}", lines[1]);
+        }
+    }
 
     #[test]
     fn charm_cards_show_the_protected_ranks() {

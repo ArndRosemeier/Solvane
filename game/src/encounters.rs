@@ -1423,7 +1423,7 @@ mod tests {
     fn whoever_carries_a_lantern_has_a_hip_to_hang_it_on() {
         let (data, dir) = (solvane_base::repo::data(), solvane_base::repo::game().join("assets/creatures"));
         let looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
-        let mut seen = 0;
+        let mut seen = std::collections::HashSet::new();
         for file in std::fs::read_dir(data.join("areas/camps")).unwrap() {
             let camp: serde_json::Value = solvane_base::files::read_json(&file.unwrap().path()).unwrap();
             if camp["lantern"] != true {
@@ -1432,13 +1432,15 @@ mod tests {
             // (Those of the peoples have a person's bones and no model here.)
             let bearer = camp["mobs"][0]["creature"].as_str().unwrap();
             for model in looks.models_of(bearer).into_iter().flatten() {
+                if !seen.insert(model) {
+                    continue;
+                }
                 let doc = glb_metadata(&looks.models[model].path(model, &dir, &dir)).unwrap();
                 let hip = |n: &serde_json::Value| crate::lantern::HIP_BONES.iter().any(|b| n["name"] == *b);
                 assert!(doc["nodes"].as_array().unwrap().iter().any(hip), "{bearer}: {model} has no hip");
-                seen += 1;
             }
         }
-        assert!(seen > 0, "a goblin carries one");
+        assert!(!seen.is_empty(), "a goblin carries one");
     }
 
     /// The same for a load on a back: the smugglers stopped the game when one of them took up his crate.
