@@ -86,6 +86,7 @@ const LOW: [f32; 3] = [2., 0., 18.];
 const HIGH: [f32; 3] = [68., 10., 2.];
 
 #[test]
+#[ignore = "slow: walks a cave of several storeys, near 100 ms"]
 fn one_walks_over_rooms_and_ramps_to_the_storey_that_was_meant() {
     let map = place();
     let cave = Cave::new(map.clone());

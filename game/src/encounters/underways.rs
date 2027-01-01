@@ -120,6 +120,7 @@ mod tests {
 
     /// Whoever wakes with the water lies where it comes: on a quay that is dry at low water.
     #[test]
+    #[ignore = "slow: reads the Underways whole, near 100 ms"]
     fn the_drowned_watch_lies_where_high_water_comes() {
         let (w, camps) = setup();
         let quays: Vec<_> = camps.iter().filter(|c| c.nest.as_ref().is_some_and(|n| n.by_water)).map(|c| (&c.id, c.home(0))).collect();

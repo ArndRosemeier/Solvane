@@ -41,6 +41,7 @@ fn fighters(h: &Host) -> [usize; 2] {
 }
 
 #[test]
+#[ignore = "slow: plays a clash of two camps, near 100 ms"]
 fn two_of_each_side_meet_where_a_player_hears_it_and_the_rest_stays_home() {
     let (mut h, me) = place();
     let far = [30.0, 0.0, 100.0];

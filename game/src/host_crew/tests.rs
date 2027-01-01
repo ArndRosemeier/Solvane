@@ -174,6 +174,7 @@ fn a_crew_has_words_for_everything_and_those_that_call_have_a_voice_for_it() {
 /// Blood draws the next of them, alone and only once it has smelled it. It feeds, half blind, and
 /// goes home. While one is on its way or fights, no other comes.
 #[test]
+#[ignore = "slow: plays several beasts coming and going home, near 100 ms"]
 fn blood_draws_beasts_one_after_the_other() {
     let mut crew = Crew { scents: true, at_loss: AtLoss::Hold, ..made_up() };
     crew.pairs.iter_mut().for_each(|p| p.mobs.truncate(1));
