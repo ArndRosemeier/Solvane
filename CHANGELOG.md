@@ -3,11 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Paladins are tough rather than deadly. Judgment of Vaelor (level 36) used to give back so much mana that a paladin could strike without pause, and their damage more than doubled in one level. It now hits softer, gives no mana and heals the paladin for a tenth of their health. Dawnwarden Smiter follows: its critical hits heal instead of restoring mana, and its extra hit at level 50 is smaller.
-- Warriors learn to roll with the blows at level 38: Old Campaigner lets them take 15% less damage. Two enemies of their own level used to become too much for them from about level 40.
-
 ## 1.423 (2027-01-01)
 
 - Three checks follow the new processions and the cleric's root. Runes for powers that stay switched on, such as Emboldening, no longer fit a procession that leaves after 45 seconds.
