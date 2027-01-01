@@ -224,7 +224,7 @@ fn effect_kind(e: &Effects) -> Option<String> {
 }
 
 /// Every stat's name in the data.
-const STATS: [&str; 38] = [
+const STATS: [&str; 39] = [
     "attr", "max_hp_pct", "armor_pct", "damage_done_pct", "damage_taken_pct",
     "physical_taken_pct", "melee_haste", "spell_haste", "move_speed_pct", "resist",
     "resist_all", "crit_chance", "crit_damage", "attack_power", "spell_power",
@@ -232,6 +232,7 @@ const STATS: [&str; 38] = [
     "sit_hp_pct", "hp_regen_combat", "dodge", "parry", "block", "threat_pct", "armor_pierce",
     "song_upkeep_pct", "regen", "lifesteal", "periodic_damage_pct", "bane_damage_pct",
     "pet_power_pct", "block_value", "poise", "stealth", "detection", "primary_regen_pct",
+    "primary_regen_full",
 ];
 
 fn stat_name(s: Stat) -> &'static str {
@@ -274,6 +275,7 @@ fn stat_name(s: Stat) -> &'static str {
         Stat::Stealth => 35,
         Stat::Detection => 36,
         Stat::PrimaryRegenPct => 37,
+        Stat::PrimaryRegenFull => 38,
     };
     STATS[i]
 }

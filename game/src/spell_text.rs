@@ -365,6 +365,7 @@ impl Ctx<'_> {
             HealingPower => ("healing power".into(), true),
             HealingDonePct => ("healing done".into(), false),
             HealingTakenPct => ("healing taken".into(), false),
+            PrimaryRegenFull => ("full power regeneration on top, however low it is".into(), false),
             PrimaryRegenPct => ("primary power regeneration".into(), false),
             RegenPct => ("regeneration".into(), false),
             HpRegenPct => ("health recovery out of a fight".into(), false),
@@ -1320,7 +1321,7 @@ mod tests {
         assert!(card.facts.contains(&("Cooldown".into(), "10 min".into())));
         assert!(card.facts.contains(&("Cost".into(), "free".into())));
         let lines = card.lines.join(" ");
-        for phrase in ["15 s", "primary power regeneration", "offline", "does not break stealth"] {
+        for phrase in ["15 s", "full power regeneration on top, however low it is +80%", "offline", "does not break stealth"] {
             assert!(lines.contains(phrase), "{lines}");
         }
     }

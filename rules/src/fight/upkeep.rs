@@ -149,6 +149,22 @@ impl Fight<'_> {
         ))
     }
 
+    /// What `Stat::PrimaryRegenFull` adds to the primary pool, per second: a
+    /// share of what the pool recovers by itself when full, in a fight, standing
+    /// or sitting as the unit is now.
+    pub(super) fn full_regen_bonus(&self, id: UnitId) -> f32 {
+        let share = self.stat(id, Stat::PrimaryRegenFull);
+        let u = &self.units[id];
+        let Some(pool) = u.sheet.pools.first().filter(|_| share != 0.) else {
+            return 0.;
+        };
+        let max = self.pool_max(id, pool.resource);
+        let fight = u.engaged.then_some(u.sheet.level);
+        let plain = self.recovery_factor(id);
+        let rate = Recovery::new(pool, max, plain, &self.rules.combat, fight, u.meditating);
+        share * rate.per_second(max, max)
+    }
+
     pub(super) fn regen_factor(&self, id: UnitId, primary: bool) -> f32 {
         let bonus = if primary {
             self.stat(id, Stat::PrimaryRegenPct)

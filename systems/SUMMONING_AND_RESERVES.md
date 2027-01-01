@@ -60,9 +60,15 @@ threat, pet orders, pathing and attack checks consistent with actual ownership.
 ## Active level 9 ability
 
 All fourteen classes get a free, instant, manually triggered self buff for
-15 seconds with a 600 second cooldown. It adds 100% natural primary recovery
-before upkeep. Add bonuses, do not multiply them. No secondary point gain,
-flat restoration or upkeep discount. No condition on enemy count. Give each
+15 seconds with a 600 second cooldown. It adds 80% of the primary pool's
+full natural recovery on top, before upkeep, the same at every fill level
+(`Stat::PrimaryRegenFull` → `Fight::full_regen_bonus`; Arnd, 2027-01-01: the
+first version doubled the current rate and gave almost nothing to a low pool,
+which is when one needs it). The share is taken from the plain rate in the
+present state (a fight, standing, sitting): other bonuses neither raise it nor
+are raised by it. Over 15 seconds a caster gets 8 to 15% of the pool in a
+fight, 48% standing at rest and 72% sitting. No secondary point gain or upkeep
+discount. No condition on enemy count. Give each
 class its own name and icon through the usual data. Preserve Rogue stealth on
 activation. Keep the cooldown through death and saves, counting offline time.
 Remove the thirteen automatic crowd traits. Keep independent passives such
