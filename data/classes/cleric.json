@@ -256,6 +256,35 @@
       }
     },
     {
+      "id": "shackles_of_dawn",
+      "name": "Shackles of Dawn",
+      "level": 7,
+      "description": "Chain a foe to the ground with light while you deal with another. Direct hits can break the chains.",
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 24
+        }
+      ],
+      "cast": 1.2,
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "school": "radiant",
+        "statuses": [
+          {
+            "id": "shackles_of_dawn",
+            "duration": 15,
+            "tags": [
+              "root"
+            ],
+            "cc": "root",
+            "break_chance_on_hit": 0.15
+          }
+        ]
+      }
+    },
+    {
       "id": "sound_of_force",
       "name": "Sound of Force",
       "level": 9,
