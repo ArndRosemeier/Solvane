@@ -172,12 +172,13 @@ still load and play, unheard, so a missing file still fails. Do not mute in any 
 - **Slow runs** in an agent's own cloud container need no approval when expected to finish
   within 30 minutes. Ask first for longer runs and for runs on Arnd's PCs.
 - **A fast test's time has three stages** (Arnd, 2027-01-01): up to 10 ms is fine, up to 100 ms is
-  flagged (all of them in `target/fast_tests_flagged.txt`), and over 100 ms it cannot stay. Its time
-  alone never holds a version back; `tools/merge.py check` names the tests that have to leave, and
-  whoever reads that moves them right away, with another merge. Every other test is slow: `#[ignore = "slow: <why>"]`. A test that needs a shared fixture taking longer to
-  build (a whole continent, the world life plan) is slow too. Run slow tests locally with
-  `cargo test -- --ignored` when needed. Verify runs (`tools/verify.py`) are slow too.
-  A slow suite never starts on its own.
+  flagged (all of them in `target/fast_tests_flagged.txt`), and over 100 ms it cannot stay (as an
+  agent's cloud machine takes it; the server is slower). Its time alone never holds a version back;
+  `tools/merge.py check` names the tests that have to leave, and whoever reads that moves them right
+  away, with another merge. Every other test is slow: `#[ignore = "slow: <why>"]`. A test that needs
+  a shared fixture taking longer to build (a whole continent, the world life plan) is slow too. Run
+  slow tests locally with `cargo test -- --ignored` when needed. Verify runs (`tools/verify.py`) are
+  slow too. A slow suite never starts on its own.
   A really important test may stay over 100 ms for a good reason (Arnd, 2026-12-22): write
   `// Over budget: <reason>` in the line above its `#[test]`, and the check prints it with the reason.
 - **Test budget: 2 minutes**, and Arnd counts the whole run. `python tools/fast_tests.py` (part
