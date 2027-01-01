@@ -58,8 +58,9 @@ fn the_same_seed_fights_the_same_fight() {
 
 #[test]
 fn a_second_enemy_costs_more_and_less_when_it_comes_later() {
-    let one = health(&against("cleric", vec![foe(None, 0.)]), 6);
-    let both = health(&against("cleric", vec![foe(None, 0.), foe(None, 0.)]), 6);
+    // A class that cannot root or sleep the second one.
+    let one = health(&against("rogue", vec![foe(None, 0.)]), 6);
+    let both = health(&against("rogue", vec![foe(None, 0.), foe(None, 0.)]), 6);
     assert!(one > both + 0.05, "alone {one}, two at once {both}");
     let r = fight(&against("warrior", vec![foe(None, 0.), foe(None, 90.)]));
     assert!(r.won() && r.killed == 2 && r.seconds > 90., "{r:?}");

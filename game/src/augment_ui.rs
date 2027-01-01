@@ -1333,12 +1333,12 @@ mod tests {
         expected.sort_by_key(|a| a.level);
         assert!(listed(&sheet).iter().eq(expected.iter().map(|a| &a.id)));
         let rune = r.graded_rune("emboldening", 12, Rarity::Uncommon).unwrap();
-        let picks = Picks::from([("funeral_procession".into(), vec![rune.id])]);
+        let picks = Picks::from([("grave_lantern".into(), vec![rune.id])]);
         r.apply_augments(&mut sheet, class, &picks).unwrap();
-        assert!(sheet.augments.contains_key("funeral_procession"));
-        sheet.abilities.retain(|a| a.id != "funeral_procession");
+        assert!(sheet.augments.contains_key("grave_lantern"));
+        sheet.abilities.retain(|a| a.id != "grave_lantern");
         assert!(r.apply_augments(&mut sheet, class, &picks).is_err());
-        assert!(!listed(&sheet).iter().any(|id| id == "funeral_procession"));
+        assert!(!listed(&sheet).iter().any(|id| id == "grave_lantern"));
     }
 
     #[test]

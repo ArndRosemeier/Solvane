@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Three checks follow the new processions and the cleric's root. Runes for powers that stay switched on, such as Emboldening, no longer fit a procession that leaves after 45 seconds.
+
 ## 1.422 (2027-01-01)
 
 - Clerics learn Shackles of Dawn at level 7. It roots a foe to the ground for 15 seconds, so that you can deal with another first. Direct hits can break the chains.
