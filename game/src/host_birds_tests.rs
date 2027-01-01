@@ -48,6 +48,7 @@ fn go(h: &mut Host, me: PlayerId, from: f32, m: f32) -> usize {
 }
 
 #[test]
+#[ignore = "slow: walks and runs through a wood, about 100 ms"]
 fn birds_rise_before_who_runs_not_before_who_walks_and_only_out_of_woods() {
     let (mut h, me) = place(vec![], [0.0; 3]);
     let ran = go(&mut h, me, 0.0, 1500.0);

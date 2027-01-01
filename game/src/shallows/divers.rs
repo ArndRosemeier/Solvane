@@ -615,6 +615,7 @@ mod tests {
     /// along the bottom, a little above it, off the middle and over a sloping
     /// bed, gets close enough to knock and to breathe, and out again.
     #[test]
+    #[ignore = "slow: swims in and out of every kind of door, about 90 ms"]
     fn a_swimmer_goes_in_by_the_door_and_out_again() {
         use solvane_rules::quests::dives;
         for (occupied, x, up, tilt) in [

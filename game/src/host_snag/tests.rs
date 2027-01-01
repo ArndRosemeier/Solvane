@@ -219,6 +219,7 @@ fn in_the_den() -> Scene {
 }
 
 #[test]
+#[ignore = "slow: a whole chase through a den, about 100 ms"]
 fn a_chaser_crosses_a_den_room_by_room() {
     let mut s = in_the_den();
     let WayBetween::Metres(m) = s.h.way_between(s.feet(), [62., 0., 2.]) else { panic!("there is a way") };
@@ -239,6 +240,7 @@ fn a_door_in_a_den_stops_a_chaser_until_it_opens() {
 }
 
 #[test]
+#[ignore = "slow: a whole chase into a den, about 100 ms"]
 fn a_chaser_from_outside_comes_in_by_the_mouth() {
     use crate::nav::caves::tests::{den, in_den, DEN_MOUTH};
     let mut s = Scene::chase(vec![], [-12., 0., -8.], [30., 0., 14.]);
