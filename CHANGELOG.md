@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.435 (2027-01-01)
+
+- The test that every dungeon's dressing finds its floor is in the quick check again, with its reason.
+
 ## 1.434 (2027-01-01)
 
 - Two more tests near 100 ms run with the slow ones now.
