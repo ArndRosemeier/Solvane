@@ -155,13 +155,20 @@ impl Wall {
         world.cast_ray(eye, -self.out, before + 0.5).is_none_or(|hit| hit.entity.is_some_and(|id| self.leaf.contains(&id)))
     }
 
-    /// What has lain on it for years comes down.
+    /// What held it for years comes down: dust along its edges, and crumbs.
     fn dust(&self, world: &mut World) -> EngineResult<()> {
+        const HALF_M: f32 = 1.25;
+        const HIGH_M: f32 = 2.7;
         let side = self.out.cross(Vec3::Y);
-        for (x, y) in [(-1.1, 0.4), (1.1, 0.4), (-1.2, 1.7), (1.2, 1.7), (-0.5, 2.9), (0.5, 2.9), (0., 0.3)] {
-            let at = self.foot + side * x + Vec3::Y * y + self.out * (self.secret.rock_m[1].max(0.3) + 0.1);
-            let puff = ParticleEmitter::dust(at, 0.5, rgb(122, 112, 100)).with_burst_count(9).with_velocity(self.out * 0.35 - Vec3::Y * 0.15).with_lifetime(2.2);
-            world.particles_mut().burst(puff)?;
+        let spot = |x: f32, y: f32| self.foot + side * x + Vec3::Y * y + self.out * (self.secret.rock_m[1].max(0.3) + 0.1);
+        let sides = (0..6).flat_map(|i| [-1., 1.].map(|x| (x * HALF_M, 0.2 + i as f32 * 0.5)));
+        let over = (0..5).map(|i| ((i as f32 - 2.) * 0.5, HIGH_M));
+        for (x, y) in sides.chain(over) {
+            let puff = ParticleEmitter::dust(spot(x, y), 0.2, rgb(132, 104, 74)).with_burst_count(5).with_lifetime(1.8);
+            world.particles_mut().burst(puff.with_velocity(self.out * 0.3 - Vec3::Y * 0.35))?;
+        }
+        for x in [-0.8, 0., 0.8] {
+            world.particles_mut().burst(ParticleEmitter::debris(spot(x, HIGH_M - 0.3), rgb(112, 96, 78), 9, 0.9))?;
         }
         Ok(())
     }

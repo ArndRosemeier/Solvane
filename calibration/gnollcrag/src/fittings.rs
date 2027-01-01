@@ -79,6 +79,9 @@ impl Fittings {
         if let Some(plan) = self.plan.take() {
             self.set = Some(plan.spawn(world, &self.host, std::slice::from_ref(&self.warren))?);
         }
+        // (Whoever looks on stands where the camera is: what gives a secret away is shown to them.)
+        let eye = world.camera().eye();
+        self.host.put_player(self.who, [eye.x, eye.y - 1.7, eye.z], 0.);
         self.set.as_mut().map_or(Ok(()), |set| set.sync(world, &self.host, self.who, dt))
     }
 }
