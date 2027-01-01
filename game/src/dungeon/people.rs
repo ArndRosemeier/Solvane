@@ -19,13 +19,18 @@ pub fn keepers<'a>(dungeons: &'a [Arc<Warren>], book: &'a QuestBook) -> impl Ite
 
 /// Every post has its person and every such person their post.
 pub fn check(dungeons: &[Arc<Warren>], book: &QuestBook) -> Result<(), String> {
+    check_posts(dungeons.iter().map(|w| (w.id(), w.people())), book)
+}
+
+/// As [`check`], for the posts of each dungeon by its id.
+fn check_posts<'a>(dungeons: impl Iterator<Item = (&'a str, &'a [DungeonPost])>, book: &QuestBook) -> Result<(), String> {
     let mut posted = BTreeSet::new();
-    for w in dungeons {
-        for post in w.people() {
+    for (place, posts) in dungeons {
+        for post in posts {
             let id = post.person.as_str();
-            let at_home = book.person(id).is_some_and(|p| p.dungeon() == Some(w.id()));
+            let at_home = book.person(id).is_some_and(|p| p.dungeon() == Some(place));
             if !at_home {
-                return Err(format!("dungeons/{}.json: quests.json has no {id} with the post dungeon:{}", w.id(), w.id()));
+                return Err(format!("dungeons/{place}.json: quests.json has no {id} with the post dungeon:{place}"));
             }
             posted.insert(id);
         }
@@ -89,12 +94,11 @@ mod tests {
     fn everybody_with_a_post_is_in_the_quest_book() {
         let data = solvane_base::repo::data();
         let files = std::fs::read_dir(data.join("dungeons")).unwrap().flatten().map(|f| f.path());
-        // (Reading a place's rooms takes a while: only those that name people.)
-        let dungeons: Vec<_> = (files.filter(|p| std::fs::read_to_string(p).is_ok_and(|text| text.contains("\"people\""))))
-            .filter_map(|p| Warren::load(&data.join("dungeons"), p.file_stem()?.to_str()?).ok().map(Arc::new))
-            .filter(|w| !w.people().is_empty())
-            .collect();
+        // (Only those that name people, and as written: making their rooms takes a while, and other tests do.)
+        let named = files.filter(|p| std::fs::read_to_string(p).is_ok_and(|text| text.contains("\"people\"")));
+        let dungeons: Vec<WarrenFile> = named.map(|p| solvane_base::files::read_json(&p).unwrap()).collect();
         let book = QuestBook::load(data.join("world/veridia/quests.json"), rules()).unwrap();
-        assert_eq!(check(&dungeons, &book), Ok(()));
+        assert!(dungeons.iter().any(|d| !d.people.is_empty()));
+        assert_eq!(check_posts(dungeons.iter().map(|d| (d.id.as_str(), &d.people[..])), &book), Ok(()));
     }
 }
