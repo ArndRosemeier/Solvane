@@ -255,12 +255,11 @@
    "id": "mint_cots_stone",
    "at": [-652.6, 10.55, 4633.2],
    "yaw": 0,
-   "open": "Work the loose stone free",
-   "name": "One Honest Week’s Pay"
+   "open": "Work the loose stone free"
   },
   {"kind": "secret", "is": "tripwire", "id": "mint_store_wire", "at": [-640.0, 12.39, 4581.0], "yaw": 93, "open": "Unhook the tins"},
-  {"kind": "cache", "id": "mint_good_coin", "at": [-581.9, 11.0, 4623.4], "yaw": 250, "name": "Obol’s Good Coin", "look": "strongbox"},
-  {"kind": "cache", "id": "mint_engravers_satchel", "at": [-671.3, 10.7, 4647.0], "yaw": 70, "name": "Engraver’s Satchel", "look": "tin"},
-  {"kind": "cache", "id": "mint_counting_coffer", "at": [-589.0, 10.03, 4660.8], "yaw": 20, "name": "Coffer of Purses That Rang True", "look": "coffer"}
+  {"kind": "cache", "id": "mint_good_coin", "at": [-581.9, 11.0, 4623.4], "yaw": 250, "look": "strongbox"},
+  {"kind": "cache", "id": "mint_engravers_satchel", "at": [-671.3, 10.7, 4647.0], "yaw": 70, "look": "tin"},
+  {"kind": "cache", "id": "mint_counting_coffer", "at": [-589.0, 10.03, 4660.8], "yaw": 20, "look": "coffer"}
  ]
 }

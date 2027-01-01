@@ -1333,9 +1333,7 @@
     "yaw_deg": 315.0,
     "kind": {
      "chest": {
-      "look": "coffer",
-      "reward_id": "basalt_vent_coffer",
-      "reward_name": "Basalt Vent Coffer"
+      "look": "coffer"
      }
     }
    },
@@ -1421,12 +1419,7 @@
      5309.6
     ],
     "yaw_deg": 180.0,
-    "kind": {
-     "reliquary": {
-      "reward_id": "korrath_ember_seal",
-      "reward_name": "Korrath Ember-Seal"
-     }
-    }
+    "kind": "reliquary"
    }
   ],
   "drops": [
@@ -1630,7 +1623,6 @@
     15.468956,
     5239.9
    ],
-   "name": "Forty Years of Night Pay",
    "yaw": 320
   },
   {
@@ -1642,7 +1634,6 @@
     11.268955,
     5267.2
    ],
-   "name": "Third Order Glass. This Side Up",
    "yaw": 45
   },
   {
@@ -1650,8 +1641,7 @@
    "is": "bottom",
    "id": "lens_keepers_bottom",
    "of": "lens_keepers_chest",
-   "open": "Lift the board with the fish bones on it",
-   "name": "A Collar, Size Small, Name Engraved"
+   "open": "Lift the board with the fish bones on it"
   },
   {
    "kind": "secret",
@@ -1663,8 +1653,7 @@
     5284.6
    ],
    "yaw": 200,
-   "open": "Work the sooty stone out",
-   "name": "What the Trimmer Put By for the Other Door"
+   "open": "Work the sooty stone out"
   },
   {
    "kind": "secret",

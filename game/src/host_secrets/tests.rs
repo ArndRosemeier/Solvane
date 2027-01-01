@@ -3,6 +3,7 @@ use crate::host::net::Publisher;
 use crate::host::{Kit, OpenGround, TICK_HZ};
 use crate::intent::Intent;
 use solvane_areas::dungeon::{Clue, DoorLook, WIRE_UP_M};
+use solvane_rules::inventory::{Goods, Thing};
 
 const WALL: &str = "den/wall";
 
@@ -136,14 +137,14 @@ fn walks(h: &mut Host, who: PlayerId, from: Pos, to: Pos) {
 
 #[test]
 fn a_loose_stone_gives_up_what_is_behind_it_once() {
-    let mut h = den(Hides::Stone, "A purse");
+    let mut h = den(Hides::Stone, "");
     let who = join(&mut h, "Ada", [0., 0., 25.]);
     assert!(h.near_mechanism(who).is_none());
     stands(&mut h, who, [0., 0., 2.], 1.);
     assert_eq!((h.mechanism_hint(who), h.cache_noun("den/it")), (Some("Try it"), Some("hiding place")));
     h.apply_intent(who, Intent::Interact("den/it".into()));
     assert!(h.mechanism_open("den/it"));
-    assert!(h.take_events().iter().any(|e| matches!(&e.event, Event::CacheLooted { name, .. } if name.contains("A purse"))));
+    assert!(h.take_events().iter().any(|e| matches!(&e.event, Event::CacheLooted { fixture, .. } if fixture == "den/it")));
 }
 
 /// Shut in its chest nobody sees it; in the empty chest whoever reaches in once more finds it too.
@@ -152,7 +153,7 @@ fn a_false_bottom_shows_once_its_chest_is_empty() {
     let mut h = Host::new(solvane_rules::test_rules(), OpenGround, "Den", vec![]);
     let rope = Thing::Goods(Goods { id: "rope".into(), name: "Rope".into(), kind: "junk".into(), value: 1, weight: 1. });
     h.install_mechanism(Mechanism::chest("den/box", [0.; 3], rope)).unwrap();
-    h.install_mechanism(Mechanism::hidden("den/it", [0.; 3], Hides::Bottom, "Lift the board", "A letter")).unwrap();
+    h.install_mechanism(Mechanism::hidden("den/it", [0.; 3], Hides::Bottom, "Lift the board", "")).unwrap();
     h.install_secret(Secret { within: Some("den/box".into()), ..small("den/it", Hides::Bottom) });
     let (ada, bob) = (join(&mut h, "Ada", [0., 0., 1.5]), join(&mut h, "Bob", [0., 0., 25.]));
     stands(&mut h, ada, [0., 0., 1.5], 1.);

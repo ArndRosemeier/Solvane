@@ -44,9 +44,9 @@ Who has noticed what is kept with the character.
 
 ```json
 { "kind": "secret", "is": "stone", "id": "cellar_stone", "at": [9, 3, -40], "yaw": -90,
-  "open": "Pull the stone out", "name": "The Tally Keeper's Savings" },
+  "open": "Pull the stone out" },
 { "kind": "secret", "is": "bottom", "id": "captains_false_bottom", "of": "captains_chest",
-  "open": "Lift the board", "name": "Letters Nobody Sent" },
+  "open": "Lift the board" },
 { "kind": "secret", "is": "writing", "id": "cell_writing", "at": [4, 3, -52], "yaw": 0,
   "open": "Read the scratches", "name": "Osk counts the crates twice" },
 { "kind": "secret", "is": "tripwire", "id": "den_wire", "at": [0, 3, -20], "yaw": 0,
@@ -55,7 +55,7 @@ Who has noticed what is kept with the character.
 
 | `is` | Where | What it gives | What gives it away |
 | --- | --- | --- | --- |
-| `stone` | `at` on the floor, at most 4 m before a wall; `yaw` looks out of that wall. It is let into the wall at the height of the belt | a cache like any chest, named `name` | ragged pale mortar round one stone, crumbs of it on the floor below |
+| `stone` | `at` on the floor, at most 4 m before a wall; `yaw` looks out of that wall. It is let into the wall at the height of the belt | a cache like any chest, with one piece of loot for the level of the place | ragged pale mortar round one stone, crumbs of it on the floor below |
 | `bottom` | `of`: a `cache` of this file whose `look` is `sea_chest`, `crate` or `coffer` | a second cache, once the chest has been emptied | a finger hole with scratches round it |
 | `writing` | as `stone`, at the height of the eyes | the words in `name`, at most 60 letters, really cut there | the letters |
 | `tripwire` | `at` in the middle of a passage at most 8 m wide; `yaw` along the passage | an alarm: whoever walks through it is heard by the nearest camp | the wire and its tins |
@@ -68,7 +68,7 @@ Who has noticed what is kept with the character.
 ## What makes a good one
 
 A new player should walk past the first one with its clue in plain view and find
-it on the way back. Never put anything behind one that the way on needs. Make the reward fit whoever hid it.
+it on the way back. Never put anything behind one that the way on needs.
 
 Look at all six clues, an open wall and, 14 m before them, the small finds shut and open, in two minutes:
 `SIGHT=secrets SIGHT_OF=<lining>,<lining>`

@@ -271,8 +271,7 @@
    "id": "dynamo_bunk_stone",
    "at": [-1344.9, 13.06, 2902.6],
    "yaw": 90,
-   "open": "Pull the brick over the bunk",
-   "name": "Eighteen Weeks Saved Up"
+   "open": "Pull the brick over the bunk"
   },
   {
    "kind": "secret",
@@ -288,7 +287,6 @@
    "id": "drowned_dynamo/sump_chest_0",
    "at": [-1402.1599999999999, 13.06, 2871.6],
    "yaw": 250,
-   "name": "Sealed Night-Shift Paybox",
    "look": "strongbox"
   },
   {
@@ -296,10 +294,9 @@
    "id": "drowned_dynamo/climax_reliquary",
    "at": [-1375.6, 13.06, 2865.4],
    "yaw": 60,
-   "name": "Last Shift’s Punch Clock",
    "look": "casket"
   },
-  {"kind": "cache", "id": "dynamo_pay_tin", "at": [-1324.4, 13.06, 2909.6], "yaw": 290, "name": "The Wages That Were Not Paid", "look": "tin"},
-  {"kind": "cache", "id": "dynamo_cooks_crock", "at": [-1418.8, 17.26, 2945.6], "yaw": 60, "name": "Cook’s Crock of Onion Money", "look": "crock"}
+  {"kind": "cache", "id": "dynamo_pay_tin", "at": [-1324.4, 13.06, 2909.6], "yaw": 290, "look": "tin"},
+  {"kind": "cache", "id": "dynamo_cooks_crock", "at": [-1418.8, 17.26, 2945.6], "yaw": 60, "look": "crock"}
  ]
 }

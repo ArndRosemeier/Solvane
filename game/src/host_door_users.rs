@@ -24,7 +24,7 @@ const HEARS_M: f32 = 12.;
 /// How often the open doors are looked at.
 const EVERY_TICKS: u64 = 5;
 /// The kind of goods a door's key is. It never comes into a bag.
-const DOOR_KEY: &str = "door_key";
+pub(crate) const DOOR_KEY: &str = "door_key";
 
 /// Who is at the doors just now. Nothing of it is saved: a door left open is shut by the next of
 /// them who comes through.

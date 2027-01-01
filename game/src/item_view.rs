@@ -4,7 +4,7 @@
 //!
 //! Engine-free: a co-op guest builds the same view from snapshots.
 
-use crate::host::{Host, Kit};
+use crate::host::{Host, Kit, DOOR_KEY};
 use crate::intent::PlayerId;
 use crate::loot_click::LootFrom;
 use solvane_rules::augments::{AugmentDef, RuneMake};
@@ -499,6 +499,18 @@ pub fn base_of_icon(icon: &str) -> &str {
     }
 }
 
+/// The card icon of goods: what [`crate::item_icons::ItemIcons`] finds their picture by.
+pub(crate) fn goods_icon(rules: &Rules, g: &Goods) -> String {
+    if let Some(def) = rules.rune_augment(g) {
+        return format!("{RUNE_ICON}{}", def.id);
+    }
+    if let Some((class, a)) = rules.scroll_ability(g) {
+        return format!("scroll:{class}/{}", a.id);
+    }
+    // Every door's key has an id of its own.
+    if g.kind == DOOR_KEY { DOOR_KEY.into() } else { g.id.clone() }
+}
+
 /// The picture of an augment rune's card icon (`augment:<id>`): its
 /// augment's emblem; of an ability scroll's (`scroll:<class>/<id>`): the
 /// ability's icon.
@@ -620,7 +632,7 @@ fn rune_card(rules: &Rules, kit: &Kit, g: &Goods, id: ItemId, count: u32) -> Opt
     Some(Card {
         id,
         name: g.name.clone(),
-        icon: format!("{RUNE_ICON}{}", def.id),
+        icon: goods_icon(rules, g),
         rarity: Some(grade),
         count,
         lines,
@@ -719,7 +731,7 @@ fn card(host: &Host, who: PlayerId, s: &Stack, upgrade: bool) -> Option<Card> {
             Card {
                 id: s.id,
                 name: g.name.clone(),
-                icon: format!("scroll:{sclass}/{}", a.id),
+                icon: goods_icon(rules, g),
                 rarity: None,
                 count: s.count,
                 lines,
@@ -735,8 +747,11 @@ fn card(host: &Host, who: PlayerId, s: &Stack, upgrade: bool) -> Option<Card> {
             let wanted = (host.quests().zip(host.player(who)))
                 .and_then(|(book, p)| book.wanted(&p.kit.quests, g));
             let only_quest = s.thing.quest_only();
+            let key = g.kind == DOOR_KEY;
             let mut lines: Vec<Line> = vec![];
-            if !only_quest {
+            if key {
+                lines.push(("Opens its door for the whole party".into(), "quiet"));
+            } else if !only_quest {
                 lines.push((capital(&g.kind), "quiet"));
             }
             match &wanted {
@@ -750,16 +765,16 @@ fn card(host: &Host, who: PlayerId, s: &Stack, upgrade: bool) -> Option<Card> {
                 None if only_quest => lines.push(("Quest item".into(), "gold")),
                 None => {}
             }
-            lines.push(if only_quest {
-                ("No vendor buys this".into(), "quiet")
-            } else {
+            if only_quest {
+                lines.push(("No vendor buys this".into(), "quiet"));
+            } else if !key {
                 let sells = rules.sell_price(g.value, 1, 0.0);
-                (format!("Sells for {}", coin_text(sells)), "quiet")
-            });
+                lines.push((format!("Sells for {}", coin_text(sells)), "quiet"));
+            }
             Card {
                 id: s.id,
                 name: g.name.clone(),
-                icon: g.id.clone(),
+                icon: goods_icon(rules, g),
                 rarity: None,
                 count: s.count,
                 lines,

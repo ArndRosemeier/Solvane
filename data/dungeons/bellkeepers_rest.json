@@ -30,10 +30,10 @@
   {"kind": "secret", "is": "wall", "id": "knell_hasty_wall", "at": [-2278.6, 3.13, 127.1], "yaw": 135, "clues": ["scratches", "clean_joint"], "distance_m": 7, "open": "Lean on the scratched stone", "says": "The stone turns. The scratches go on, on the other side of it.", "close": "Turn the stone back"},
   {"kind": "mark", "id": "knell_log", "at": [-2196.2, 2.35, 127.4], "on": "crate", "yaw": 150, "label": "Read the keeper’s book", "name": "The keeper’s book · Sixty years, a line for every night: Nothing. Nothing. Nothing. The last line is in the same hand: Rang it myself, to see whether it works."},
   {"kind": "secret", "is": "writing", "id": "knell_hasty_writing", "at": [-2287.7, 3.4, 136.2], "yaw": 135, "open": "Read what is scratched there", "name": "THE STRING IS NOT TIED TO ANYTHING"},
-  {"kind": "cache", "look": "crock", "id": "knell_alms", "at": [-2215.6, 2.35, 96.4], "yaw": 40, "name": "Pennies for the Bell"},
-  {"kind": "cache", "look": "strongbox", "id": "knell_wages", "at": [-2191.2, 2.35, 127.6], "yaw": 215, "name": "Sixty Years of Wages, Unspent"},
-  {"kind": "cache", "look": "casket", "id": "knell_hasty_casket", "at": [-2286.2, 3.13, 137.2], "yaw": 150, "name": "What the Family Sent Down Afterwards"},
-  {"kind": "cache", "look": "coffer", "id": "knell_gallery_coffer", "at": [-2133.0, 5.25, 104.0], "yaw": 270, "name": "The Bell-Founder’s Coffer"},
-  {"kind": "cache", "look": "trunk", "id": "knell_trunk", "at": [-2134.8, -1.25, 104.0], "yaw": 270, "name": "The Keeper’s Trunk"}
+  {"kind": "cache", "look": "crock", "id": "knell_alms", "at": [-2215.6, 2.35, 96.4], "yaw": 40},
+  {"kind": "cache", "look": "strongbox", "id": "knell_wages", "at": [-2191.2, 2.35, 127.6], "yaw": 215},
+  {"kind": "cache", "look": "casket", "id": "knell_hasty_casket", "at": [-2286.2, 3.13, 137.2], "yaw": 150},
+  {"kind": "cache", "look": "coffer", "id": "knell_gallery_coffer", "at": [-2133.0, 5.25, 104.0], "yaw": 270},
+  {"kind": "cache", "look": "trunk", "id": "knell_trunk", "at": [-2134.8, -1.25, 104.0], "yaw": 270}
  ]
 }

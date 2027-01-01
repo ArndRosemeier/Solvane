@@ -50,11 +50,11 @@
     {"kind": "secret", "is": "wall", "id": "cellar_rack", "at": [2108, -12.504, 1839.2], "yaw": 0, "clues": ["footprints", "clean_joint"], "distance_m": 7, "open": "Pull at the empty rack", "says": "The rack rolls aside, bottles and all. The baron never let anybody else fetch from this one."},
     {"kind": "secret", "is": "wall", "id": "ladys_panel", "at": [2155, -15.504, 1804], "yaw": 90, "clues": ["scratches", "light"], "distance_m": 6, "open": "Press the carved V", "says": "The stone turns on a pin. The V was for the lady’s visits to her husband, not for the house."},
     {"kind": "secret", "is": "writing", "id": "wats_tally", "at": [2116.3, -8.854, 1832], "yaw": 90, "distance_m": 5, "open": "Read the scratches by the sink", "name": "Plates today 212. Guests who ate 0. I want to go home. Wat"},
-    {"kind": "secret", "is": "stone", "id": "butlers_stone", "at": [2151.1, -8.854, 1855.5], "yaw": -90, "distance_m": 5, "open": "Pull the warm stone out", "name": "What the Under-Butler Put By"},
-    {"kind": "cache", "look": "crock", "id": "kitchen_salt", "at": [2151.4, -8.854, 1822.4], "name": "The Salt Crock", "yaw": -45},
-    {"kind": "cache", "look": "cask", "id": "barons_red", "at": [2101.4, -12.504, 1859.5], "name": "The Baron’s Own Red", "yaw": 120},
-    {"kind": "cache", "look": "trunk", "id": "servants_trunk", "at": [2130.6, -8.854, 1856.8], "name": "The Servants’ Trunk", "yaw": 120},
-    {"kind": "cache", "look": "casket", "id": "ladys_casket", "at": [2103.4, -15.504, 1806.5], "name": "What the Lady Kept from Him", "yaw": 60},
+    {"kind": "secret", "is": "stone", "id": "butlers_stone", "at": [2151.1, -8.854, 1855.5], "yaw": -90, "distance_m": 5, "open": "Pull the warm stone out"},
+    {"kind": "cache", "look": "crock", "id": "kitchen_salt", "at": [2151.4, -8.854, 1822.4], "yaw": -45},
+    {"kind": "cache", "look": "cask", "id": "barons_red", "at": [2101.4, -12.504, 1859.5], "yaw": 120},
+    {"kind": "cache", "look": "trunk", "id": "servants_trunk", "at": [2130.6, -8.854, 1856.8], "yaw": 120},
+    {"kind": "cache", "look": "casket", "id": "ladys_casket", "at": [2103.4, -15.504, 1806.5], "yaw": 60},
     {"kind": "mark", "id": "kitchen_orders", "at": [2150.6, -8.854, 1834], "yaw": -135, "name": "The cook’s orders · Eel soup, eel pie, eels. Serve through the walls. Nobody at table is to see a servant.", "label": "Read the cook’s orders", "on": "board"}
   ]
 }

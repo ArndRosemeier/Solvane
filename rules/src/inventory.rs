@@ -151,6 +151,11 @@ pub enum Thing {
 }
 
 impl Thing {
+    /// One of the keepsakes that chests held before save format 11.
+    pub(crate) fn keepsake(&self) -> bool {
+        matches!(self, Thing::Goods(g) if g.kind == "relic")
+    }
+
     /// Made by a spell (Conjure Armaments): it never leaves its holder.
     pub fn conjured(&self) -> bool {
         matches!(self, Thing::Gear(i) if i.conjured)
@@ -757,7 +762,21 @@ impl Inventory {
                 ..s
             });
         }
+        // (The machine's file has no format of its own to go by.)
+        self.cash_keepsakes();
         self.refresh_requirements(rules);
+    }
+
+    /// Chests held a keepsake beside their loot until save format 11: a thing of no use. Those
+    /// that were taken become their worth in coin, wherever they lie.
+    pub(crate) fn cash_keepsakes(&mut self) {
+        let cells = (self.pack.iter_mut()).chain(self.bag_cells.iter_mut().flatten()).chain(&mut self.vault).chain(&mut self.heirloom);
+        for cell in cells {
+            if let Some((Thing::Goods(g), count)) = cell.as_ref().map(|s| (&s.thing, s.count)).filter(|(t, _)| t.keepsake()) {
+                self.coin += g.value * u64::from(count);
+                *cell = None;
+            }
+        }
     }
 
     /// The Heirloom Chest as the machine's file keeps it.

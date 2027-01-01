@@ -25,6 +25,7 @@ mod doors;
 #[path = "host_door_users.rs"]
 mod door_users;
 pub(super) use door_users::door_key;
+pub(crate) use door_users::DOOR_KEY;
 #[path = "host_secrets.rs"]
 mod secrets;
 #[path = "host_underways.rs"]
@@ -426,16 +427,10 @@ impl Mechanism {
         }
     }
 
-    pub fn reliquary(id: &str, at: Pos, reward: Thing) -> Self {
-        Self {
-            id: id.into(),
-            at,
-            action: Action::Cache {
-                after_drain: false,
-                label: "Open reliquary".into(),
-                rewards: vec![reward],
-            },
-        }
+    /// A find of its own for whoever does what `label` says: one piece of loot, rolled when it is
+    /// installed (`cache::prepare_rewards`), the same on every seat.
+    pub fn treasure(id: &str, at: Pos, label: impl Into<std::borrow::Cow<'static, str>>) -> Self {
+        Self::find(id, at, label, vec![])
     }
 
     /// What a world event leaves (a fallen star's shell, a chest on the
@@ -1521,7 +1516,6 @@ impl Host {
         &mut self,
         lever: (&str, Pos),
         reliquary: (&str, Pos),
-        reward: Thing,
         blocked: bool,
     ) -> Result<(), String> {
         let handle = Mechanism {
@@ -1535,7 +1529,7 @@ impl Host {
             action: Action::Cache {
                 after_drain: true,
                 label: "Open reliquary".into(),
-                rewards: vec![reward],
+                rewards: vec![], // filled there
             },
         };
         self.register_fixtures([handle, cache], None)
@@ -1676,6 +1670,7 @@ impl Host {
             }
         }
         let refresh = fixtures.iter().any(|m| m.leaf().is_some());
+        let ids = fixtures.each_ref().map(|m| m.id.clone());
         for m in fixtures {
             self.mechanisms.handles.insert(&m);
             installed.insert(m.id.clone(), m);
@@ -1683,6 +1678,7 @@ impl Host {
         if refresh {
             self.refresh_mechanisms();
         }
+        self.settle_half_taken(&ids);
         Ok(())
     }
 
@@ -2642,15 +2638,11 @@ mod tests {
     }
 
     #[test]
-    fn a_relic_cache_opens_a_loot_window_and_is_shared_thing_by_thing() {
+    fn a_cache_opens_a_loot_window_and_is_shared_thing_by_thing() {
         use crate::loot_click::{Clicked, Fixture, LootClick, LootFrom};
-        let chest = || {
-            let Thing::Goods(mut item) = goods("prism") else {
-                unreachable!()
-            };
-            item.kind = "relic".into();
-            Mechanism::chest("box", [-0.5, 0., 0.], Thing::Goods(item))
-        };
+        let source = solvane_rules::LootSource::Treasure { level: 1, region: "" };
+        let gear = solvane_rules::test_rules().loot(&source, 1).and_then(|d| d.one()).unwrap();
+        let chest = || Mechanism::find("box", [-0.5, 0., 0.], "Open chest", vec![goods("prism"), Thing::Gear(Box::new(gear.clone()))]);
         let mut h = host();
         h.install_mechanism(chest()).unwrap();
         let feet = [0.5, 0., 0.];
@@ -2670,7 +2662,7 @@ mod tests {
         assert_eq!((view.title.as_str(), view.places.as_slice()), ("Chest", &[0, 1][..]));
         let bar = Intent::Interact(BAR.into());
         assert_eq!(click.fixture(&h, a, bar.clone()), Fixture::Send(bar));
-        // A pack with one free cell takes the relic and leaves the gear.
+        // A pack with one free cell takes the prism and leaves the gear.
         let from = fill_pack(&mut h, a);
         h.apply_intent(a, Intent::Item(ItemOp::Destroy { from }));
         h.apply_intent(a, Intent::Interact("box".into()));
@@ -2698,7 +2690,7 @@ mod tests {
         guest.install_mechanism(chest()).unwrap();
         assert_eq!(guest.cache_pile("box").map(|left| left.len()), Some(1));
         assert_eq!(guest.treasure_distance(feet, 1.), Some(1.));
-        // The relic is gone for everyone; the gear goes to whoever takes it.
+        // The prism is gone for everyone; the gear goes to whoever takes it.
         let gear_before = h.players[&b].inventory.clone();
         h.apply_intent(b, Intent::LootCache { id: "box".into(), index: Some(0) });
         assert_eq!(h.players[&b].inventory, gear_before);
@@ -2727,6 +2719,29 @@ mod tests {
         resumed.restore_world(&WorldSave::from_json(&saved.to_json(), "test").unwrap());
         resumed.install_mechanism(chest()).unwrap();
         assert_eq!(resumed.treasure_distance(feet, 50.), None);
+    }
+
+    /// What somebody left in a chest before save format 11 was a keepsake (the first thing) or the gear.
+    #[test]
+    fn a_chest_holds_one_piece_of_loot_and_an_old_world_gives_none_twice() {
+        for (mark, gives) in [(None, true), (Some("box#0"), true), (Some("box#1"), false)] {
+            for first in [true, false] {
+                let mut h = host();
+                let mut old = WorldSave::new("Keep", "test", 0);
+                old.opened_fixtures.extend(mark.map(str::to_owned));
+                let chest = || Mechanism::treasure("box", [0.; 3], "Open chest");
+                if first {
+                    h.install_mechanism(chest()).unwrap();
+                }
+                h.restore_world(&old);
+                if !first {
+                    h.install_mechanism(chest()).unwrap();
+                }
+                let pile = h.cache_pile("box").map(|p| p.into_iter().map(|(_, t)| t.gear().is_some()).collect::<Vec<_>>());
+                assert_eq!(pile, gives.then(|| vec![true]), "{mark:?}");
+                assert_eq!(h.mechanism_open("box"), !gives);
+            }
+        }
     }
 
     #[test]
@@ -3216,7 +3231,6 @@ mod tests {
             h.install_sluice(
                 (HANDLE, [0.; 3]),
                 (CACHE, [10., 0., 0.]),
-                goods("pearl"),
                 true,
             )
             .unwrap()
@@ -3224,7 +3238,7 @@ mod tests {
         let mut h = host();
         install(&mut h);
         assert!(h
-            .install_sluice(("other", [0.; 3]), ("box", [1.; 3]), goods("key"), false)
+            .install_sluice(("other", [0.; 3]), ("box", [1.; 3]), false)
             .is_err());
         let me = h.join("Ash", [0.; 3], 0.);
         let other = h.join("Rowan", [10., 0., 0.], 0.);
@@ -3280,9 +3294,10 @@ mod tests {
         install(&mut reloaded);
         reloaded.restore_world(&WorldSave::from_json(&save(&h), "test").unwrap());
         let visitor = reloaded.join("Bea", [10., 0., 0.], 0.);
+        let had = reloaded.players[&visitor].inventory.clone();
         reloaded.apply_intent(visitor, claim);
         assert_eq!(reloaded.sluice(), h.sluice());
-        assert!(carried_key(&reloaded.players[&visitor].inventory, "pearl").is_none());
+        assert_eq!(reloaded.players[&visitor].inventory, had);
         assert_eq!(reloaded.opened_fixtures(), &[CACHE]);
     }
 
@@ -3300,7 +3315,7 @@ mod tests {
         assert!(!h.mechanism_open("vault"));
         h.install_mechanism(Mechanism::key_source("box", [1., 0., 1.], "Take brass key", "brass key"))
             .unwrap();
-        h.install_mechanism(Mechanism::reliquary("urn", [1., 0., 2.], goods("pearl")))
+        h.install_mechanism(Mechanism::chest("urn", [1., 0., 2.], goods("pearl")))
             .unwrap();
         h.apply_intent(other, Intent::Interact("box".into()));
         assert!(!h.mechanism_open("box"), "no key through a door");
@@ -3370,7 +3385,7 @@ mod tests {
         // 2.5 m portcullis grate fitted between solid masonry jamb piers.
         h.install_mechanism(Mechanism::grate("delve/grate", [0.; 3], 0., 2.6, 3.1))
             .unwrap();
-        h.install_mechanism(Mechanism::reliquary(
+        h.install_mechanism(Mechanism::chest(
             "delve/behind_bars",
             [0., 0., 1.0],
             goods("relic"),
@@ -3452,7 +3467,7 @@ mod tests {
                 [0., 0., -6.5],
             ))
             .unwrap();
-            h.install_mechanism(Mechanism::reliquary(
+            h.install_mechanism(Mechanism::chest(
                 RELIQ,
                 [0., 0., 2.0],
                 goods("sluice_glass_seal"),

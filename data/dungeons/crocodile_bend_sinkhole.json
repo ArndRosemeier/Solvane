@@ -56,16 +56,16 @@
     {"kind": "door", "id": "root_gate", "at": [1950, -10.8, -1322], "yaw": 20, "name": "The root gate", "key": "root_wedge", "look": "roots", "shut": "Roots as thick as a leg, wedged tight from this side. Somebody was in a hurry", "says": "The wedge is out. The roots draw back into the bank."},
     {"kind": "door", "id": "chute_boards", "at": [1846.5, -3.7, -1328], "yaw": 10, "name": "The mud chute", "opens": "hand", "from": "front", "blows": 2, "look": "boards", "open": "Put a boot through it", "shut": "Nailed up from below, with long nails"},
     {"kind": "mark", "id": "angler_tally", "at": [1857, -1.5, -1348], "yaw": 130, "name": "Notched in a willow root · Eleven caught. Twelve got away. Ten boots. Count the legs before you sit on a log.", "label": "Read the notches", "on": "board"},
-    {"kind": "cache", "look": "sack", "id": "croc_willow", "at": [1908, -5.5, -1361], "name": "Boot, Slightly Chewed", "yaw": 210},
-    {"kind": "cache", "look": "log", "id": "croc_hatchery", "at": [1884, -9, -1399], "name": "Under the Warm Mud", "yaw": 140},
-    {"kind": "cache", "look": "crock", "id": "croc_bank", "at": [1895, -15, -1301], "name": "What Mother Couldn’t Swallow", "yaw": 120},
+    {"kind": "cache", "look": "sack", "id": "croc_willow", "at": [1908, -5.5, -1361], "yaw": 210},
+    {"kind": "cache", "look": "log", "id": "croc_hatchery", "at": [1884, -9, -1399], "yaw": 140},
+    {"kind": "cache", "look": "crock", "id": "croc_bank", "at": [1895, -15, -1301], "yaw": 120},
     {"kind": "secret", "is": "wall", "id": "nook_wall", "at": [1850, -1.5, -1359], "yaw": 67, "clues": ["footprints", "draught"], "open": "Push where the wet boots go in", "says": "A slab of river gravel swings aside. Behind it somebody has swept."},
-    {"kind": "cache", "look": "tin", "id": "croc_nook", "at": [1835, -1.5, -1357], "name": "The Other Ten Boots", "yaw": 60},
+    {"kind": "cache", "look": "tin", "id": "croc_nook", "at": [1835, -1.5, -1357], "yaw": 60},
     {"kind": "secret", "is": "writing", "id": "nook_writing", "at": [1839.5, -1.5, -1355.9], "yaw": 200, "open": "Read the fishing log", "name": "Let a line down the hole. Something kept the rod."},
     {"kind": "secret", "is": "wall", "id": "kettle_wall", "at": [1879, -9, -1409.4], "yaw": 70, "clues": ["draught", "clean_joint"], "open": "Lean on the warm stone", "says": "The stone is too warm to hold for long. It rolls, and steam comes out."},
-    {"kind": "cache", "look": "crock", "id": "croc_kettle", "at": [1869, -9, -1417.6], "name": "Eggs, Hard-Boiled by Accident", "yaw": 330},
+    {"kind": "cache", "look": "crock", "id": "croc_kettle", "at": [1869, -9, -1417.6], "yaw": 330},
     {"kind": "secret", "is": "wall", "id": "toll_wall", "at": [1922.8, -14.9, -1299.3], "yaw": 219, "clues": ["clean_joint", "scratches"], "open": "Shift the cut stone among the round ones", "says": "It is a doorstep. The door behind it has been under the river for two hundred years."},
-    {"kind": "cache", "look": "coffer", "id": "croc_toll", "at": [1939, -14.6, -1281], "name": "Tolls, Bridge, 409 AS", "yaw": 215},
-    {"kind": "secret", "is": "stone", "id": "boot_stone", "at": [1891.2, -5.5, -1369.9], "yaw": 80, "open": "Roll the odd pebble over", "name": "A Boot with Something in It"}
+    {"kind": "cache", "look": "coffer", "id": "croc_toll", "at": [1939, -14.6, -1281], "yaw": 215},
+    {"kind": "secret", "is": "stone", "id": "boot_stone", "at": [1891.2, -5.5, -1369.9], "yaw": 80, "open": "Roll the odd pebble over"}
   ]
 }

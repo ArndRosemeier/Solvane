@@ -41,6 +41,10 @@ impl ItemIcons {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::host::DOOR_KEY;
+    use crate::item_view::goods_icon;
+    use solvane_rules::inventory::Goods;
+    use solvane_rules::quests::QuestBook;
 
     #[test]
     fn a_weapon_of_any_tier_shows_its_picture() {
@@ -50,5 +54,26 @@ mod tests {
         for id in ["crossbow", "crossbow_t9"] {
             assert_eq!(icons.of(id).as_deref(), Some("icons/items/crossbow.webp"));
         }
+    }
+
+    /// A thing with no picture is an empty cell in the bags. New goods that the game makes belong
+    /// in this list, and their picture in `tools/icons/items.json`.
+    #[test]
+    fn all_goods_the_game_makes_have_a_picture() {
+        let rules = solvane_rules::test_rules();
+        let book = QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), rules).unwrap();
+        let mut all: Vec<Goods> = rules.loot.mob_families.keys().map(|family| rules.trophy(family, 7)).collect();
+        all.extend(rules.augments.augments.iter().filter(|a| !a.price.is_free()).map(|a| rules.rune(&a.id, 10).unwrap()));
+        for class in rules.classes.keys() {
+            all.extend(rules.class_spells(class).map(|a| rules.scroll(class, &a.id).unwrap()));
+        }
+        all.extend(book.all_quests().flat_map(|q| &q.steps).filter_map(|s| s.quest_thing()));
+        let thing = |id: &str, kind: &str| Goods { id: id.into(), name: id.into(), kind: kind.into(), value: 1, weight: 0.1 };
+        let e = &rules.events;
+        all.extend([&e.star.metal, &e.tide.pearls, &e.moons.petals, &e.stag.hoard].map(|r| thing(&r.id, "material")));
+        all.push(thing("some_den/cell_key", DOOR_KEY));
+        let mut icons = ItemIcons::new(&solvane_base::repo::game().join("ui"), None);
+        let bare: Vec<String> = all.iter().filter(|g| icons.of(&goods_icon(rules, g)).is_none()).map(|g| g.id.clone()).collect();
+        assert!(bare.is_empty(), "no picture for {bare:?}");
     }
 }

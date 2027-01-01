@@ -413,7 +413,7 @@
     "room": 4,
     "at": [2235.646, -0.5005741, -539.93744],
     "yaw_deg": 295,
-    "kind": {"reliquary": {"reward_id": "sluice_glass_seal", "reward_name": "Sluice-Glass Seal"}}
+    "kind": "reliquary"
    }
   ]
  }

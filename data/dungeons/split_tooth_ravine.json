@@ -58,16 +58,16 @@
     {"kind": "door", "id": "honey_bracken", "at": [-1160, 228.5, -2537], "yaw": 0, "name": "The bracken plug", "opens": "hand", "from": "behind", "blows": 2, "look": "withies", "open": "Tear the bracken out", "shut": "Dead bracken, stuffed in tight from the other side"},
     {"kind": "door", "id": "stair_web", "at": [-1079, 235, -2513], "yaw": 45, "name": "The Dowager’s stair", "opens": "hand", "from": "behind", "blows": 2, "look": "web", "open": "Cut the curtain down", "shut": "A curtain of silk, hung from the other side"},
     {"kind": "mark", "id": "split_tooth_scout", "at": [-1198, 226.4, -2489], "yaw": 20, "name": "Scratched low on the wall · Went in for the honey. It is not honey season. It is bear season.", "label": "Read the scratches", "on": "slab"},
-    {"kind": "cache", "look": "crock", "id": "split_den", "at": [-1190, 226.4, -2490], "name": "Ranger’s Honey Crock", "yaw": 320},
-    {"kind": "cache", "look": "sack", "id": "split_cellar", "at": [-1108.5, 225, -2433], "name": "Wrapped Twice", "yaw": 160},
-    {"kind": "cache", "look": "log", "id": "split_court", "at": [-1090, 235, -2546], "name": "The Widow’s Keeping", "yaw": 330},
+    {"kind": "cache", "look": "crock", "id": "split_den", "at": [-1190, 226.4, -2490], "yaw": 320},
+    {"kind": "cache", "look": "sack", "id": "split_cellar", "at": [-1108.5, 225, -2433], "yaw": 160},
+    {"kind": "cache", "look": "log", "id": "split_court", "at": [-1090, 235, -2546], "yaw": 330},
     {"kind": "secret", "is": "wall", "id": "perch_wall", "at": [-1188.2, 230, -2430.5], "yaw": 190, "clues": ["footprints", "clean_joint"], "open": "Push where the boots stop", "says": "A slab swings on a greased pin. Rangers grease everything."},
-    {"kind": "cache", "look": "tin", "id": "split_perch", "at": [-1167, 234.6, -2415], "name": "Rations for a Long Watch", "yaw": 230},
+    {"kind": "cache", "look": "tin", "id": "split_perch", "at": [-1167, 234.6, -2415], "yaw": 230},
     {"kind": "secret", "is": "writing", "id": "perch_writing", "at": [-1172, 234.6, -2415.5], "yaw": 60, "open": "Read the tally", "name": "Bears 11 · Spiders 14 · Me 0, and glad of it"},
     {"kind": "secret", "is": "wall", "id": "honey_wall", "at": [-1183, 226.4, -2489], "yaw": 315, "clues": ["scratches", "draught"], "open": "Put a shoulder to the clawed slab", "says": "It grinds aside, and the air behind it is warm and sweet."},
-    {"kind": "cache", "look": "cask", "id": "split_honey", "at": [-1163, 227, -2508], "name": "A Winter’s Worth of Honey", "yaw": 300},
+    {"kind": "cache", "look": "cask", "id": "split_honey", "at": [-1163, 227, -2508], "yaw": 300},
     {"kind": "secret", "is": "wall", "id": "dowry_wall", "at": [-1097.5, 225, -2444], "yaw": 305, "clues": ["light", "footprints"], "open": "Part the stone and the silk", "says": "The stone rolls on a bed of silk, without a sound."},
-    {"kind": "cache", "look": "coffer", "id": "split_dowry", "at": [-1074, 226, -2461], "name": "Nine Wedding Gifts", "yaw": 310},
-    {"kind": "secret", "is": "stone", "id": "winter_stone", "at": [-1218, 225, -2541], "yaw": 45, "open": "Work the loose stone out", "name": "What the Cubs Hid"}
+    {"kind": "cache", "look": "coffer", "id": "split_dowry", "at": [-1074, 226, -2461], "yaw": 310},
+    {"kind": "secret", "is": "stone", "id": "winter_stone", "at": [-1218, 225, -2541], "yaw": 45, "open": "Work the loose stone out"}
   ]
 }

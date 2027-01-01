@@ -477,7 +477,6 @@
     12,
     4787.5
    ],
-   "name": "Line Master’s Chest",
    "yaw": 120
   },
   {
@@ -485,8 +484,7 @@
    "is": "bottom",
    "id": "loom_line_bottom",
    "of": "loom_line_chest",
-   "open": "Lift the tarred board",
-   "name": "What the Line Master Kept Back"
+   "open": "Lift the tarred board"
   },
   {
    "kind": "cache",
@@ -497,7 +495,6 @@
     10.2,
     4865
    ],
-   "name": "Casket Grown Over with Salt",
    "yaw": 200
   },
   {
@@ -509,7 +506,6 @@
     9.86,
     4758.6
    ],
-   "name": "The Last Watchman’s Sack",
    "yaw": 240
   }
  ]

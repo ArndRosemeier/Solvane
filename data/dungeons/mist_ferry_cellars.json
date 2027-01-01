@@ -50,14 +50,14 @@
     {"kind": "mark", "id": "bell_rope", "at": [1806.6, -21, -1555.4], "name": "The ferry bell", "label": "Ring for the ferry", "lever": 0, "pull": "rope"},
     {"kind": "door", "id": "landing_gate", "at": [1810, -21, -1562], "yaw": 0, "name": "The ferry bell", "key": "bell_rope", "look": "planks", "shut": "No boarding before the bell", "says": "The bell rings. Below, somebody opens for passengers."},
     {"kind": "mark", "id": "ferrymans_rates", "at": [1764.7, -4, -1506.1], "yaw": 45, "name": "Painted on a hull · Foot a penny. Horse three. The dead go free, and only the one way.", "label": "Read the ferryman’s rates", "on": "board"},
-    {"kind": "cache", "look": "strongbox", "id": "ferry_fares", "at": [1777, -4, -1495], "name": "The Fare Box", "yaw": 200},
-    {"kind": "cache", "look": "sea_chest", "id": "ferry_locker", "at": [1838, -12, -1478], "name": "Oilskin Locker", "yaw": 180},
-    {"kind": "cache", "look": "sack", "id": "ferry_landing", "at": [1822, -25, -1593], "name": "Left on the Landing", "yaw": 230},
+    {"kind": "cache", "look": "strongbox", "id": "ferry_fares", "at": [1777, -4, -1495], "yaw": 200},
+    {"kind": "cache", "look": "sea_chest", "id": "ferry_locker", "at": [1838, -12, -1478], "yaw": 180},
+    {"kind": "cache", "look": "sack", "id": "ferry_landing", "at": [1822, -25, -1593], "yaw": 230},
     {"kind": "secret", "is": "wall", "id": "sixth_plank", "at": [1762, -4, -1511], "yaw": 0, "clues": ["footprints", "scratches"], "distance_m": 7, "open": "Lean on the planks", "says": "The planks swing in on a hinge as old as the bridge. Somebody counted five boats and never asked about the sixth."},
-    {"kind": "secret", "is": "stone", "id": "osks_stone", "at": [1814.8, -21, -1542.2], "yaw": -135, "distance_m": 5, "open": "Pull the loose stone out", "name": "Osk’s Two Centuries of Overtime"},
-    {"kind": "secret", "is": "bottom", "id": "locker_bottom", "of": "ferry_locker", "open": "Lift the tarred board", "name": "What the Hands Never Declared"},
+    {"kind": "secret", "is": "stone", "id": "osks_stone", "at": [1814.8, -21, -1542.2], "yaw": -135, "distance_m": 5, "open": "Pull the loose stone out"},
+    {"kind": "secret", "is": "bottom", "id": "locker_bottom", "of": "ferry_locker", "open": "Lift the tarred board"},
     {"kind": "secret", "is": "writing", "id": "hands_writing", "at": [1847.8, -16, -1545], "yaw": -90, "open": "Read what is cut into the planks", "name": "Coil it. Uncoil it. Ask Osk the time. Do not ask twice."},
-    {"kind": "cache", "look": "coffer", "id": "sixth_fares", "at": [1761, -14.5, -1558.5], "name": "Three Hundred Years of Pennies", "yaw": 0},
-    {"kind": "cache", "look": "crate", "id": "far_bank_left", "at": [1750.5, -25, -1603], "name": "Unclaimed Luggage", "yaw": 90}
+    {"kind": "cache", "look": "coffer", "id": "sixth_fares", "at": [1761, -14.5, -1558.5], "yaw": 0},
+    {"kind": "cache", "look": "crate", "id": "far_bank_left", "at": [1750.5, -25, -1603], "yaw": 90}
   ]
 }

@@ -1,7 +1,6 @@
 //! House Vane's table seal is shared world progress. All clients read the
 //! Host latches, including a guest who arrives after the key was found.
 use super::*;
-use solvane_rules::inventory::{Goods, Thing};
 
 pub const SEAL: &str = "duskhollow_keep/table_seal";
 pub const DOOR: &str = "duskhollow_keep/high_table";
@@ -180,17 +179,7 @@ pub(super) fn install(host: &mut Host, origin: Vec3) -> Result<(), String> {
     for p in [FRONT, LOW, HIGH] {
         host.install_mechanism(p.mechanism(origin))?;
     }
-    host.install_mechanism(Mechanism::chest(
-        BOX,
-        (origin + CHEST).to_array(),
-        Thing::Goods(Goods {
-            id: "vane_feast_silver".into(),
-            name: "Six tarnished Vane spoons".into(),
-            kind: "relic".into(),
-            value: 165,
-            weight: 0.45,
-        }),
-    ))
+    host.install_mechanism(Mechanism::treasure(BOX, (origin + CHEST).to_array(), "Open chest"))
 }
 
 pub(super) use crate::dungeon::fittings::Joinery;

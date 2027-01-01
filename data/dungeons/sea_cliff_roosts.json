@@ -861,7 +861,6 @@
     32,
     1753
    ],
-   "name": "Gatherers’ Pay Tin",
    "yaw": 140
   },
   {
@@ -873,7 +872,6 @@
     2.4,
     1803
    ],
-   "name": "Lugger’s Locker",
    "yaw": 270
   },
   {
@@ -885,7 +883,6 @@
     31,
     1809
    ],
-   "name": "What Shines",
    "yaw": 230
   },
   {
@@ -929,7 +926,6 @@
     33,
     1746
    ],
-   "name": "The Gatherers’ Winter Fund",
    "yaw": 60
   },
   {
@@ -992,7 +988,6 @@
     22.4,
     1799
    ],
-   "name": "The Eleventh Man’s Share",
    "yaw": 320
   },
   {
@@ -1005,16 +1000,14 @@
     1779.5
    ],
    "yaw": 45,
-   "open": "Work the chalk plug out",
-   "name": "Six Eggs, Blown and Painted. Never Sold"
+   "open": "Work the chalk plug out"
   },
   {
    "kind": "secret",
    "is": "bottom",
    "id": "roost_tide_bottom",
    "of": "roost_tide",
-   "open": "Lift the lugger’s papers",
-   "name": "What the Fair Wind Did Not Declare"
+   "open": "Lift the lugger’s papers"
   },
   {
    "kind": "secret",
