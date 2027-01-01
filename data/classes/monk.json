@@ -1355,7 +1355,7 @@
           "buff"
         ],
         "group": "pastime",
-        "toggle": true,
+        "duration": 45,
         "pastime": {
           "kind": "train",
           "scale": 0.82,
@@ -1370,6 +1370,7 @@
         ]
       },
       "cast": 0.8,
+      "cooldown": 900,
       "description": "Lead two wharf rats in your footsteps. Slip closer before enemies notice you."
     },
     {

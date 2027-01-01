@@ -22,6 +22,8 @@ pub enum PetCommand {
     Dismiss,
     /// A roster row, including a defensive minion. Checked on the host.
     DismissOne(UnitId),
+    /// Look after this major pet: spells on "your pet" go to it.
+    Choose(UnitId),
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -91,6 +93,9 @@ impl Fight<'_> {
     /// Combat orders go to the major summons together. Even a forged guest
     /// order cannot send a minion to pull a distant enemy.
     pub fn command_pet(&mut self, owner: UnitId, command: PetCommand) -> bool {
+        if let PetCommand::Choose(pet) = command {
+            return self.choose_pet(owner, pet);
+        }
         let dismiss = match command {
             PetCommand::DismissOne(pet) => Some(pet),
             PetCommand::Dismiss => self.pet_of(owner),
@@ -117,7 +122,7 @@ impl Fight<'_> {
     fn order_one(&mut self, owner: UnitId, pet: UnitId, command: PetCommand) -> bool {
         let mut orders = self.units[pet].orders;
         match command {
-            PetCommand::Dismiss | PetCommand::DismissOne(_) => unreachable!("handled above"),
+            PetCommand::Dismiss | PetCommand::DismissOne(_) | PetCommand::Choose(_) => unreachable!("handled above"),
             PetCommand::Attack => {
                 let Some((_, target)) = self.pet_attack_pair(owner) else {
                     return false;

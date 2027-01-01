@@ -31,12 +31,19 @@ impl Fight<'_> {
         let mut group = Group::default();
         for pet in self.pets_of(owner) {
             if self.units[pet].minion() {
-                group.minor += 1;
+                group.minor += usize::from(self.stays_for_good(owner, pet));
             } else {
                 group.major += 1;
             }
         }
         group
+    }
+
+    /// A train that leaves by itself after its time costs nothing to keep: the
+    /// rest after it is its price. One that stays until sent away is paid for.
+    fn stays_for_good(&self, owner: UnitId, minion: UnitId) -> bool {
+        let train = self.units[minion].pet_kind().and_then(crate::Rules::train_status);
+        (self.units[owner].statuses.iter()).any(|s| s.def.toggle && Some(s.def.id.as_str()) == train)
     }
 
     fn price_group(&self, owner: UnitId, group: Group) -> Option<PetBill> {
@@ -111,7 +118,7 @@ impl Fight<'_> {
             }
             if let Some(look) = status.pastime.as_deref() {
                 group.minor = match look {
-                    Pastime::Train { count, .. } if !off => *count as usize,
+                    Pastime::Train { count, .. } if !off && status.toggle => *count as usize,
                     _ => 0,
                 };
                 affected |= before.minor + group.minor > 0;

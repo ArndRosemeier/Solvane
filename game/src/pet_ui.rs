@@ -15,6 +15,8 @@ pub struct PetUi {
     grab: Option<Vec2>,
     folded: bool,
     selected: Option<solvane_rules::UnitId>,
+    /// The newest major pet when `selected` was picked. A new one takes its place.
+    newest: Option<solvane_rules::UnitId>,
 }
 
 const WIDTH: f32 = 364.0;
@@ -119,6 +121,16 @@ impl PetUi {
         next.hovered
     }
 
+    /// The follower on the panel: the one picked here, else the one that spells
+    /// on "your pet" reach. A new major pet takes its place.
+    fn shown(&mut self, fight: &solvane_rules::fight::Fight<'_>, owner: solvane_rules::UnitId) -> Option<solvane_rules::UnitId> {
+        let newest = fight.pet_of(owner);
+        if self.newest != newest {
+            (self.newest, self.selected) = (newest, None);
+        }
+        self.selected.or_else(|| fight.cared_pet(owner))
+    }
+
     pub fn draw(&mut self, ui: &mut SkinUi<'_>, host: &Host, who: PlayerId) -> Vec<Intent> {
         let fight = host.fight();
         let owner = match host.player(who) { Some(p) => p.unit, None => return Vec::new() };
@@ -128,7 +140,8 @@ impl PetUi {
             self.selected = None;
             return Vec::new();
         };
-        let index = pets.iter().position(|&id| Some(id) == self.selected).unwrap_or(last);
+        let shown = self.shown(fight, owner);
+        let index = pets.iter().position(|&id| Some(id) == shown).unwrap_or(last);
         let id = pets[index];
         let pet = fight.unit(id);
         let target = pet.target().map(|t| fight.unit(t)).filter(|u| u.alive());
@@ -148,7 +161,10 @@ impl PetUi {
             self.grab = None;
         }
         ui.glass_panel(rect, [12.0; 4]);
+        let before = self.selected;
         let next = self.selector(ui, at, &pets, index);
+        // Spells on "your pet" go to the one shown here.
+        let picked = self.selected.filter(|&id| self.selected != before && !fight.unit(id).minion());
         let fold = (!pet.minion()).then(|| ui.round_button(
             "pet-fold", at + vec2(WIDTH - 21.0, 19.0), 12.0,
             Glyph::Text(if folded { "+" } else { "-" }), "",
@@ -175,7 +191,7 @@ impl PetUi {
             10,
         );
         let activity = if target.is_some() { Attack } else if staying { Stay } else { Follow };
-        let mut out = Vec::new();
+        let mut out: Vec<_> = picked.map(|id| Intent::Pet(PetCommand::Choose(id))).into_iter().collect();
         let mut tip = None;
         let status;
         if drag.hovered && !drag.pressed {
@@ -188,7 +204,7 @@ impl PetUi {
             tip = Some((pet.sheet().name.as_str(), status.as_str()));
         }
         if next {
-            tip = Some(("Next follower", "Cycle followers. Orders apply to all major pets. Dismiss affects only this one."));
+            tip = Some(("Next follower", "Cycle followers. Spells on your pet, such as healing, go to the one shown. Orders apply to all major pets. Dismiss affects only this one."));
         }
         if fold.as_ref().is_some_and(|hit| hit.hovered) {
             tip = Some((

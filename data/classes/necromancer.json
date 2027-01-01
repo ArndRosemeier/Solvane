@@ -1327,7 +1327,7 @@
           "buff"
         ],
         "group": "pastime",
-        "toggle": true,
+        "duration": 45,
         "pastime": {
           "kind": "train",
           "scale": 0.83,
@@ -1336,6 +1336,7 @@
         }
       },
       "cast": 0.8,
+      "cooldown": 900,
       "description": "Lead three skeletons in your footsteps."
     },
     {
@@ -1373,7 +1374,7 @@
           "buff"
         ],
         "group": "pastime",
-        "toggle": true,
+        "duration": 45,
         "pastime": {
           "kind": "train",
           "scale": 0.68,
@@ -1382,6 +1383,7 @@
         }
       },
       "cast": 0.8,
+      "cooldown": 900,
       "description": "Lead four spiders in your footsteps."
     },
     {

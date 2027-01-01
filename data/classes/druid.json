@@ -1398,7 +1398,7 @@
           "buff"
         ],
         "group": "pastime",
-        "toggle": true,
+        "duration": 45,
         "pastime": {
           "kind": "train",
           "scale": 0.76,
@@ -1407,6 +1407,7 @@
         }
       },
       "cast": 0.8,
+      "cooldown": 900,
       "description": "Lead three wolf pups in your footsteps."
     },
     {
@@ -1449,7 +1450,7 @@
           "buff"
         ],
         "group": "pastime",
-        "toggle": true,
+        "duration": 45,
         "pastime": {
           "kind": "train",
           "scale": 0.38,
@@ -1464,6 +1465,7 @@
         ]
       },
       "cast": 0.8,
+      "cooldown": 900,
       "description": "Lead two little white bears in your footsteps. Recover health faster while sitting."
     },
     {

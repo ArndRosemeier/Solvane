@@ -6,16 +6,25 @@ use super::{Fight, Pastime, Rules, StatusDef, Unit, UnitId};
 
 /// Mutate only via Fight::bind_pet / unbind_pet, or the host mirror.
 #[derive(Clone, Debug, Default)]
-pub(super) struct Roster(Vec<UnitId>);
+pub(super) struct Roster {
+    pets: Vec<UnitId>,
+    /// The major pet the owner looks after ([`Fight::cared_pet`]).
+    chosen: Option<UnitId>,
+}
 
 impl Unit {
     pub fn minion(&self) -> bool {
         self.pet_kind().and_then(Rules::train_status).is_some()
     }
 
-    pub(super) fn mirror_roster(&mut self, pets: &[UnitId]) {
-        self.roster.0.clear();
-        self.roster.0.extend_from_slice(pets);
+    pub(super) fn chosen_pet(&self) -> Option<UnitId> {
+        self.roster.chosen
+    }
+
+    pub(super) fn mirror_roster(&mut self, pets: &[UnitId], chosen: Option<UnitId>) {
+        self.roster.chosen = chosen;
+        self.roster.pets.clear();
+        self.roster.pets.extend_from_slice(pets);
     }
 }
 
@@ -26,7 +35,7 @@ impl Fight<'_> {
         self.units
             .get(owner)
             .into_iter()
-            .flat_map(|u| u.roster.0.iter().copied())
+            .flat_map(|u| u.roster.pets.iter().copied())
             .filter(move |&id| {
                 self.units
                     .get(id)
@@ -38,10 +47,25 @@ impl Fight<'_> {
         self.pets_of(owner).filter(|&p| !self.units[p].minion())
     }
 
-    /// The most recent major pet supplies elemental damage and receives
-    /// single-target pet spells. A procession never displaces it.
+    /// The most recent major pet supplies elemental damage. A procession
+    /// never displaces it.
     pub fn pet_of(&self, owner: UnitId) -> Option<UnitId> {
         self.major_pets(owner).next_back()
+    }
+
+    /// The pet that spells on "your pet" reach: the one the owner picked on the
+    /// pet panel, else the newest. A new summon takes its place.
+    pub fn cared_pet(&self, owner: UnitId) -> Option<UnitId> {
+        let chosen = self.units.get(owner)?.roster.chosen;
+        (self.major_pets(owner).find(|&p| Some(p) == chosen)).or_else(|| self.pet_of(owner))
+    }
+
+    pub(super) fn choose_pet(&mut self, owner: UnitId, pet: UnitId) -> bool {
+        let mine = self.major_pets(owner).any(|p| p == pet);
+        if mine {
+            self.units[owner].roster.chosen = Some(pet);
+        }
+        mine
     }
 
     pub(super) fn pet_owner(&self, id: UnitId) -> Option<UnitId> {
@@ -78,9 +102,10 @@ impl Fight<'_> {
 
     pub(super) fn bind_pet(&mut self, owner: UnitId, pet: UnitId) {
         debug_assert_eq!(self.units[pet].owner, Some(owner));
-        debug_assert!(!self.units[owner].roster.0.contains(&pet));
-        self.units[owner].roster.0.push(pet);
+        debug_assert!(!self.units[owner].roster.pets.contains(&pet));
+        self.units[owner].roster.pets.push(pet);
         if !self.units[pet].minion() {
+            self.units[owner].roster.chosen = None;
             self.refresh_pet_boon(owner);
         }
     }
@@ -89,7 +114,7 @@ impl Fight<'_> {
         let Some(owner) = self.pet_owner(pet) else {
             return;
         };
-        self.units[owner].roster.0.retain(|&p| p != pet);
+        self.units[owner].roster.pets.retain(|&p| p != pet);
         if let Some(status) = self.units[pet].pet_kind().and_then(Rules::train_status) {
             if !self
                 .pets_of(owner)

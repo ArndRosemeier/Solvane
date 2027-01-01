@@ -1593,7 +1593,7 @@
           "buff"
         ],
         "group": "pastime",
-        "toggle": true,
+        "duration": 45,
         "pastime": {
           "kind": "train",
           "scale": 0.84,
@@ -1602,6 +1602,7 @@
         }
       },
       "cast": 0.8,
+      "cooldown": 900,
       "description": "Lead three wharf rats in your footsteps."
     },
     {
@@ -1666,7 +1667,7 @@
           "buff"
         ],
         "group": "pastime",
-        "toggle": true,
+        "duration": 45,
         "pastime": {
           "kind": "train",
           "scale": 0.72,
@@ -1675,6 +1676,7 @@
         }
       },
       "cast": 0.8,
+      "cooldown": 900,
       "description": "Lead four skeletons in your footsteps."
     },
     {

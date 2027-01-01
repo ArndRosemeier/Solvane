@@ -55,38 +55,6 @@ fn the_second_elemental_has_time_to_fight_but_the_bill_accelerates() {
 }
 
 #[test]
-fn each_minor_costs_forty_percent_and_death_changes_the_next_tick() {
-    let mut f = world();
-    let mut sheet = player("druid", 60);
-    rules().add_utilities(&mut sheet, "druid", 60).unwrap();
-    let me = f.add_unit(sheet, Side::Players, 0.);
-    let g = f.recovery_rates(me).pool.unwrap();
-    let a = f.unit(me).ability("foster_litter").unwrap();
-    let (b, _, _) = f.pet_forecast(me, a).unwrap();
-    assert_eq!((b.major, b.minor), (0, 3));
-    cast_until(&mut f, me, "foster_litter", None, |f| {
-        f.pets_of(me).count() == 3
-    });
-    f.rest_to_full(me);
-    let g3 = f.recovery_rates(me).pool.unwrap();
-    close(b.per_second, g.normal * 1.2);
-    close(g3.per_second, -0.2 * g.normal);
-    eprintln!(
-        "Three minor wolves: {:.1}s standing",
-        g3.seconds_to_empty.unwrap()
-    );
-    f.regen(me);
-    close(
-        f.unit(me).pool(Resource::Mana),
-        g.max + g3.per_second * f.dt,
-    );
-    let first = f.pets_of(me).next().unwrap();
-    f.mark_dead(first);
-    close(f.pet_bill(me).unwrap().per_second, 0.8 * g.normal);
-    assert!(f.recovery_rates(me).pool.unwrap().per_second > 0.);
-}
-
-#[test]
 fn major_discount_and_minor_bill_are_independent() {
     let mut f = world();
     let mut sheet = player("magician", 60);
@@ -107,15 +75,22 @@ fn major_discount_and_minor_bill_are_independent() {
         .unwrap()
         .id
         .clone();
+    let a = f.unit(me).ability(&spell).unwrap();
+    let (b, _, _) = f.pet_forecast(me, a).unwrap();
+    assert_eq!((b.major, b.minor), (0, 2));
+    close(b.per_second, base * 0.2);
     cast_until(&mut f, me, &spell, None, |f| f.pets_of(me).count() == 2);
     let earth = f.restore_pet(me, "earth_elemental").unwrap();
-    close(f.pet_bill(me).unwrap().per_second, base);
+    close(f.pet_bill(me).unwrap().per_second, base * 0.4);
     let fire = f.restore_pet(me, "fire_elemental").unwrap();
-    close(f.pet_bill(me).unwrap().per_second, base * 1.8);
+    close(f.pet_bill(me).unwrap().per_second, base * 1.2);
     assert!(f.release_one(me, earth));
-    close(f.pet_bill(me).unwrap().per_second, base);
+    close(f.pet_bill(me).unwrap().per_second, base * 0.4);
     assert!(f.release_one(me, fire));
-    close(f.pet_bill(me).unwrap().per_second, base * 0.8);
+    close(f.pet_bill(me).unwrap().per_second, base * 0.2);
+    let first = f.pets_of(me).next().unwrap();
+    f.mark_dead(first);
+    close(f.pet_bill(me).unwrap().per_second, base * 0.1);
 }
 
 #[test]
@@ -165,32 +140,5 @@ fn only_the_upkeep_module_prices_the_group() {
             "{}",
             path.display()
         );
-    }
-}
-
-#[test]
-fn melee_followers_pay_from_the_main_pool_even_at_full() {
-    for (class, spell) in [
-        ("rogue", "walking_alibi"),
-        ("monk", "silent_school"),
-        ("warrior", "pocket_battalion"),
-    ] {
-        let mut f = world();
-        let mut sheet = bare(class, 60);
-        rules().add_utilities(&mut sheet, class, 60).unwrap();
-        let me = f.add_unit(sheet, Side::Players, 0.);
-        cast_until(&mut f, me, spell, None, |f| f.pets_of(me).count() == 2);
-        f.rest_to_full(me);
-        let standing = f.recovery_rates(me).pool.unwrap();
-        close(f.pet_bill(me).unwrap().per_second, standing.normal * 0.8);
-        close(standing.per_second, 0.2 * standing.normal);
-        f.regen(me);
-        close(f.unit(me).pool(standing.resource), standing.max);
-        f.set_pool(me, standing.resource, standing.max * 0.75);
-        let foe = f.add_unit(super::world_only_tests::mob("beast", 60), Side::Mobs, 1.);
-        f.aggro(foe, me);
-        let fighting = f.recovery_rates(me).pool.unwrap();
-        assert!(fighting.in_combat && fighting.per_second < 0.);
-        assert!(fighting.seconds_to_empty.unwrap() > 5.);
     }
 }

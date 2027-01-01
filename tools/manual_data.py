@@ -192,6 +192,7 @@ def _powers(row, working_tags):
             continue
         status = u.get("status")
         ally = False
+        train = ((status or {}).get("pastime") or {}).get("kind") == "train"
         if u["kind"] == "travel" and u.get("uses") == "bind":
             effects = {"bind_travel": True}
             ally = u.get("party", False)
@@ -201,7 +202,7 @@ def _powers(row, working_tags):
         else:
             continue
         yield _ability({**u, "spell": spell, "target": "ally" if ally else "self",
-                        "range": 30 if ally else 0, "requires": [{"if": "out_of_combat"}],
+                        "range": 30 if ally else 0, "requires": [] if train else [{"if": "out_of_combat"}],
                         "effects": effects})
 
 
