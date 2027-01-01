@@ -204,6 +204,7 @@ fn the_first_visit_has_two_dry_routes_at_both_splits() {
                     p.id.as_str(),
                     "freight" | "hanging_stair" | "finger_lock" | "tide_cut"
                 ) || blocked.contains(&p.id.as_str())
+                    || walked.contains(&points.as_slice())
                 {
                     continue;
                 }
@@ -213,11 +214,9 @@ fn the_first_visit_has_two_dry_routes_at_both_splits() {
                 let branches = |e: &Point| walked.iter().any(|t: &&[Point]| t.windows(2).any(|l| on(e, l)));
                 // Or start at a room's wall, on its floor.
                 let in_room = |e: &Point| pieces.iter().any(|r| matches!(&r.kind, PieceKind::Chamber { at, size, .. }
-                    if reached.contains(at) && (e[0] - at[0]).abs() < size[0] && (e[2] - at[2]).abs() < size[2] && (e[1] - at[1]).abs() < 0.5));
+                    if (e[0] - at[0]).abs() < size[0] && (e[2] - at[2]).abs() < size[2] && (e[1] - at[1]).abs() < 0.5 && reached.contains(at)));
                 if ends.iter().any(|e| reached.contains(e) || branches(e) || in_room(e)) {
-                    if !walked.contains(&points.as_slice()) {
-                        walked.push(points);
-                    }
+                    walked.push(points);
                     for e in ends {
                         if !reached.contains(&e) {
                             reached.push(e);

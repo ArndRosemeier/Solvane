@@ -10,8 +10,8 @@ start.bat plays the last version that passed. It runs on a branch just as well.
     python3 tools/check.py --opt1      # the fast tests at the local dev opt-levels
 
 The quick checks take seconds: no file git doesn't know, version, length of AGENTS.md, function length, player manual,
-histories, the server's window. Every fast test finishes in 100 ms, all of them in 2 minutes
-(tools/fast_tests.py; a test a little over its limit is named, not failed). Slow tests
+histories, the server's window. The fast tests finish in 2 minutes, each in 100 ms
+(tools/fast_tests.py; one over that is named and has to leave, but fails nothing). Slow tests
 (#[ignore = "slow: ..."]) and verify runs are not part of it: they run only when Arnd starts or
 approves them ("Run workflow" on the ci workflow, which now runs only by hand, or `cargo test --
 --ignored`), or when an agent runs them in its own cloud within 30 minutes (AGENTS.md).
