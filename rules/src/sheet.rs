@@ -514,6 +514,13 @@ impl Rules {
     pub(crate) fn bind_base_pools(&mut self) -> Result<(), LoadError> {
         let cap = self.progression.level_cap.max(1);
         let mut tables = BTreeMap::new();
+        let pricing = &self.combat.pet_upkeep;
+        if pricing.geared_level < 2 || pricing.additional < 0. || pricing.minor < 0. || pricing.default_first < 0.
+            || pricing.first.values().any(|v| *v < 0.)
+        {
+            return Err(LoadError("invalid pet upkeep pricing".into()));
+        }
+        let mut reference = BTreeMap::new();
         for cl in self.classes.values() {
             let mut pools = BTreeMap::new();
             for p in &cl.pools {
@@ -521,9 +528,31 @@ impl Rules {
                     (1..=cap).map(|l| self.reference_pool(&cl.id, p.resource, l)).collect();
                 pools.insert(p.resource, BasePool(by_level?.into()));
             }
+            // Start bare and phase in the reference kit. Real improvements to
+            // one's own equipment never raise the price of an existing pet.
+            if let Some(p) = cl.pools.first() {
+                let mut values = pools[&p.resource].0.to_vec();
+                if p.resource == Resource::Mana {
+                    for (i, full) in values.iter_mut().enumerate().take(pricing.geared_level as usize - 1) {
+                        let level = i as u32 + 1;
+                        let mut bare = p.max + i as f32 * p.max_per_level;
+                        for (a, d, rate) in self.class_attr_rates(&cl.id, level)? {
+                            if d == Derived::MaxMana {
+                                bare += (self.own_points(cl, a, level) - self.combat.attributes.baseline).max(0.) * rate;
+                            }
+                        }
+                        *full = bare + (*full - bare) * (i as f32 / (pricing.geared_level - 1) as f32);
+                    }
+                }
+                let first = pricing.first.get(&cl.id).copied().unwrap_or(pricing.default_first);
+                reference.insert(cl.id.clone(), (BasePool(values.into()), first));
+            }
             tables.insert(cl.id.clone(), pools);
         }
         for (id, cl) in self.classes.iter_mut() {
+            if let Some(primary) = cl.pools.first_mut() {
+                primary.upkeep = reference.remove(id);
+            }
             crate::load::bind_class_pools(cl, &tables[id])?;
         }
         Ok(())
@@ -990,12 +1019,19 @@ impl Rules {
     /// A pet of `pet` for an owner of `level`.
     pub fn pet_sheet(&self, pet: &str, level: u32) -> Result<Sheet, LoadError> {
         let p = self.pet(pet)?;
+        let (level, name) = match self.minion(pet) {
+            Some((model, _)) => (
+                (level * self.mobs.pet_rules.minion_level_pct / 100).max(1),
+                solvane_base::words::title(model),
+            ),
+            None => (level, p.name.clone()),
+        };
         let cv = &self.mobs.curves;
         let lv = level as f32;
         let scale = p.power * p.damage;
         let reach = self.mobs.pet_rules.melee_reach_m;
         Ok(Sheet {
-            name: format!("{} L{}", p.name, level),
+            name: format!("{name} L{level}"),
             level,
             is_player_side: true,
             is_mob: false,

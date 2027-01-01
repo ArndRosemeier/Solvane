@@ -91,6 +91,7 @@ impl Orders {
 pub(super) struct SummonDemo {
     pub kit: solvane_game::host::Kit,
     spell: String,
+    second: Option<(String, f32)>,
     kind: String,
     cast_s: f32,
     start: Option<f32>,
@@ -119,7 +120,16 @@ impl SummonDemo {
             .chain(rules.races.keys().map(String::as_str))
             .find(|r| rules.classes_of(r).is_ok_and(|list| list.contains(class)))
             .ok_or_else(|| bad(format!("No playable people for {class}")))?;
+        let second = if !exercise && setting("SOLVANE_PET_PAIR").as_deref() == Some("1") {
+            let other = rules.classes[class].abilities.iter().find(|other| {
+                other.level <= ab.level && other.effects.summon.is_some() && other.id != ab.id
+            }).ok_or_else(|| bad(format!("No second summon for {class}")))?;
+            Some((other.id.clone(), other.cast))
+        } else {
+            None
+        };
         Ok(Self {
+            second,
             kit: solvane_game::host::Kit::new(class.clone(), people, ab.level),
             spell: ab.id.clone(),
             cast_s: ab.cast,
@@ -147,6 +157,11 @@ impl SummonDemo {
         }
         match self.phase {
             0 => session.act(host, who, Intent::UseAbility(self.spell.clone())),
+            1 if self.second.is_some() && t >= 1.0 => {
+                let (spell, _) = self.second.as_ref().unwrap();
+                session.act(host, who, Intent::UseAbility(spell.clone()));
+                self.phase = 10;
+            }
             1 if self.exercise && t >= 2.0 => {
                 session.act(host, who, Intent::Walk(true));
                 session.act(
@@ -206,6 +221,18 @@ impl SummonDemo {
             return;
         }
         let fight = host.fight();
+        if let Some((_, cast)) = &self.second {
+            if t > cast + 1.75 {
+                let pair = fight.major_pets(owner).collect::<Vec<_>>();
+                let ready = pair.len() == 2 && pair.iter().all(|&id| pets.model(id).is_some());
+                world.check("both elementals are visible and cost power", ready &&
+                    fight.pet_bill(owner).is_some_and(|b| b.major == 2 && b.per_second > 0.));
+                if let Some(pool) = fight.recovery_rates(owner).pool {
+                    world.report("pair_net_per_second", pool.per_second);
+                }
+            }
+            return;
+        }
         let pet = fight.pet_of(owner);
         let hit_s = pet.and_then(|id| pets.hit_s(id));
         let model = pet.and_then(|id| pets.model(id));

@@ -1,7 +1,7 @@
 {
   "id": "magician",
   "name": "Magician",
-  "description": "Summon an elemental to fight beside you as you cast.",
+  "description": "Command one elemental of each kind. Call more for a short battle, or keep one beside you and save mana for spells.",
   "armor": "cloth",
   "weapon": {
     "style": "staff",
@@ -64,7 +64,8 @@
       "costs": [
         {
           "resource": "mana",
-          "amount": 65
+          "amount": 65,
+          "starter_amount": 25
         }
       ],
       "cast": 3.0,
@@ -83,7 +84,8 @@
       "costs": [
         {
           "resource": "mana",
-          "amount": 65
+          "amount": 65,
+          "starter_amount": 25
         }
       ],
       "cast": 3.0,
@@ -102,7 +104,8 @@
       "costs": [
         {
           "resource": "mana",
-          "amount": 65
+          "amount": 65,
+          "starter_amount": 25
         }
       ],
       "cast": 3.0,
@@ -121,7 +124,8 @@
       "costs": [
         {
           "resource": "mana",
-          "amount": 65
+          "amount": 65,
+          "starter_amount": 25
         }
       ],
       "cast": 3.0,
@@ -157,7 +161,7 @@
           "use_pet_damage_type": true
         }
       },
-      "description": "Match your elemental’s damage type. Without an elemental, the bolt deals fire damage.",
+      "description": "Match the damage type of your most recently summoned living elemental. Without an elemental, the bolt deals fire damage.",
       "note": "Matches the active elemental's Veil, or fire without a pet."
     },
     {
@@ -291,6 +295,34 @@
                     "type": "fire"
                   }
                 }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "elemental_font",
+      "name": "Elemental Font",
+      "description": "Draw mana from the elements to help sustain your summons.",
+      "level": 9,
+      "keeps_augment_point": true,
+      "cooldown": 600,
+      "target": "self",
+      "effects": {
+        "persistent_cooldown": true,
+        "statuses": [
+          {
+            "id": "elemental_font",
+            "on": "self",
+            "duration": 15,
+            "tags": [
+              "buff"
+            ],
+            "mods": [
+              {
+                "stat": "primary_regen_pct",
+                "value": 1
               }
             ]
           }
@@ -1223,7 +1255,7 @@
           },
           {
             "stat": "regen_pct",
-            "value": 0.12
+            "value": 0.05
           }
         ]
       },
@@ -1402,28 +1434,6 @@
       },
       "cast": 0.8,
       "description": "Surround yourself with three little air spirits circling in the air. Chart a wider stretch of land."
-    }
-  ],
-  "passives": [
-    {
-      "level": 9,
-      "name": "Ring of Elements",
-      "text": "The elements stand guard in a ring. While two or more enemies fight you, and for 15 seconds after, you take 25% less damage and Mana comes back half again as fast.",
-      "status": {
-        "id": "ring_of_elements",
-        "toggle": true,
-        "mods": [
-          {
-            "stat": "damage_taken_pct",
-            "value": -0.25
-          },
-          {
-            "stat": "regen_pct",
-            "value": 0.5
-          }
-        ],
-        "outnumbered": 15
-      }
     }
   ]
 }

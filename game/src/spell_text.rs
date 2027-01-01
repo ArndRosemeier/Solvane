@@ -162,7 +162,7 @@ pub fn hiding_ends(h: Hiding, walk_key: &str) -> String {
     } else {
         ("Holds at any speed".to_string(), "")
     };
-    format!("{holds}. Ends when you {run}attack, cast, are drawn into a fight, talk or use anything")
+    format!("{holds}. Ends when you {run}attack, use most powers, enter combat, talk or interact")
 }
 
 fn channel(c: ResistChannel) -> String {
@@ -365,6 +365,7 @@ impl Ctx<'_> {
             HealingPower => ("healing power".into(), true),
             HealingDonePct => ("healing done".into(), false),
             HealingTakenPct => ("healing taken".into(), false),
+            PrimaryRegenPct => ("primary power regeneration".into(), false),
             RegenPct => ("regeneration".into(), false),
             HpRegenPct => ("health recovery out of a fight".into(), false),
             SitHpPct => ("health recovery while sitting".into(), false),
@@ -522,6 +523,31 @@ impl Ctx<'_> {
         ));
     }
 
+    fn summon(&self, e: &Effects, out: &mut Vec<String>) {
+        if let Some(p) = &e.summon {
+            let name = self
+                .rules
+                .pet(p)
+                .map_or(capital(&spaced(p)), |d| d.name.clone());
+            out.push(format!("Summons your {name} to fight at your side"));
+            self.major_upkeep(out);
+        }
+    }
+
+    fn major_upkeep(&self, out: &mut Vec<String>) {
+        let (first, extra, _) = self.rules.pet_shares(self.caster);
+        let mut line = if self.caster.is_some() {
+            format!("The first major pet costs {} of full natural recovery", pct(first))
+        } else {
+            "The first major pet costs a class share of full natural recovery".into()
+        };
+        let tag = &self.rules.mobs.pet_rules.collective_owner_tag;
+        if self.caster.is_some_and(|s| s.tags.contains(tag)) {
+            line.push_str(&format!(". Each additional element costs another {}", pct(extra)));
+        }
+        out.push(line);
+    }
+
     fn status(&self, s: &StatusDef, out: &mut Vec<String>) {
         let who = self.who(s.on);
         let dur = if !s.toggle && s.duration > 0.0 {
@@ -531,6 +557,12 @@ impl Ctx<'_> {
         };
         let lead = lead(s);
         let start = out.len();
+        if let Some(solvane_rules::data::Pastime::Train { count, .. }) = s.pastime.as_deref() {
+            let (_, _, share) = self.rules.pet_shares(self.caster);
+            let level = self.rules.mobs.pet_rules.minion_level_pct;
+            out.push(format!("Calls {count} {} at {level}% of your level to defend you. Each costs {} of full natural recovery. The effect ends when the last one leaves",
+                if *count == 1 { "minion" } else { "minions" }, pct(share)));
+        }
         if let Some(c) = s.cc {
             let mut l = format!("{} {who}{dur} ({})", self.cc(c), self.cc_why(c));
             if s.break_chance_on_hit > 0.0 {
@@ -543,6 +575,7 @@ impl Ctx<'_> {
             self.control_breaks(c, out);
             if c == Cc::Charm {
                 self.charm_rules(out);
+                self.major_upkeep(out);
             }
         }
         if !s.mods.is_empty() {
@@ -682,6 +715,12 @@ impl Ctx<'_> {
 
     /// Raising the fallen, and what the trades of enemies brought (`mob_trades.json`).
     fn rarer_effects(&self, e: &Effects, out: &mut Vec<String>) {
+        if e.persistent_cooldown {
+            out.push("Cooldown continues through death and while offline".into());
+        }
+        if e.preserve_stealth {
+            out.push("Using this power does not break stealth".into());
+        }
         if let Some(r) = &e.resurrect {
             out.push(format!(
                 "Raises a fallen player within {} m where they lie, with {} health, and takes {} of their Ashen debt away",
@@ -827,13 +866,7 @@ impl Ctx<'_> {
                 self.who(c.on)
             ));
         }
-        if let Some(p) = &e.summon {
-            let name = self
-                .rules
-                .pet(p)
-                .map_or(capital(&spaced(p)), |d| d.name.clone());
-            out.push(format!("Summons your {name} to fight at your side"));
-        }
+        self.summon(e, out);
         for c in &e.cooldowns {
             let n = self.name(&c.ability);
             if c.reduce < 0.0 {
@@ -1277,6 +1310,18 @@ mod tests {
             let numbers = !(s.mods.is_empty() && s.procs.is_empty() && s.periodic.is_none());
             assert_eq!(lines.len() > 1, numbers, "{}", a.id);
             assert!(s.mods.is_empty() || lines[1].starts_with("While you wear it: "), "{}", lines[1]);
+        }
+    }
+
+    #[test]
+    fn reserve_cards_show_the_window_the_cost_and_stealth() {
+        let r = rules();
+        let card = ability_details(r, r.class_ability("rogue", "knifes_edge").unwrap(), None);
+        assert!(card.facts.contains(&("Cooldown".into(), "10 min".into())));
+        assert!(card.facts.contains(&("Cost".into(), "free".into())));
+        let lines = card.lines.join(" ");
+        for phrase in ["15 s", "primary power regeneration", "offline", "does not break stealth"] {
+            assert!(lines.contains(phrase), "{lines}");
         }
     }
 

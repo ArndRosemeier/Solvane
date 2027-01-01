@@ -1,7 +1,7 @@
 //! Ability augments (Arnd, 2026-12-10; design page
 //! <https://claude.ai/artifact/4T959zcVS27KaDgi6soTYW>).
 //!
-//! A level at which the class learns no new ability gives an augment point.
+//! An augment point fills a gap in the lesson schedule (see `Rules::augment_levels`).
 //! A point puts an augment from `augments.json` onto
 //! an ability the character has: a weaker second effect, run by the same seam
 //! as the ability's own (`Sheet::augments`, applied in `Fight::finish`).
@@ -629,14 +629,14 @@ impl Rules {
         err("augments.json: rune grade percentages do not cover the roll")
     }
 
-    /// The levels from 2 up to `level` at which `class` learns no new ability:
-    /// each gives one augment point (Arnd, 2026-12-09, again 2026-12-27).
-    /// Utilities and mastery tiers are no abilities. Giving a class another
-    /// ability takes a point away: `drop_misfits` fits old characters to it.
+    /// Each level from 2 without a scheduled class ability gives one point.
+    /// Additional powers marked `keeps_augment_point` (e.g. the level 9 reserves)
+    /// preserve the old schedule for new and existing characters. Another lesson
+    /// at the same level still takes the point. Utilities and mastery tiers never do.
     pub fn augment_levels(&self, class: &str, level: u32) -> Result<Vec<u32>, LoadError> {
         let abilities = &self.class(class)?.abilities;
         Ok((2..=level.min(self.progression.level_cap))
-            .filter(|l| !abilities.iter().any(|a| a.level == *l))
+            .filter(|l| !abilities.iter().any(|a| a.level == *l && !a.keeps_augment_point))
             .collect())
     }
 
@@ -809,7 +809,6 @@ impl Rules {
                 unresistable: false,
                 form: None,
                 pastime: None,
-                outnumbered: 0.0,
             });
         }
         Ok(boon)

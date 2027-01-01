@@ -208,6 +208,42 @@
       }
     },
     {
+      "id": "river_of_stone",
+      "name": "River of Stone",
+      "description": "Steady your breath to restore Ki, harden your guard and mend wounds in combat.",
+      "level": 9,
+      "keeps_augment_point": true,
+      "cooldown": 600,
+      "target": "self",
+      "effects": {
+        "persistent_cooldown": true,
+        "statuses": [
+          {
+            "id": "river_of_stone",
+            "on": "self",
+            "duration": 15,
+            "tags": [
+              "buff"
+            ],
+            "mods": [
+              {
+                "stat": "primary_regen_pct",
+                "value": 1
+              },
+              {
+                "stat": "armor_pct",
+                "value": 0.5
+              },
+              {
+                "stat": "hp_regen_combat",
+                "value": 0.015
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "eagle_strike",
       "name": "Eagle Strike",
       "level": 10,
@@ -1324,7 +1360,7 @@
           "kind": "train",
           "scale": 0.82,
           "creature": "wharf_rat",
-          "count": 4
+          "count": 2
         },
         "mods": [
           {
@@ -1334,7 +1370,7 @@
         ]
       },
       "cast": 0.8,
-      "description": "Lead four wharf rats in your footsteps. Slip closer before enemies notice you."
+      "description": "Lead two wharf rats in your footsteps. Slip closer before enemies notice you."
     },
     {
       "id": "ten_foot_sage",
@@ -1429,26 +1465,6 @@
             "value": 2.0
           }
         ]
-      }
-    },
-    {
-      "level": 9,
-      "name": "River Around Stones",
-      "text": "The monk flows between their blows. While two or more enemies fight you, and for 15 seconds after, you take 15% less damage and Ki comes back twice as fast.",
-      "status": {
-        "id": "river_around_stones",
-        "toggle": true,
-        "mods": [
-          {
-            "stat": "damage_taken_pct",
-            "value": -0.15
-          },
-          {
-            "stat": "regen_pct",
-            "value": 1.0
-          }
-        ],
-        "outnumbered": 15
       }
     }
   ]

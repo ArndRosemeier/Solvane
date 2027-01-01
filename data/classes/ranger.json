@@ -310,6 +310,42 @@
       "note": "The ranger's low-level answer to a foe in its face (Arnd 2026-12-19: no bow in melee)."
     },
     {
+      "id": "hunters_resolve",
+      "name": "Hunter's Resolve",
+      "description": "Brace for a close fight. Recover mana faster, toughen your armor and mend wounds in combat.",
+      "level": 9,
+      "keeps_augment_point": true,
+      "cooldown": 600,
+      "target": "self",
+      "effects": {
+        "persistent_cooldown": true,
+        "statuses": [
+          {
+            "id": "hunters_resolve",
+            "on": "self",
+            "duration": 15,
+            "tags": [
+              "buff"
+            ],
+            "mods": [
+              {
+                "stat": "primary_regen_pct",
+                "value": 1
+              },
+              {
+                "stat": "armor_pct",
+                "value": 0.3
+              },
+              {
+                "stat": "hp_regen_combat",
+                "value": 0.015
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "master_tracking",
       "description": "Blend into your surroundings.",
       "note": "Track: Directional compass radar revealing mobs/bosses/stealthers (200 m). Camo: Outdoor invisibility for scouting & ambush.",
@@ -1522,30 +1558,6 @@
             "value": 0.15
           }
         ]
-      }
-    },
-    {
-      "level": 9,
-      "name": "Cornered Hunter",
-      "text": "Encircled, the hunter is at their most dangerous. While two or more enemies fight you, and for 15 seconds after, you take 40% less damage, deal 25% more and Mana and Focus come back two and a half times as fast.",
-      "status": {
-        "id": "cornered_hunter",
-        "toggle": true,
-        "mods": [
-          {
-            "stat": "damage_taken_pct",
-            "value": -0.4
-          },
-          {
-            "stat": "regen_pct",
-            "value": 1.5
-          },
-          {
-            "stat": "damage_done_pct",
-            "value": 0.25
-          }
-        ],
-        "outnumbered": 15
       }
     }
   ]

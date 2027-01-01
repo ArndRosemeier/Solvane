@@ -1,7 +1,7 @@
 use super::*;
 use crate::host::{Intent, Kit, Motion, OpenGround};
 use crate::nav::WalkMap;
-use solvane_rules::fight::{Depths, FightEvent, Space};
+use solvane_rules::fight::{Depths, FightEvent, PetCommand, Space};
 use solvane_rules::test_rules;
 use std::sync::Arc;
 
@@ -55,7 +55,7 @@ impl Scene {
         let me = h.player(who).unwrap().unit;
         h.fight.set_unhurt(me, true);
         let pet = h.fight.restore_pet(me, "earth_elemental").unwrap();
-        let beside = h.pet_side(h.player(who).unwrap());
+        let beside = h.pet_side(h.player(who).unwrap(), pet);
         h.fight.set_pos(pet, beside);
         Self { h, who, me, pet, longest: 0.0 }
     }

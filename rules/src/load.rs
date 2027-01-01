@@ -41,6 +41,8 @@ pub struct Rules {
     pub classes: BTreeMap<String, ClassDef>,
     pub races: BTreeMap<String, RaceDef>,
     pub mobs: MobsFile,
+    /// Mutate only via Rules::train_models when loading the class spell lists.
+    minions: BTreeMap<String, (String, f32)>,
     /// What enemies do for a living (`mob_trades.json`, see `crate::mob_trades`).
     pub mob_trades: crate::mob_trades::MobTradesFile,
     pub items: ItemsFile,
@@ -184,13 +186,9 @@ impl Rules {
             c.utility_spells = crate::utility_spells::castable_spells(&c);
             classes.insert(c.id.clone(), c);
         }
-        let mut races = BTreeMap::new();
-        for r in race_list {
-            if races.insert(r.id.clone(), r.clone()).is_some() {
-                return err(format!("races.json: duplicate race `{}`", r.id));
-            }
-        }
+        let races = Self::index_races(race_list)?;
         let mut rules = Rules {
+            minions: Self::train_models(&classes, &mobs.pet_rules)?,
             progression,
             combat,
             classes,
@@ -1111,7 +1109,65 @@ impl Rules {
             .find(|f| f.id == id)
             .ok_or_else(|| LoadError(format!("unknown mob family `{id}`")))
     }
+    fn index_races(race_list: Vec<RaceDef>) -> Result<BTreeMap<String, RaceDef>, LoadError> {
+        let mut races = BTreeMap::new();
+        for r in race_list {
+            if races.insert(r.id.clone(), r.clone()).is_some() {
+                return err(format!("races.json: duplicate race `{}`", r.id));
+            }
+        }
+        Ok(races)
+    }
+
+    fn train_models(
+        classes: &BTreeMap<String, ClassDef>,
+        pets: &PetRules,
+    ) -> Result<BTreeMap<String, (String, f32)>, LoadError> {
+        if !(1..=100).contains(&pets.minion_level_pct)
+            || !(0.0..1.0).contains(&pets.minion.power)
+            || pets.minion.power == 0.
+            || pets.minion.damage <= 0.
+        {
+            return err("invalid minion strength in pet_rules");
+        }
+        let mut models = BTreeMap::new();
+        for class in classes.values() {
+            for spell in class.abilities.iter().chain(&class.utility_spells) {
+                for s in &spell.effects.statuses {
+                    let Some(Pastime::Train { creature, scale, .. }) = s.pastime.as_deref() else {
+                        continue;
+                    };
+                    let model = (creature.clone(), *scale);
+                    if !s.toggle || s.on != Who::Caster || !spell.effects.switch
+                        || models.insert(Self::minion_kind(&s.id), model.clone()).is_some_and(|old| old != model)
+                    {
+                        return err(format!("invalid or conflicting train status {}", s.id));
+                    }
+                }
+            }
+        }
+        Ok(models)
+    }
+
+    pub(crate) fn minion_kind(status: &str) -> String {
+        format!("{}{status}", Self::MINION_PREFIX)
+    }
+
+    const MINION_PREFIX: &'static str = "minion:";
+
+    pub(crate) fn train_status(kind: &str) -> Option<&str> {
+        kind.strip_prefix(Self::MINION_PREFIX)
+    }
+
+    /// The model and size of a summoned train member, from its own spell.
+    pub fn minion(&self, kind: &str) -> Option<(&str, f32)> {
+        self.minions.get(kind).map(|(model, scale)| (model.as_str(), *scale))
+    }
+
     pub fn pet(&self, id: &str) -> Result<&PetDef, LoadError> {
+        if self.minion(id).is_some() {
+            return Ok(&self.mobs.pet_rules.minion);
+        }
         self.mobs
             .pets
             .iter()
@@ -1174,10 +1230,6 @@ impl Rules {
         let sources = self.status_sources();
         for (what, list) in &sources {
             for s in list {
-                // Health that comes and goes with a second enemy would jump.
-                if s.outnumbered > 0. && (s.mods.is_empty() || s.mods.iter().any(|m| m.stat == Stat::MaxHpPct)) {
-                    return err(format!("{what}: status `{}`: `outnumbered` needs mods, and none on max_hp_pct", s.id));
-                }
                 if let Some(g) = &s.group {
                     let Some(group) = c.stacking.get(g) else {
                         return err(format!(
@@ -1426,6 +1478,12 @@ pub(crate) fn check_kit(
         }
         // A toggle on the user can always be turned off again: using it again does.
         let fx = &a.effects;
+        if fx.persistent_cooldown && (!a.cooldown.is_finite() || a.cooldown <= 0.) {
+            return err(format!("{what}: ability `{}` needs a positive persistent cooldown", a.id));
+        }
+        if fx.preserve_stealth && a.target != TargetKind::Caster {
+            return err(format!("{what}: only self-targeted actions may preserve stealth (`{}`)", a.id));
+        }
         if !fx.switch && fx.statuses.iter().any(|s| s.toggle && s.on == Who::Caster) {
             return err(format!(
                 "{what}: ability `{}` puts a toggle on its user, so it must be a switch (`\"switch\": true`)",

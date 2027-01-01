@@ -418,7 +418,9 @@ impl Simulation for HostWorld<'_> {
                     heading_deg: m.yaw_deg,
                     speed,
                 },
-                wide: false,
+                // A charmed mob still walks with its own body, but is a party
+                // member even on a guest at the other end of the map.
+                wide: host.fight.unit(m.unit).owner().and_then(|u| host.player_of(u)).is_some(),
             });
         }
         // Players and their pets: every player sees their party wherever it is.
@@ -435,11 +437,16 @@ impl Simulation for HostWorld<'_> {
                 wide: true,
             });
         }
+        // Keep a fallen summon in sight through delivery of its Died event.
+        // The server drops events for units that leave on the same tick.
+        let fallen: std::collections::BTreeSet<_> = host.recent_deaths()
+            .take_while(|(tick, _)| host.tick.saturating_sub(*tick) <= 1)
+            .map(|(_, u)| u).collect();
         // Every living pet (a mob's too: it has no body of its own to walk).
         for (u, unit) in host.fight.units().iter().enumerate() {
             let Some(owner) = unit
                 .owner()
-                .filter(|_| unit.alive() && unit.pet_kind().is_some())
+                .filter(|_| unit.pet_kind().is_some() && (unit.alive() || fallen.contains(&u)))
             else {
                 continue;
             };
@@ -447,7 +454,7 @@ impl Simulation for HostWorld<'_> {
                 unit: wired(u),
                 life: life(u),
                 motion: Motion::standing(unit.pos(), 0.0),
-                wide: host.players.values().any(|p| p.unit == owner),
+                wide: host.player_of(owner).is_some(),
             });
         }
     }

@@ -107,8 +107,8 @@ impl Fight<'_> {
         match lesson.pressure {
             Pressure::Any => true,
             Pressure::Pet => self
-                .pet_of(user)
-                .is_some_and(|p| self.units[target].target == Some(p)),
+                .major_pets(user)
+                .any(|p| self.units[target].target == Some(p)),
             Pressure::Single | Pressure::Pair => {
                 let mut threats = self.combat_refs.iter().copied().filter(|&i| {
                     let u = &self.units[i];

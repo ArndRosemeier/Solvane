@@ -8,7 +8,7 @@ const REFRESH_S: f32 = 0.7;
 
 /// Players, companions and their pets who stand in the mud `zone`.
 pub(super) fn wading(fight: &solvane_rules::Fight, live: &[(PlayerId, UnitId, Pos)], zone: &HazardZone) -> Vec<UnitId> {
-    let pets = live.iter().filter_map(|&(_, unit, _)| fight.pet_of(unit)).filter(|&pet| zone.contains(fight.unit(pet).pos()));
+    let pets = live.iter().flat_map(|&(_, unit, _)| fight.pets_of(unit)).filter(|&pet| zone.contains(fight.unit(pet).pos()));
     live.iter().filter(|(_, _, feet)| zone.contains(*feet)).map(|&(_, unit, _)| unit).chain(pets).collect()
 }
 

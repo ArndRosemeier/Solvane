@@ -223,6 +223,38 @@
       ]
     },
     {
+      "id": "starfire",
+      "name": "Starfire",
+      "description": "Burn brighter to recover mana faster and strike harder.",
+      "level": 9,
+      "keeps_augment_point": true,
+      "cooldown": 600,
+      "target": "self",
+      "effects": {
+        "persistent_cooldown": true,
+        "statuses": [
+          {
+            "id": "starfire",
+            "on": "self",
+            "duration": 15,
+            "tags": [
+              "buff"
+            ],
+            "mods": [
+              {
+                "stat": "primary_regen_pct",
+                "value": 1
+              },
+              {
+                "stat": "damage_done_pct",
+                "value": 0.4
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "arcane_counterspell",
       "name": "Arcane Counterspell",
       "level": 10,
@@ -1627,34 +1659,6 @@
             "value": 0.1
           }
         ]
-      }
-    },
-    {
-      "level": 9,
-      "name": "Circle of Wards",
-      "text": "Wards flare up on their own. While two or more enemies fight you, and for 15 seconds after, you take 40% less damage, deal 40% more, Mana comes back twice as fast and 1% of your health comes back every second.",
-      "status": {
-        "id": "circle_of_wards",
-        "toggle": true,
-        "mods": [
-          {
-            "stat": "damage_taken_pct",
-            "value": -0.4
-          },
-          {
-            "stat": "regen_pct",
-            "value": 1.0
-          },
-          {
-            "stat": "damage_done_pct",
-            "value": 0.4
-          },
-          {
-            "stat": "hp_regen_combat",
-            "value": 0.01
-          }
-        ],
-        "outnumbered": 15
       }
     }
   ]

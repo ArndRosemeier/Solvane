@@ -90,7 +90,7 @@ class ManualDataTests(unittest.TestCase):
                 "looks/peoples", "services", "world/veridia/hollows", "world/veridia/delves",
                 "world/veridia/starter_rings", "world/veridia/knowledge", "economy",
                 "world/veridia/starts", "world/veridia/map", "world/veridia/quests",
-                "world/veridia/companions", "combat", "classes/warrior", "world", "veterans", "utility_tags",
+                "world/veridia/companions", "combat", "mobs", "classes/warrior", "world", "veterans", "utility_tags",
             ):
                 target = Path("data") / (name + ".json")
                 row = read(ROOT / target)

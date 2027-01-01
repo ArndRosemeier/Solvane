@@ -37,6 +37,7 @@ fn fade(c: Color32, a: f32) -> Color32 {
 /// screen knows (keys held, which model a mob wears).
 pub struct HudInput<'a> {
     pub combat: &'a CombatView,
+    pub pet_preview: &'a dyn Fn(&str) -> Option<(String, &'static str)>,
     pub cue: Option<crate::field_guide::calling::Cue>,
     /// The walking part: heading, places, arrival banner, refusals.
     pub walk: Option<&'a HudView>,
@@ -800,6 +801,10 @@ impl CombatHud {
         ];
         for (g, at, color, key) in gauges {
             let Some(g) = g else { continue };
+            let ink = if g.per_second < 0. { "bad" } else if g.per_second > 0. { "good" } else { "brass_hi" };
+            let edge = if key == "hp" { 40. } else { 173. };
+            ui.label_colored(pos2(edge, 25.), Align2::CENTER_CENTER,
+                &crate::recovery_view::rate(g.per_second), "number", ui.skin().color(ink));
             let hit = ui.rate_chevrons(
                 ("recovery", key),
                 at,
@@ -1191,6 +1196,10 @@ impl CombatHud {
             let mut lines = vec![(q.as_str(), "quiet")];
             if !s.description.is_empty() {
                 lines.push((s.description.as_str(), "tip"));
+            }
+            let forecast = (input.pet_preview)(&s.ability);
+            if let Some((text, tone)) = &forecast {
+                lines.push((text.as_str(), *tone));
             }
             let ends = s.hiding.map(|h| hiding_ends(h, input.walk_key) + ".");
             lines.extend(ends.as_deref().map(|l| (l, "tip")));

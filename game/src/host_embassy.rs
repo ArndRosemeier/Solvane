@@ -274,7 +274,7 @@ impl Host {
             self.put_player(id, to, yaw_deg);
             self.fight.set_journey(self.players[&id].unit, Some(to));
             self.portals.returning.insert(id, until);
-            self.follow_pet(id);
+            self.follow_pets(Some(id));
             self.emit(Event::PutAt { who: id, to });
             self.update_site(id);
         }
@@ -305,7 +305,7 @@ impl Host {
                 let unit = self.fight.unit(id);
                 unit.engaged() || unit.casting()
             };
-            if busy(p.unit) || self.fight.pet_of(p.unit).is_some_and(busy) {
+            if busy(p.unit) || self.fight.pets_of(p.unit).any(busy) {
                 return Err(Refused::EmbassyBusy);
             }
             // Sites are outside watch and camp ranges. Also account for

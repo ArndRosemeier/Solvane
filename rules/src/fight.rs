@@ -79,6 +79,12 @@ pub use recovery::{Gauge, Part as RecoveryPart, RecoveryRates, Source as Recover
 mod auras;
 pub use auras::{Aura, Tick, TickKind};
 mod pet_orders;
+mod roster;
+mod upkeep;
+mod cooldown_save;
+#[cfg(test)]
+mod upkeep_tests;
+pub use upkeep::PetBill;
 pub mod person;
 mod threat;
 use threat::ThreatChange;
@@ -96,6 +102,8 @@ mod person_tests;
 mod crowd_tests;
 #[cfg(test)]
 mod pet_tests;
+#[cfg(test)]
+mod roster_tests;
 #[cfg(test)]
 mod world_only_tests;
 #[cfg(test)]
@@ -470,9 +478,9 @@ pub struct Unit {
     owner: Option<UnitId>,
     /// Mutate only via Fight::command_pet (guests mirror the host).
     orders: pet_orders::PetOrders,
-    /// Mutate only via Fight::summon, charm, free_charmed and mark_dead (guests mirror the host).
-    pet: Option<UnitId>,
-    /// The pet template it was summoned from (`pets` in `mobs.json`).
+    /// Mutate only via Fight::bind_pet / unbind_pet (guests mirror the host).
+    roster: roster::Roster,
+    /// The summon template or train member kind, resolved by Rules::pet.
     pet_kind: Option<String>,
     /// A charmed mob's own side and team while it fights for its charmer.
     /// Mutate only via Fight::charm and Fight::free_charmed (guests mirror the host).
@@ -497,8 +505,6 @@ pub struct Unit {
     aggro_off: bool,
     /// The alarm of its den is up. Mutate only via `Fight::set_alarmed`.
     alarmed: bool,
-    /// When two or more enemies last fought it, in this fight (`Fight::count_foes`).
-    crowd_at: Option<f32>,
     /// Mutate only via Fight::breathe.
     breath: Breath,
     /// Raised (`Effects::raise_fallen`) since it last came into the world.
@@ -675,7 +681,7 @@ impl Unit {
             threat: Default::default(),
             owner: None,
             orders: Default::default(),
-            pet: None,
+            roster: Default::default(),
             pet_kind: None,
             charmed: None,
             alive: true,
@@ -688,7 +694,6 @@ impl Unit {
             swings: Swings::On,
             aggro_off: false,
             alarmed: false,
-            crowd_at: None,
             breath: Breath::default(),
             raised: false,
             yaw_deg: None,
@@ -720,7 +725,7 @@ impl Unit {
             threat: Default::default(),
             owner: None,
             orders: Default::default(),
-            pet: None,
+            roster: Default::default(),
             pet_kind: None,
             charmed: None,
             alive: false,
@@ -733,7 +738,6 @@ impl Unit {
             swings: Swings::Off,
             aggro_off: false,
             alarmed: false,
-            crowd_at: None,
             breath: Breath::default(),
             raised: false,
             yaw_deg: None,
@@ -1261,7 +1265,7 @@ impl<'r> Fight<'r> {
     fn join_combat(&mut self, id: UnitId) {
         if self.units[id].enter_combat() {
             self.emit(|_| FightEvent::Engaged { unit: id });
-            if let Some(p) = self.pet_of(id) {
+            for p in self.pets_of(id).collect::<Vec<_>>() {
                 self.join_combat(p);
             }
             if let Some(o) = self.units[id].owner {
@@ -1341,6 +1345,7 @@ impl<'r> Fight<'r> {
             .map(|s| s.def.id.clone())
             .collect();
         self.units[id].statuses.clear();
+        self.end_orphaned_train(id);
         for status in gone {
             self.emit(|_| FightEvent::StatusOff { unit: id, status });
         }
@@ -1362,10 +1367,8 @@ impl<'r> Fight<'r> {
             if !u.engaged || u.side != Side::Players {
                 continue;
             }
-            let pet = self.pet_of(id);
-            let held = self.alive_units.iter().any(|&mid| {
-                let m = &self.units[mid];
-                m.side != u.side && m.holds_threat(id, pet)
+            let held = self.combat_refs.iter().any(|&mid| {
+                self.units[mid].side != u.side && self.holds_family_threat(mid, id)
             });
             // A pet stays in combat while its owner does.
             let owner_fights = u.owner.is_some_and(|o| self.units[o].engaged);
@@ -1495,28 +1498,16 @@ impl<'r> Fight<'r> {
         self.call_off(id);
         self.alive_units.remove(&id);
         self.fallen.remove(&id);
-        if let Some(pet) = self.units[id].pet.take() {
-            self.dismiss_pet(pet);
-        }
+        self.unbind_pet(id);
+        self.units[id].alive = false;
+        self.release_pet(id);
         // A charmed mob dies as what it was: a mob (its corpse, its loot).
         if let Some(c) = self.units[id].charmed.take() {
             self.units[id].side = c.side;
             self.units[id].team = c.team;
-            if let Some(o) = self.units[id].owner.take() {
-                if self.units[o].pet == Some(id) {
-                    self.units[o].pet = None;
-                    self.refresh_pet_boon(o);
-                }
-            }
-        }
-        if let Some(owner) = self.units[id].owner {
-            if self.units[owner].pet == Some(id) {
-                self.units[owner].pet = None;
-                self.refresh_pet_boon(owner);
-            }
+            self.units[id].owner = None;
         }
         let u = &mut self.units[id];
-        u.alive = false;
         if u.controlled {
             u.swings = Swings::Off;
         }
@@ -1680,8 +1671,9 @@ impl<'r> Fight<'r> {
         if self.units[id].alive {
             self.units[id].hp = (hp_share * max).clamp(1.0, max);
         }
+        self.end_orphaned_train(id);
         if refit {
-            if let Some(p) = self.pet_of(id) {
+            for p in self.pets_of(id).collect::<Vec<_>>() {
                 // A charmed mob came from no template: it keeps its own sheet.
                 if let Some(kind) = self.units[p].pet_kind() {
                     let sheet = self.summon_sheet(id, kind).expect("existing summon");
@@ -1802,6 +1794,7 @@ impl<'r> Fight<'r> {
             .drain(..)
             .map(|s| s.def.id.clone())
             .collect();
+        self.end_orphaned_train(id);
         for status in gone {
             self.emit(|_| FightEvent::StatusOff { unit: id, status });
         }
@@ -1827,35 +1820,29 @@ impl<'r> Fight<'r> {
         }
     }
 
-    /// `owner`'s pet leaves: a summon vanishes, a charmed mob is set free (a test).
-    pub fn release_pet(&mut self, owner: UnitId) {
-        if let Some(pet) = self.pet_of(owner) {
-            self.dismiss_pet(pet);
-        }
-    }
-
     /// The most `id`'s pool `r` holds (health for `Resource::Hp`).
     pub fn pool_limit(&self, id: UnitId, r: Resource) -> f32 {
         self.pool_max(id, r)
     }
 
+    fn has_upkeep(&self, id: UnitId) -> bool {
+        self.units[id].statuses.iter().any(|s| s.def.upkeep.is_some())
+            || self.pets_of(id).next().is_some()
+    }
+
     /// Duel forecast, off the play thread. Assume current modifiers, no
-    /// campfire and no new actions. A sustained song can turn recovery into
+    /// campfire and no new actions. A song or pet can turn recovery into
     /// drain, so replay the real upkeep and eviction rules for up to 10 min.
     pub fn rest_seconds(&self, id: UnitId) -> f32 {
         let u = &self.units[id];
-        if u.statuses.iter().any(|s| s.def.upkeep.is_some()) {
+        if self.has_upkeep(id) {
             let mut rest = Fight::new(self.rules, 0, self.dt);
             // Status modifiers can refer to other combatants by index.
             rest.difficulty = self.difficulty;
             rest.units = self.units.clone();
             rest.disengage(id);
             let mut elapsed = 0.;
-            while rest.units[id]
-                .statuses
-                .iter()
-                .any(|s| s.def.upkeep.is_some())
-            {
+            while rest.has_upkeep(id) {
                 elapsed += self.dt;
                 if rest.regen(id) {
                     return elapsed;
@@ -1868,7 +1855,7 @@ impl<'r> Fight<'r> {
             return elapsed + rest.rest_seconds(id);
         }
         let recovery = self.recovery_factor(id);
-        let rp = (1.0 + u.sheet.regen_pct + self.stat(id, Stat::RegenPct)).max(0.01) * recovery;
+
         let max = self.max_hp(id);
         let hp_rate = rest_hp_pct(&self.rules.combat, u.meditating)
             * rest_hp_boost(|st| self.stat(id, st), u.meditating);
@@ -1876,19 +1863,12 @@ impl<'r> Fight<'r> {
         for p in &u.sheet.pools {
             if p.starts_full {
                 let m = self.pool_max(id, p.resource);
+                let rp = self.regen_factor(id, p.upkeep.is_some());
                 let rate = Recovery::new(p, m, rp, &self.rules.combat, None, u.meditating);
                 t = t.max(rate.seconds_left(u.pool(p.resource), m));
             }
         }
         t
-    }
-
-    pub fn pet_of(&self, id: UnitId) -> Option<UnitId> {
-        self.units.get(id)?.pet.filter(|&p| {
-            self.units
-                .get(p)
-                .is_some_and(|u| u.alive && u.owner == Some(id))
-        })
     }
 
     // -----------------------------------------------------------------------
@@ -1905,7 +1885,7 @@ impl<'r> Fight<'r> {
         let mut v = 0.0;
         for s in &self.units[id].statuses {
             for m in &s.def.mods {
-                if m.stat == stat && (s.def.outnumbered <= 0. || self.outnumbered(id, s.def.outnumbered).is_some()) {
+                if m.stat == stat {
                     let lv = self.units[s.source].sheet.level.max(1) as f32 - 1.0;
                     v += (m.value + m.per_level * lv) * s.stacks as f32;
                 }
@@ -1992,13 +1972,13 @@ impl<'r> Fight<'r> {
         }
         // Forget only this player and their summon. Disengaging a whole
         // boss here would also erase every other player's threat.
-        let pet = self.pet_of(id);
+        let pets: Vec<_> = self.pets_of(id).collect();
         for mob in 0..self.units.len() {
             if !self.units[mob].alive || !self.foes(mob, id) {
                 continue;
             }
             let mut lost = self.forget_opponent(mob, id);
-            if let Some(pet) = pet {
+            for &pet in &pets {
                 lost |= self.forget_opponent(mob, pet);
             }
             if lost {
@@ -2092,7 +2072,6 @@ impl<'r> Fight<'r> {
                 unresistable: true,
                 form: None,
                 pastime: None,
-                outnumbered: 0.0,
             },
         );
         true
@@ -2885,6 +2864,7 @@ impl<'r> Fight<'r> {
             });
             let name = self.units[user].sheet.name.clone();
             self.say(|| format!("{name} switches a power off"));
+            self.end_orphaned_train(user);
             self.cap_hp(user);
             return;
         }
@@ -2950,6 +2930,7 @@ impl<'r> Fight<'r> {
                     }
                     true
                 });
+                self.end_orphaned_train(who);
             }
         }
         if let Some(g) = &fx.ground {
@@ -3296,16 +3277,12 @@ impl<'r> Fight<'r> {
         if !u.alive {
             return;
         }
-        let Some(pet) = self.pet_of(owner) else {
-            return;
-        };
-        let Some(kind) = self.units[pet].pet_kind() else {
-            return;
-        };
-        let Some(b) = self.units[owner].sheet.pet_boons.get(kind) else {
-            return;
-        };
-        self.apply_passive_statuses(owner, b.owner.clone());
+        let boons = &self.units[owner].sheet.pet_boons;
+        let statuses = self.major_pets(owner)
+            .filter_map(|p| boons.get(self.units[p].pet_kind()?))
+            .flat_map(|b| b.owner.iter().cloned())
+            .collect();
+        self.apply_passive_statuses(owner, statuses);
     }
 
     fn apply_passives(&mut self, id: UnitId) {
@@ -3339,7 +3316,7 @@ impl<'r> Fight<'r> {
     pub fn restore_pet(&mut self, owner: UnitId, kind: &str) -> Result<UnitId, String> {
         let u = self.units.get(owner).ok_or("missing pet owner")?;
         if !u.alive
-            || self.pet_of(owner).is_some()
+            || self.pet_replaced_by(owner, kind).is_some()
             || !u
                 .sheet
                 .abilities
@@ -3353,12 +3330,14 @@ impl<'r> Fight<'r> {
 
     fn summon(&mut self, owner: UnitId, pet: &str) -> Result<UnitId, String> {
         let id = self.add_pet_mirror(owner, pet)?;
-        if let Some(old) = self.pet_of(owner) {
-            self.dismiss_pet(old);
+        if !self.units[id].minion() {
+            if let Some(old) = self.pet_replaced_by(owner, pet) {
+                self.dismiss_pet(old);
+            }
+            self.units[id].orders = pet_orders::PetOrders::mirrored(self.pet_stance(owner), false);
         }
         self.units[id].engaged |= self.units[owner].engaged;
-        self.units[owner].pet = Some(id);
-        self.refresh_pet_boon(owner);
+        self.bind_pet(owner, id);
         self.choose_pet_target(owner, id);
         let name = self.units[id].sheet.name.clone();
         self.say(|| format!("{name} answers the summons"));
@@ -3379,6 +3358,9 @@ impl<'r> Fight<'r> {
             .map(|s| s.def.id.clone())
             .collect();
         self.units[id].statuses.retain(|s| !hit(s));
+        if !gone.is_empty() {
+            self.end_orphaned_train(id);
+        }
         for status in &gone {
             let status = status.clone();
             self.emit(|_| FightEvent::StatusOff { unit: id, status });
@@ -3404,6 +3386,7 @@ impl<'r> Fight<'r> {
             return false;
         }
         self.units[id].statuses.retain(|s| s.def.id != status);
+        self.end_orphaned_train(id);
         let status = status.to_string();
         self.emit(|_| FightEvent::StatusOff { unit: id, status });
         true
@@ -3523,6 +3506,22 @@ impl<'r> Fight<'r> {
         }
     }
 
+    /// At equal strength a recurring short pulse must not erase a long
+    /// blessing. Refreshing the same status still uses the normal stack rules.
+    fn stronger_status(&self, holder: UnitId, def: &StatusDef, stat: Stat, duration: f32) -> bool {
+        let strength = |d: &StatusDef| {
+            d.mods.iter().filter(|m| m.stat == stat).map(|m| m.value).sum::<f32>().abs()
+        };
+        let new = strength(def);
+        self.units[holder].statuses.iter().any(|s| {
+            if s.def.group != def.group || s.def.id == def.id || s.ends <= self.t {
+                return false;
+            }
+            let held = strength(&s.def);
+            held > new + 1e-6 || ((held - new).abs() <= 1e-6 && s.ends > self.t + duration)
+        })
+    }
+
     fn apply_status(&mut self, user: UnitId, holder: UnitId, def: &StatusDef, ctx: Ctx) {
         if !self.units[holder].alive {
             return;
@@ -3535,27 +3534,10 @@ impl<'r> Fight<'r> {
         // member of the group gives way to a stronger one or blocks a weaker one.
         if let Some(g) = &def.group {
             let group = &self.rules.combat.stacking[g.as_str()];
-            if let Some(stat) = group.stat {
-                let strength = |d: &StatusDef| -> f32 {
-                    d.mods
-                        .iter()
-                        .filter(|m| m.stat == stat)
-                        .map(|m| m.value)
-                        .sum::<f32>()
-                        .abs()
-                };
-                let new = strength(&def);
-                let held = self.units[holder]
-                    .statuses
-                    .iter()
-                    .filter(|s| s.def.group.as_deref() == Some(g.as_str()) && s.def.id != def.id)
-                    .map(|s| strength(&s.def))
-                    .fold(0.0_f32, f32::max);
-                if held > new + 1e-6 {
-                    let id = def.id.clone();
-                    self.say(|| format!("{id} does not take hold (a stronger one is up)"));
-                    return;
-                }
+            if group.stat.is_some_and(|stat| self.stronger_status(holder, &def, stat, duration)) {
+                let id = def.id.clone();
+                self.say(|| format!("{id} does not take hold (a stronger or longer effect is up)"));
+                return;
             }
             let g = g.clone();
             self.units[holder]
@@ -3626,6 +3608,7 @@ impl<'r> Fight<'r> {
             status,
             from: user,
         });
+        self.start_train(holder, &def);
         if def.cc == Some(Cc::Charm) && self.foes(holder, user) {
             self.charm(user, holder);
         }
@@ -3646,7 +3629,7 @@ impl<'r> Fight<'r> {
     /// pet until the charm ends ([`Fight::free_charmed`]). An earlier pet
     /// goes: a summon is dismissed, a charmed mob is let go.
     fn charm(&mut self, owner: UnitId, id: UnitId) {
-        if let Some(old) = self.pet_of(owner) {
+        for old in self.major_pets(owner).collect::<Vec<_>>() {
             self.dismiss_pet(old);
         }
         self.disengage(id);
@@ -3660,8 +3643,7 @@ impl<'r> Fight<'r> {
         u.team = team;
         u.owner = Some(owner);
         u.orders = Default::default();
-        self.units[owner].pet = Some(id);
-        self.refresh_pet_boon(owner);
+        self.bind_pet(owner, id);
         if self.units[owner].engaged {
             self.join_combat(id);
         }
@@ -3683,13 +3665,8 @@ impl<'r> Fight<'r> {
         let Some(c) = self.units[id].charmed.take() else {
             return;
         };
+        self.unbind_pet(id);
         let owner = self.units[id].owner.take();
-        if let Some(o) = owner {
-            if self.units[o].pet == Some(id) {
-                self.units[o].pet = None;
-                self.refresh_pet_boon(o);
-            }
-        }
         let u = &mut self.units[id];
         u.statuses.retain(|s| s.def.cc != Some(Cc::Charm));
         u.side = c.side;
@@ -4149,7 +4126,7 @@ impl<'r> Fight<'r> {
         self.units[target].metrics.damage_taken += dealt as f64;
         // Threat.
         // Hitting back by itself while a pet fights is no attack its owner chose.
-        let reflex = ctx.auto && self.units[user].swings == Swings::Defend && self.pet_of(user).is_some();
+        let reflex = ctx.auto && self.units[user].swings == Swings::Defend && self.pets_of(user).next().is_some();
         if !self.unnoticed(user) && !reflex {
             let threat = self.damage_threat(user, dealt, ctx.threat_mult);
             self.add_threat(target, user, threat);
@@ -4203,12 +4180,6 @@ impl<'r> Fight<'r> {
                 self.fire_procs(credited, target, Trigger::OnKill, ctx);
             }
         }
-    }
-
-    /// Whose pet `id` is now (a summon or a charmed mob), if anyone's.
-    fn pet_owner(&self, id: UnitId) -> Option<UnitId> {
-        let owner = self.units[id].owner?;
-        (self.units[owner].pet == Some(id)).then_some(owner)
     }
 
     fn damage_threat(&self, user: UnitId, damage: f32, factor: f32) -> f32 {
@@ -4411,7 +4382,6 @@ impl<'r> Fight<'r> {
             if !self.units[id].alive {
                 continue;
             }
-            self.count_foes(id);
             self.finish_cast(id);
             self.tick_statuses(id);
             // The dead do not mend.
@@ -4616,6 +4586,7 @@ impl<'r> Fight<'r> {
         let before = self.units[id].statuses.len();
         self.units[id].statuses.retain(|s| s.ends > now);
         if before != self.units[id].statuses.len() {
+            self.end_orphaned_train(id);
             self.say(|| "a status fades".to_string());
         }
         if self.units[id].charmed() && (self.pet_owner(id).is_none() || self.charm_remaining(id).is_none()) {
@@ -4630,8 +4601,8 @@ impl<'r> Fight<'r> {
         let dt = self.dt;
         let combat = self.units[id].engaged;
         let recovery = self.recovery_factor(id);
-        let rp = (1.0 + self.units[id].sheet.regen_pct + self.stat(id, Stat::RegenPct)).max(0.0)
-            * recovery;
+        let primary = self.regen_factor(id, true);
+        let secondary = if self.units[id].sheet.pools.len() > 1 { self.regen_factor(id, false) } else { 0. };
         let u = &self.units[id];
         let in_fight = combat.then_some(u.sheet.level);
         // Flat regeneration (gear's "per 5 s"), per pool, read before the pools are borrowed.
@@ -4644,6 +4615,7 @@ impl<'r> Fight<'r> {
         let u = &mut self.units[id];
         for (i, p) in u.sheet.pools.iter().enumerate() {
             let max = u.sheet.pool_max[&p.resource];
+            let rp = if i == 0 { primary } else { secondary };
             let rate = Recovery::new(p, max, rp, &self.rules.combat, in_fight, u.meditating);
             if let Some(cur) = u.pools.get_mut(&p.resource) {
                 let mut v = (rate.per_second(*cur, max) + flat.get(i).copied().unwrap_or(0.0)) * dt;
@@ -4657,7 +4629,9 @@ impl<'r> Fight<'r> {
                         v -= p.decay_rest * dt;
                     }
                 }
-                *cur = (*cur + v).clamp(0.0, max);
+                // On the primary pool only cap after songs and pets have
+                // spent this tick's recovery, including at the break-even point.
+                *cur = if i == 0 { (*cur + v).max(0.) } else { (*cur + v).clamp(0., max) };
                 full &= !p.starts_full || *cur >= max;
             }
         }
@@ -4689,6 +4663,15 @@ impl<'r> Fight<'r> {
             }
         }
         self.pay_upkeep(id);
+        self.pay_pet_upkeep(id);
+        let u = &mut self.units[id];
+        if let Some(p) = u.sheet.pools.first() {
+            if let Some(cur) = u.pools.get_mut(&p.resource) {
+                let max = u.sheet.pool_max[&p.resource];
+                *cur = cur.min(max);
+                full &= !p.starts_full || *cur >= max;
+            }
+        }
         full
     }
 
@@ -5108,7 +5091,7 @@ impl<'r> Fight<'r> {
             return;
         }
         if u.swings == Swings::Defend
-            && !self.units[t].holds_threat(id, self.pet_of(id))
+            && !self.holds_family_threat(t, id)
             && !self.unnoticed(id)
         {
             return;
@@ -5754,7 +5737,6 @@ mod tests {
                 unresistable: true,
                 form: None,
                 pastime: None,
-                outnumbered: 0.0,
             },
         );
         let _ = f.take_events();

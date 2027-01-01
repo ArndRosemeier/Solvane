@@ -468,7 +468,7 @@ mod tests {
         let water = cells("summon_water_elemental");
         assert_eq!(water[4], "3 s");
         assert!(water[5].is_empty());
-        assert_eq!(water[6], "65 Mana");
+        assert_eq!(water[6], "25 Mana");
         assert!(!water[10].contains("cooldown"));
         let row = |id: &str| cells(id).join(" ");
         assert!(row("mend_elemental").contains("Requires a living pet"));

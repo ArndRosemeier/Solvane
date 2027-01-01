@@ -77,17 +77,18 @@ pub(super) fn cast_until(
 }
 
 #[test]
-fn pastimes_replace_each_other_without_taking_a_pet_slot() {
+fn pastimes_replace_each_other_without_taking_the_major_pet_slot() {
     let mut f = world();
     let mut sheet = player("necromancer", 60);
     rules().add_utilities(&mut sheet, "necromancer", 60).unwrap();
     let me = f.add_unit(sheet, Side::Players, 0.);
     let pet = f.restore_pet(me, "bone_servant").unwrap();
-    for a in ["funeral_procession", "borrowed_bones"] {
+    for (a, count) in [("funeral_procession", 4), ("borrowed_bones", 1)] {
         assert!(f.unit(me).ability(a).unwrap().effects.appearance().is_some());
         cast_until(&mut f, me, a, None, |f| f.has_tag(me, a));
         assert_eq!(f.pet_of(me), Some(pet));
-        assert_eq!(f.units.len(), 2);
+        assert_eq!(f.pets_of(me).count(), count);
+        assert_eq!(f.alive_units.len(), count + 1);
     }
     assert!(!f.has_tag(me, "funeral_procession"));
     assert!(f.has_tag(me, "invisible_undead"));
@@ -574,10 +575,8 @@ fn mana_twitch_and_the_mana_chorus_feed_an_allys_mana() {
     for _ in 0..(3.2 / 0.05) as usize {
         f.step();
     }
-    assert!(
-        f.unit(cleric).pool(Resource::Mana) > 0.015 * max,
-        "a pulse reached the cleric"
-    );
+    assert_eq!(f.stat(cleric, Stat::PrimaryRegenPct), 0.2);
+    assert!(f.unit(cleric).pool(Resource::Mana) < 0.015 * max, "no flat mana pulse");
 }
 
 #[test]

@@ -452,7 +452,7 @@ pub struct Publisher {
     mobs: BTreeMap<UnitId, MobNet>,
     /// Mobs that were awake (`!m.gone`) on the previous snapshot or tick.
     awake_last: BTreeSet<UnitId>,
-    /// Non-mob units (players, departed players, pets).
+    /// Non-mob units (players, departed players, pets until their final state).
     non_mobs: BTreeSet<UnitId>,
     /// Gone mobs whose final `UnitMirror` waits for the next `due_far` tick.
     pending_units: BTreeSet<UnitId>,
@@ -672,6 +672,11 @@ impl Publisher {
         // Pets move only through their mirror, so send it at the full
         // rate, even across a teleport or a departing owner's last tick.
         let pet = m.owner.is_some();
+        // Each summon gets a new id. Keep the final state for snapshots, but
+        // never rebuild a mirror every tick for a long-gone procession.
+        if pet && m.dead && host.fight.unit(u).pet_kind().is_some() {
+            self.non_mobs.remove(&u);
+        }
         let moved_only = !pet
             && self.units[u].as_ref().is_some_and(|o| {
                 o.pos != m.pos
@@ -1581,6 +1586,37 @@ impl WorldSnap {
 mod tests {
     use super::*;
     use crate::host::{Motion, OpenGround};
+
+    #[test]
+    fn a_released_pet_sends_its_last_state_then_leaves_the_tick() {
+        let rules = solvane_rules::test_rules();
+        let mut host = Host::new(rules, OpenGround, "Downs", vec![]);
+        let me = host.join_as("Ava", Kit::new("magician", "elf", 1), [0.; 3], 0.).unwrap();
+        let owner = host.player(me).unwrap().unit;
+        let older = host.fight.restore_pet(owner, "earth_elemental").unwrap();
+        let newer = host.fight.restore_pet(owner, "fire_elemental").unwrap();
+        let mut publisher = Publisher::new();
+        let snap = publisher.snapshot(&host, 0.);
+        let mut guest = Host::from_snapshot(rules, OpenGround, "Downs", vec![], None, &snap, me).unwrap();
+        host.fight.release_one(owner, older);
+        let tick = publisher.tick(&host, &[], 0.);
+        guest.apply_tick(&tick, me).unwrap();
+        assert!(!guest.fight.unit(older).alive());
+        assert!(!publisher.non_mobs.contains(&older));
+        assert!(publisher.non_mobs.contains(&newer));
+        let snap = publisher.snapshot(&host, 0.);
+        let late = Host::from_snapshot(rules, OpenGround, "Downs", vec![], None, &snap, me).unwrap();
+        assert_eq!(late.fight.pets_of(owner).collect::<Vec<_>>(), [newer]);
+        // Only a casualty starts a death clip, even on another screen.
+        host.fight.harm(newer, host.fight.max_hp(newer), solvane_rules::fight::Cause::Swing);
+        host.tick();
+        let events = host.take_events();
+        guest.apply_tick(&publisher.tick(&host, &events, 0.), me).unwrap();
+        for screen in [&host, &guest] {
+            assert!(!screen.recent_deaths().any(|(_, id)| id == older));
+            assert!(screen.recent_deaths().any(|(_, id)| id == newer));
+        }
+    }
 
     /// Who jumps or falls is off the ground on the other screens too, and it
     /// costs no resend of all they carry.

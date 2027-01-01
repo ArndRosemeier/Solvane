@@ -728,7 +728,7 @@ fn caught_fighting(
     zone: &HazardZone,
     [friend, foe]: [f32; 2],
 ) -> Vec<(solvane_rules::UnitId, f32)> {
-    let pets: Vec<_> = live.iter().filter_map(|&(_, unit, _)| fight.pet_of(unit)).collect();
+    let pets: Vec<_> = live.iter().flat_map(|&(_, unit, _)| fight.pets_of(unit)).collect();
     let inside = |id: &solvane_rules::UnitId| {
         let u = fight.unit(*id);
         u.alive() && u.engaged() && zone.contains(u.pos())
