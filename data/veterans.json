@@ -1,5 +1,5 @@
 {
-  "note": "Veterans (Arnd, 2026-12-18): rare, tougher versions of ordinary mobs of the world's planned camps, at every level. Each time such a mob comes into the world (the world's start, each respawn) it is a veteran at `chance`; then it has the Veteran rank (mobs.json ranks: hit points, damage, XP; loot.json ranks: better drops), a generated name and a keepsake on its body, and it roams a ring of points round its camp instead of keeping to its camp's spots. Nothing is authored per veteran: the generator (rules/src/veterans.rs) builds names from a family's style and word lists (a family's lists replace the style's of the same key), and the keepsake from the style's bases. Forms: `{key}` is a word from list `key` as written, `{Key}` the same with a capital; `owner` is how the keepsake names it (`{owner}'s {base}`). `*` in bases: any base but mount tack; a looter's class gets a base it can use where there is one. `never`: families that never turn veteran (game animals).",
+  "note": "Veterans (Arnd, 2026-12-18): rare, tougher versions of ordinary mobs of the world's planned camps, at every level. Each time such a mob comes into the world (the world's start, each respawn) it is a veteran at `chance`; then it has the Veteran rank (mobs.json ranks: hit points, damage, XP; loot.json ranks: better drops), a generated name and a keepsake on its body, and it roams a ring of points round its camp instead of keeping to its camp's spots. Nothing is authored per veteran: the generator (rules/src/veterans.rs) builds names from a family's style and word lists (a family's lists replace the style's of the same key), and the keepsake from the style's bases (how good it is: loot.json `good_finds`). Forms: `{key}` is a word from list `key` as written, `{Key}` the same with a capital; `owner` is how the keepsake names it (`{owner}'s {base}`). `*` in bases: any base but mount tack; a looter's class gets a base it can use where there is one. `never`: families that never turn veteran (game animals).",
   "chance": 0.02,
   "ranks": ["minion", "standard"],
   "size": 1.12,
@@ -13,8 +13,7 @@
     "stall_s": 6
   },
   "keepsake": {
-    "name": "{owner}'s {base}",
-    "rarity": {"uncommon": 0.72, "rare": 0.24, "exquisite": 0.04}
+    "name": "{owner}'s {base}"
   },
   "never": ["game", "small_game"],
   "styles": {

@@ -611,10 +611,10 @@ impl QuestUi {
                 let mut text = format!("Reward: {:.0} XP, {}", r.xp * self.xp_rate, coin_text(r.coin));
                 if q.daily { text.push_str(" · Daily bounty"); }
                 if q.equipment {
-                    if let Some(solvane_rules::world_rules::ItemReward::Roll { choice, rarity }) =
+                    if let Some(solvane_rules::world_rules::ItemReward::Roll { choice, rarity, craft }) =
                         self.rules.quests.rewards.item.get(&q.size)
                     {
-                        text.push_str(&format!(", choose 1 of {choice} {rarity:?} items (Lv {})", q.level));
+                        text.push_str(&format!(", choose 1 of {choice} {} items (Lv {})", crate::item_view::grade_name(*rarity, craft.unwrap_or_default()).to_lowercase(), q.level));
                     }
                 }
                 if let Some(keepsake) = q.keepsake {

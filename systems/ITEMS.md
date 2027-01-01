@@ -75,11 +75,12 @@ See the [treasure and enchanted equipment plan](TREASURE_PLAN.md) for current an
   property or seeded item. Guards: `rules/src/fight/gear_stat_tests.rs`,
   `rules/tests/worn_effects.rs`.
 - **What a kind of thing does by itself** (`items.json` base `property`, 2026-12-20): jewellery,
-  cloaks and class focus items have no armour or damage, so a plain one (Common up to the
-  `mundane` item level) used to do nothing. Their property is on every item of the base, plain
-  ones too, worth `property_share` of a Common item's budget in its slot (1.0: about what armour
-  is to an armour piece), not taken from the rolled budget, and worked out when worn
-  (`Rules::item_property`), so old items have it too and the tooltip shows it. Never an
+  cloaks and class focus items have no armour or damage, so a plain one would do nothing. Their
+  property is on every item of the base, plain ones too, worth its share of a Common item's budget
+  in its slot, more on a better made one (`Rules::craft_mult`), not taken from the rolled budget, and
+  worked out when worn (`Rules::item_property`), so old items have it too and the tooltip shows it.
+  Casters' weapons give spell power and cloth a little mana in the same way, as a blade has its edge
+  and plate its armour. Never an
   attribute. Reliquary: bane on the undead and disease resist; charm: luck (crit); amulet: arcane
   and shadow resist; torc: health; band: healing received; signet: poise; woven mantle: stealth;
   pelt cloak: cold resist and health over time; the focus items one each for their classes

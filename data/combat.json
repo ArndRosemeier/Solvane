@@ -233,6 +233,7 @@
   ],
   "attributes": {
     "baseline": 10,
+    "own_share": 0.7,
     "effects": {
       "str": [
         {
@@ -334,7 +335,7 @@
         "crit": 2.5
       }
     },
-    "note": "Three attributes (Arnd, 2026-12-07): STR, Cunning and Resonance (RES). Every point above the baseline gives what `effects` lists, at level L (`per_point` is a + b·L). Each class names a profile in its file (`attribute_profile`); a profile multiplies the effects (missing = 1), so every attribute is worth something to every class: a caster's STR goes mostly into health, a fighter's RES all into magic avoidance (resist_all and cc_resist). finesse_attack_power counts only with a bow, two weapons or bare fists (archery, Rogue, Monk); crit is weapon and spell crit; haste is attack and cast speed; cc_duration lengthens Mez and reduces early Charm breaks; cc_resist lowers the chance hostile Mez, Fear, Charm and Silence land on it (`cc.resisted`). Mobs have no attributes."
+    "note": "Three attributes (Arnd, 2026-12-07): STR, Cunning and Resonance (RES). Every point above the baseline gives what `effects` lists, at level L (`per_point` is a + b·L). Each class names a profile in its file (`attribute_profile`); a profile multiplies the effects (missing = 1), so every attribute is worth something to every class: a caster's STR goes mostly into health, a fighter's RES all into magic avoidance (resist_all and cc_resist). finesse_attack_power counts only with a bow, two weapons or bare fists (archery, Rogue, Monk); crit is weapon and spell crit; haste is attack and cast speed; cc_duration lengthens Mez and reduces early Charm breaks; cc_resist lowers the chance hostile Mez, Fear, Charm and Silence land on it (`cc.resisted`). Mobs have no attributes. `own_share`: plain gear holds no attributes (Arnd, 2027-01-01), so a character grows them itself: this share of a full plain kit's budget points at its level, less those of level 1, split by the class's gear weights."
   },
   "threat_damage": 1.0,
   "threat_heal": 0.45,

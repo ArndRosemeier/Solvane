@@ -71,6 +71,7 @@ fn item(base: &str) -> Item {
     rules()
         .loot(&crate::loot::LootSource::Exact(&ItemSpec {
                 base: base.into(),
+                craft: None,
                 rarity: Rarity::Common,
                 ilvl: 10,
                 region: None,

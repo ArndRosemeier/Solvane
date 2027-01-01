@@ -54,6 +54,7 @@ fn early_weapon_rolls_beat_even_a_top_quality_starter_in_the_right_skill() {
             .loot(
                 &solvane_rules::LootSource::Exact(&solvane_rules::ItemSpec {
                     base: starter.base.clone(),
+                    craft: None,
                     rarity: starter.rarity,
                     ilvl: starter.ilvl,
                     quality: Some(r.items.quality.drop[1]),

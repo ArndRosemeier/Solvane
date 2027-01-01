@@ -7,7 +7,7 @@
     "steep": 1.4,
     "low": 0.5,
     "high": 2.0,
-    "note": "Cunning is the attribute `dex`. `ordinary` is what class, level and usual gear give on average at level L (a + b·L). Cunning from gear and buffs counts by the share `gear`, and never for more than `gear_most` of the ordinary amount, so nobody carries a second set of clothes for searching. Sharpness = (cunning ÷ ordinary) to the power `steep`, kept between `low` and `high`: low cunning halves a distance, high cunning doubles it."
+    "note": "Cunning is the attribute `dex`. `ordinary` is what class, level and usual gear give on average at level L (a + b·L). What one gains by practice instead of by gear (combat.json own_share) does not count. Cunning from gear and buffs counts by the share `gear`, and never for more than `gear_most` of the ordinary amount, so nobody carries a second set of clothes for searching. Sharpness = (cunning ÷ ordinary) to the power `steep`, kept between `low` and `high`: low cunning halves a distance, high cunning doubles it."
   },
   "reach_m": 1.5,
   "reach_note": "Within arm's reach everybody notices everything: no distance is ever shorter than this.",

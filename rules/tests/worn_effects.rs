@@ -12,6 +12,7 @@ use solvane_rules::test_rules as rules;
 fn plain(base: &str, ilvl: u32) -> solvane_rules::Item {
     let spec = ItemSpec {
         base: base.into(),
+        craft: None,
         rarity: Rarity::Common,
         ilvl,
         region: None,

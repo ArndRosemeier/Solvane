@@ -109,6 +109,7 @@ fn seeker_works_on_real_blades_at_every_tier() {
         }
         let spec = ItemSpec {
             base: base.id.clone(),
+            craft: None,
             rarity: Rarity::Uncommon,
             ilvl: 5,
             region: None,

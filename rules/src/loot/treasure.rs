@@ -1,5 +1,6 @@
-//! Discovery chests reserve an enchanted item independently of kill tables.
-//! Select the aspect first so adding more sword models does not dilute boots.
+//! Discovery chests: always something good (Arnd, 2027-01-01), by odds of their own
+//! (`loot.json` → `treasure`). In an enchanted find the enchantment is chosen first,
+//! so that adding more sword models does not dilute boots.
 use super::*;
 use crate::load::err;
 
@@ -79,13 +80,6 @@ impl Rules {
     }
 
     pub(crate) fn validate_treasure(&self) -> Result<(), LoadError> {
-        let rarities = &self.loot.treasure_rarity;
-        if rarities.is_empty()
-            || rarities.keys().any(|r| *r <= Rarity::Common)
-            || !rarities.values().all(|w| w.is_finite() && *w > 0.)
-        {
-            return err("loot.json treasure_rarity needs positive weights at Uncommon or better");
-        }
         if !self
             .loot
             .aspects
@@ -97,62 +91,46 @@ impl Rules {
         Ok(())
     }
 
-    /// The caller supplies the site's stable seed and local level. An unknown
-    /// region gets neutral weights. The validated pool always has a legal base.
-    pub(super) fn treasure_gear(
-        &self,
-        level: u32,
-        seed: u64,
-        region: &str,
-    ) -> Result<Item, LoadError> {
-        let region = self
-            .loot
-            .regions
-            .iter()
-            .find(|r| r.id == region && r.kind == "region");
+    /// The caller supplies the site's stable seed and local level. `great`: the chest at
+    /// a dungeon's end. An unknown region gets neutral weights.
+    pub(super) fn treasure_gear(&self, level: u32, seed: u64, region: &str, great: bool) -> Result<Item, LoadError> {
+        let region = (self.loot.regions.iter()).find(|r| r.id == region && r.kind == "region");
         let mut rng = Rng::new(seed);
-        let aspects: Vec<_> = self
-            .loot
-            .aspects
-            .iter()
-            .filter_map(|a| {
-                let weight = a.treasure_weight?;
-                Some((a, weight * a.regional_weight(region.as_slice())))
-            })
-            .collect();
-        let ai = pick(&mut rng, &aspects)
-            .ok_or_else(|| LoadError("no treasure aspect can drop".into()))?;
-        let aspect = aspects[ai].0;
-        let bases: Vec<_> = self
-            .items
-            .bases
-            .iter()
-            .filter(|b| b.drops && self.aspect_allowed(aspect, b))
+        let odds = if great { &self.loot.treasure.great } else { &self.loot.treasure.chest };
+        let (rarity, craft) = pick_good(&mut rng, odds);
+        let aspect = match self.items.rarities[&rarity].enchanted {
+            true => Some(self.treasure_aspect(region, &mut rng)?),
+            false => None,
+        };
+        let bases: Vec<_> = (self.items.bases.iter())
+            .filter(|b| b.drops && aspect.is_none_or(|a| self.aspect_allowed(a, b)))
             .collect();
         let base = bases[(rng.next_u64() % bases.len() as u64) as usize];
-        let rarity: Vec<_> = self
-            .loot
-            .treasure_rarity
-            .iter()
-            .map(|(&r, &w)| (r, w))
-            .collect();
-        let ri = pick(&mut rng, &rarity)
-            .ok_or_else(|| LoadError("no treasure rarity can drop".into()))?;
         let spec = ItemSpec {
             base: base.id.clone(),
-            rarity: rarity[ri].0,
+            rarity: self.good_on(base, rarity),
             ilvl: level.clamp(1, self.items.ilvl_max),
             region: region.map(|r| r.id.clone()),
             lineage: None,
             quality: None,
             crafted: false,
+            craft: Some(craft),
             class: None,
         };
-        // Same budget, materials, Magic/Silver threshold and affixes as any
-        // other item. Only the reserved enchantment replaces the usual roll.
+        // Made like any other item; only the chosen enchantment replaces the usual one.
         let mut item = self.build_item(&spec, rng.next_u64())?;
-        item.aspect = Some(aspect.id.clone());
+        if let Some(a) = aspect {
+            item.aspect = Some(a.id.clone());
+        }
         Ok(item)
+    }
+
+    fn treasure_aspect(&self, region: Option<&RegionDef>, rng: &mut Rng) -> Result<&AspectDef, LoadError> {
+        let aspects: Vec<_> = (self.loot.aspects.iter())
+            .filter_map(|a| Some((a, a.treasure_weight? * a.regional_weight(region.as_slice()))))
+            .collect();
+        let i = pick(rng, &aspects).ok_or_else(|| LoadError("no treasure aspect can drop".into()))?;
+        Ok(aspects[i].0)
     }
 }
 
@@ -162,13 +140,13 @@ mod tests {
     use std::collections::BTreeSet;
 
     #[test]
-    fn treasure_is_enchanted_at_level_one_and_respects_each_exact_slot() {
+    fn a_great_chest_is_enchanted_at_level_one_and_respects_each_exact_slot() {
         let r = crate::test_rules();
         let mut found = BTreeSet::new();
         for seed in 0..96 {
-            let item = r.treasure_gear(1, seed, "veridia").unwrap();
-            assert_eq!(item, r.treasure_gear(1, seed, "veridia").unwrap());
-            assert_ne!(item.rarity, Rarity::Common);
+            let item = r.treasure_gear(1, seed, "veridia", true).unwrap();
+            assert_eq!(item, r.treasure_gear(1, seed, "veridia", true).unwrap());
+            assert!(item.rarity >= Rarity::Exquisite);
             assert_eq!(item.required_level, 1);
             let a = r.item_aspect(&item).unwrap();
             assert!(a.treasure_weight.is_some());
@@ -183,7 +161,12 @@ mod tests {
         }
         assert!(found.contains("springheel") && found.contains("emberstride"));
         assert!(found.contains("halfling_disguise") && found.contains("treasure_seeker"));
-        let mut illegal = r.treasure_gear(50, 42, "unmapped-region").unwrap();
+        // Any other chest: always something good, enchanted about one time in five.
+        let chests: Vec<Item> = (0..300).map(|s| r.treasure_gear(9, s, "veridia", false).unwrap()).collect();
+        assert!(chests.iter().all(|i| i.good()));
+        let enchanted = chests.iter().filter(|i| r.item_aspect(i).is_some()).count();
+        assert!((40..80).contains(&enchanted), "{enchanted} of 300");
+        let mut illegal = r.treasure_gear(50, 42, "unmapped-region", true).unwrap();
         illegal.slot = Slot::OffHand;
         illegal.base = "hand_torch".into();
         illegal.aspect = Some("cinderward".into());

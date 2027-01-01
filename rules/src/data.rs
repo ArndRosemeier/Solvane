@@ -1382,6 +1382,14 @@ pub struct ClassDef {
     pub utility_spells: Vec<Ability>,
 }
 
+impl ClassDef {
+    /// What the calling itself gives of `attr` at `level`: its start and its growth.
+    /// (What practice adds to that: [`crate::Rules::own_points`].)
+    pub fn gift(&self, attr: Attr, level: u32) -> f32 {
+        self.attributes[&attr] + self.attribute_growth[&attr] * (level.max(1) as f32 - 1.0)
+    }
+}
+
 /// A class trait the player always has from `level`: its status goes on
 /// through the one effects seam as a toggle (`Sheet::passives`).
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -1907,6 +1915,9 @@ pub struct DeltaRow {
 pub struct AttrEffects {
     /// Attribute value with no bonus.
     pub baseline: f32,
+    /// Share of a plain kit's budget points a character grows as its own
+    /// attributes ([`crate::Rules::own_points`]): plain gear holds none.
+    pub own_share: f32,
     /// What one point above the baseline gives, per attribute.
     pub effects: BTreeMap<Attr, Vec<AttrEffect>>,
     /// Per profile, a multiplier on each effect (missing = 1).

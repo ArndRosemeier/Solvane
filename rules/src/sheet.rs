@@ -363,19 +363,33 @@ impl Rules {
         m / (1.0 - m) * (c.armor_c + c.armor_l * level)
     }
 
-    /// Weapon DPS of a weapon at `ilvl` and `rarity` held in `style`.
-    pub fn weapon_dps(
-        &self,
-        ilvl: u32,
-        rarity: Rarity,
-        style: WeaponStyle,
-    ) -> Result<f32, LoadError> {
+    /// Weapon DPS of an ordinary weapon at `ilvl` held in `style`.
+    pub fn weapon_dps(&self, ilvl: u32, style: WeaponStyle) -> Result<f32, LoadError> {
         let it = &self.items;
         let hand = it
             .hand
             .get(style.key())
             .ok_or_else(|| LoadError(format!("items.json: hand has no `{}`", style.key())))?;
-        Ok(it.weapon_dps.at(ilvl as f32) * it.rarities[&rarity].weapon * hand)
+        Ok(it.weapon_dps.at(ilvl as f32) * hand)
+    }
+
+    /// How well a kit of `rarity` is made on average, and the share of its pieces that are of
+    /// that rarity at all: the rest are plain (`items.json` → `kits`).
+    fn kit_make(&self, rarity: Rarity) -> (f32, f32) {
+        let own = self.craft_mult(self.items.rarities[&rarity].craft);
+        if rarity < Rarity::Common {
+            return (own, 1.0);
+        }
+        let magic = self.items.kits.magic[&rarity];
+        (magic * own + (1.0 - magic) * self.craft_mean(&self.items.kits.craft, |c| c.mult), magic)
+    }
+
+    /// The points of `attr` a character of `class` has of itself at `level`: what it starts
+    /// with, what each level adds, and its share of `own_share` (`combat.json` → `attributes`).
+    pub fn own_points(&self, cl: &crate::data::ClassDef, attr: Attr, level: u32) -> f32 {
+        let grown = self.kit_budget(level, Rarity::Common) - self.kit_budget(1, Rarity::Common);
+        cl.gift(attr, level)
+            + grown * self.combat.attributes.own_share * cl.gear_weights.get(&attr).copied().unwrap_or(0.0)
     }
 
     /// Budget points of a full kit at one item level and rarity, as the gear
@@ -449,8 +463,8 @@ impl Rules {
         self.player_sheet_with(class, race, level, &g, difficulty)
     }
 
-    /// A full kit picked for `class`: [`Rules::model_gear`] with the rest of
-    /// each item's budget (the affix part, which the model leaves out) also
+    /// A kit picked for `class`: [`Rules::model_gear`] with the rest of
+    /// the magic pieces' budget (what raises no attribute, which the model leaves out) also
     /// spent on the class's attributes at their price. The whole budget
     /// counts, so a better grade is always better for the class (the model
     /// alone gave a warrior more from Common than from Rare, Arnd
@@ -470,9 +484,6 @@ impl Rules {
         Ok(g)
     }
 
-    /// The simulator's gear model as a [`GearSum`]: a full kit at one iLvl and rarity; the
-    /// rarity's `attribute_share` of its budget becomes primary attributes split by the
-    /// class's gear weights; armour and weapon follow the class's armour weight and style.
     /// The pool of `resource` a player of `class` has at `level` in the usual
     /// gear for its level (the model kit, Uncommon at its level), before its
     /// people's points: what `pct_of_base` costs are measured against, so a
@@ -490,7 +501,7 @@ impl Rules {
             let baseline = self.combat.attributes.baseline;
             for (a, d, rate) in self.class_attr_rates(class, level)? {
                 if d == Derived::MaxMana {
-                    let points = cl.attributes[&a] + cl.attribute_growth[&a] * (lv - 1.0) + gear.attrs[&a];
+                    let points = self.own_points(cl, a, level) + gear.attrs[&a];
                     pool += (points - baseline).max(0.0) * rate;
                 }
             }
@@ -518,6 +529,10 @@ impl Rules {
         Ok(())
     }
 
+    /// The simulator's gear model as a [`GearSum`]: what a character usually wears in gear of
+    /// one iLvl and rarity (`items.json` → `kits`: some pieces are of that rarity, the rest plain).
+    /// The rarity's `attribute_share` of the magic pieces' budget becomes primary attributes split
+    /// by the class's gear weights; armour and weapon follow its armour weight and style.
     pub fn model_gear(
         &self,
         class: &str,
@@ -533,7 +548,9 @@ impl Rules {
             .get(&crate::items::ItemStat::Str)
             .ok_or_else(|| LoadError("items.json: stats needs `str`".into()))?
             .cost;
+        let (made, magic) = self.kit_make(gear.rarity);
         let gear_points = self.kit_budget(gear.ilvl, gear.rarity)
+            * magic
             * self.items.rarities[&gear.rarity].attribute_share
             / attr_cost;
         let mut attrs = BTreeMap::new();
@@ -546,8 +563,8 @@ impl Rules {
         let mit = c.armor_weights[cl.armor.key()];
         Ok(GearSum {
             attrs,
-            armor: self.armor_for(mit, lv),
-            weapon_dps: self.weapon_dps(gear.ilvl, gear.rarity, cl.weapon.style)?,
+            armor: self.armor_for(mit, lv) * made,
+            weapon_dps: self.weapon_dps(gear.ilvl, cl.weapon.style)? * made,
             delay: cl.weapon.delay,
             weapon_type: cl.weapon.damage_type,
             // Uncommon or better from iLvl 15 carries the Magic/Silver tag (06 §3.2).
@@ -557,7 +574,7 @@ impl Rules {
             close: match &cl.weapon.close {
                 Some(c) => Some(CloseArms {
                     within: c.within,
-                    weapon_dps: self.weapon_dps(gear.ilvl, gear.rarity, c.style)?,
+                    weapon_dps: self.weapon_dps(gear.ilvl, c.style)? * made,
                     delay: c.delay,
                     weapon_type: c.damage_type,
                     magic_weapon: gear.ilvl >= 15 && gear.rarity > Rarity::Common,
@@ -583,14 +600,9 @@ impl Rules {
     ) -> Result<BTreeMap<Attr, f32>, LoadError> {
         let cl = self.class(class)?;
         let rc = self.race(race)?;
-        let lv = level as f32;
         Ok(ATTRS
             .iter()
-            .map(|&a| {
-                let v =
-                    cl.attributes[&a] + cl.attribute_growth[&a] * (lv - 1.0) + rc.attributes[&a];
-                (a, v)
-            })
+            .map(|&a| (a, self.own_points(cl, a, level) + rc.attributes[&a]))
             .collect())
     }
 

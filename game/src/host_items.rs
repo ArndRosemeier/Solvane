@@ -718,7 +718,8 @@ mod tests {
             let drop = r.loot(&LootSource::Kill(&ctx), seed).unwrap();
             assert!(drop.items.len() <= 1);
             rolls.insert(drop.items.first().map(|item| {
-                assert!(!item.affixes.is_empty());
+                assert_eq!(item.stats.len(), item.lines.len());
+                assert!(!item.stats.is_empty());
                 item.seeded.clone().unwrap()
             }));
         }

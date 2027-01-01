@@ -3,12 +3,15 @@
 //! [`Rules::loot`]: each picks its bases from what the class can use
 //! (`kit_bases`) and builds them with the one assembler.
 
-use super::{Item, ItemSpec};
+use super::{Craft, Item, ItemSpec};
 use crate::data::{Rarity, WeaponStyle};
 use crate::inventory::{paperdoll_index, Inventory};
 use crate::items::Slot;
 use crate::load::{LoadError, Rules};
 use crate::rng::{hash_bytes, Rng};
+
+/// A new character's first things.
+const PLAIN: (Rarity, Craft) = (Rarity::Common, Craft::Ordinary);
 
 /// The paperdoll slot a class's own weapon sits in.
 fn weapon_slot(style: WeaponStyle) -> Slot {
@@ -83,7 +86,7 @@ impl Rules {
         &self,
         base: &str,
         ilvl: u32,
-        rarity: Rarity,
+        (rarity, craft): (Rarity, Craft),
         seed: u64,
     ) -> Result<Item, LoadError> {
         self.build_item(
@@ -95,6 +98,7 @@ impl Rules {
                 lineage: None,
                 quality: None,
                 crafted: false,
+                craft: Some(craft),
                 class: None,
             },
             seed,
@@ -113,7 +117,7 @@ impl Rules {
         if !q.equipment {
             return Ok(vec![]);
         }
-        let Some(ItemReward::Roll { choice, rarity }) = self.quests.rewards.item.get(&q.size)
+        let Some(ItemReward::Roll { choice, rarity, craft }) = self.quests.rewards.item.get(&q.size)
         else {
             return Err(LoadError(format!("no equipment tier for {}", q.id)));
         };
@@ -148,6 +152,7 @@ impl Rules {
                         lineage: None,
                         quality: None,
                         crafted: false,
+                        craft: *craft,
                         class: Some(class.to_owned()),
                     },
                     roll,
@@ -190,7 +195,7 @@ impl Rules {
             else {
                 continue;
             };
-            let piece = self.kit_piece(base, ilvl, Rarity::Common, seed)?;
+            let piece = self.kit_piece(base, ilvl, PLAIN, seed)?;
             if inventory.is_upgrade(self, &piece) {
                 return Ok(Some(piece));
             }
@@ -211,7 +216,7 @@ impl Rules {
         let mut rng = Rng::new(seed);
         let base = bases[(rng.next_u64() % bases.len() as u64) as usize];
         let ilvl = self.character.start.level;
-        let item = self.kit_piece(base, ilvl, Rarity::Common, rng.next_u64())?;
+        let item = self.kit_piece(base, ilvl, PLAIN, rng.next_u64())?;
         Ok((slot, item))
     }
 
@@ -241,7 +246,7 @@ impl Rules {
         let item = self.kit_piece(
             base,
             self.character.start.level,
-            Rarity::Common,
+            PLAIN,
             rng.next_u64(),
         )?;
         Ok(Some((Slot::MainHand, item)))
@@ -265,7 +270,7 @@ impl Rules {
         }
         let mut rng = Rng::new(seed);
         let base = bases[(rng.next_u64() % bases.len() as u64) as usize];
-        let mut item = self.kit_piece(base, ilvl, rarity, rng.next_u64())?;
+        let mut item = self.kit_piece(base, ilvl, (rarity, Craft::Ordinary), rng.next_u64())?;
         item.name = format!("Conjured {}", item.name);
         item.magic = true;
         item.conjured = true;
@@ -273,7 +278,8 @@ impl Rules {
         Ok(item)
     }
 
-    /// A full kit for `class` at `ilvl` and `rarity`, one item per paperdoll slot it can
+    /// What a character of `class` in `rarity` gear usually wears at `ilvl` (`items.json` →
+    /// `kits`: some pieces are of that rarity, the rest plain), one item per paperdoll slot it can
     /// fill (rings twice; a two-hander leaves the off hand empty), in paperdoll order
     /// ([`Inventory::wear_new`] puts them on). Same seed, same kit. Test characters and the
     /// gear-model pin use it.
@@ -295,7 +301,10 @@ impl Rules {
                 continue;
             }
             let base = bases[(rng.next_u64() % bases.len() as u64) as usize];
-            kit.push(self.kit_piece(base, ilvl, rarity, rng.next_u64())?);
+            let magic = rng.chance(self.items.kits.magic[&rarity]);
+            let craft = super::pick_craft(&mut rng, &self.items.kits.craft);
+            let kind = if magic || rarity < Rarity::Common { rarity } else { Rarity::Common };
+            kit.push(self.kit_piece(base, ilvl, (kind, craft), rng.next_u64())?);
         }
         Ok(kit)
     }
