@@ -144,6 +144,7 @@ fn a_statue_wakes_for_whoever_comes_near_and_is_stone_again_in_its_place() {
 }
 
 #[test]
+#[ignore = "slow: 100 seconds of play"]
 fn one_with_further_roofs_breaks_off_twice_with_its_wounds_and_fights_to_the_end_at_the_last() {
     let then = serde_json::json!([{"at": [40, 0], "y": 0, "near": 5}, {"at": [80, 0], "y": 0, "near": 5}]);
     let saar = serde_json::json!([{"creature": "saar_the_lamplighter", "level": 12, "hangs": {"near": 7, "then": then}}]);

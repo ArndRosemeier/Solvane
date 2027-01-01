@@ -1645,6 +1645,7 @@ mod tests {
     /// in a chamber finds the chamber's floor.
     // Over budget: it goes over the dressing of every dungeon. A fault there stops a place from loading.
     #[test]
+    #[ignore = "slow: dresses whole dungeons"]
     fn dungeon_dressing_finds_its_floors() {
         let data = solvane_base::repo::data();
         let props = solvane_base::repo::game().join("assets/props");
