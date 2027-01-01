@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""The fast tests, with Arnd's limits (2026-12-11): every fast test finishes in 100 ms or
-less, and the whole run in 2 minutes. A test over 100 ms is named with a warning, one over 300 ms
-fails the run (since 2026-12-29: a slightly slow test holds nothing up): make it lighter or mark
-it #[ignore = "slow: ..."] (the slow suite, run by hand: cargo test -- --ignored). A really
-important test may stay over the limit for a good reason (Arnd, 2026-12-22), written in the line
-right above its #[test]: `// Over budget: <reason>`. The run prints each one with its reason.
+"""The fast tests, with Arnd's limits. A test's time has three stages (2027-01-01): up to 10 ms
+is fine, up to 100 ms is flagged, and over 100 ms it has to leave the fast tests: make it lighter or
+mark it #[ignore = "slow: ..."] (the slow suite, run by hand: cargo test -- --ignored). That never
+fails the run, so the version still reaches Arnd; whoever sees the line moves the test next. A test
+that fails, or a whole run over 2 minutes, does fail it. A really important test may stay for a good
+reason (2026-12-22), written in the line right above its #[test]: `// Over budget: <reason>`. The run
+prints each one with its reason.
 
     python tools/fast_tests.py            # part of tools/check.py, the check of main after a merge
     python tools/fast_tests.py --opt1     # at the local dev opt-levels (the check builds at 0)
@@ -30,8 +31,11 @@ from itertools import chain
 from pathlib import Path
 
 CRATES = ["solvane_base", "solvane_rules", "solvane_sim", "solvane_coop", "solvane_server", "solvane_areas", "solvane_game", "solvane_song"]
+# Three stages (Arnd, 2027-01-01): up to 10 ms is fine, up to 100 ms is flagged, and a test over that
+# has to leave the fast tests. Its time alone never fails the check: the version still reaches Arnd.
+FINE_S = 0.010
 LIMIT_S = 0.100
-FAIL_S = 3 * LIMIT_S
+LEAVES = "has to leave the fast tests"  # tools/builder/build.py and merge.py look for these words
 # The fast build: the game's crates (rebuilt every run) and Engine with its wgpu (rebuilt whenever
 # the pin moves, nearly every merge) at opt-level 0, half the compile time.
 # Other dependencies keep opt-level 3 and come from the cache.
@@ -49,6 +53,7 @@ FAST_BUILD = [
     "profile.dev.debug=\"line-tables-only\"",
 ]
 BUDGET_S = 120.0
+FLAGGED = Path("target/fast_tests_flagged.txt")
 LINE = re.compile(r"^test (\S+) \.\.\. (\w+)(?: <([\d.]+)s>)?")
 
 
@@ -82,14 +87,13 @@ def run(name: str, exe: str, cwd: str):
 
 
 def alone(exe: str, cwd: str, test: str, reason: str | None) -> float:
-    """The best of up to five runs of a test on its own: what the test costs, not what
-    another program on the machine or a cold disk cache added to it. Two are enough for one that
-    only gets a warning: fifty of those run five times each cost more of the 2 minutes than all
-    the tests (1.197). One with a reason passes either way: once."""
+    """The best of up to three runs of a test on its own: what the test costs, not what
+    another program on the machine or a cold disk cache added to it. One with a reason stays
+    either way: once."""
     best = float("inf")
-    for n in range(5):
+    for _ in range(3):
         best = min(best, alone_once(exe, cwd, test))
-        if reason or best <= LIMIT_S or n > 0 and best <= FAIL_S:
+        if reason or best <= LIMIT_S:
             break
     return best
 
@@ -141,6 +145,16 @@ def what_failed(out: str) -> list[str]:
         at = next((i for i, line in enumerate(lines) if "panicked at" in line), 0)
         said.append(f"  {test}: " + " | ".join(lines[at:at + 4])[:600])
     return said
+
+
+def flag(slow: list[tuple[float, str]]) -> None:
+    """Names the tests of the middle stage: all in a file, the slowest here."""
+    slow.sort(reverse=True)
+    FLAGGED.parent.mkdir(exist_ok=True)
+    FLAGGED.write_text("".join(f"{secs * 1000:4.0f} ms  {test}\n" for secs, test in slow), encoding="utf-8")
+    print(f"flagged, over 10 ms: {len(slow)} tests, {sum(secs for secs, _ in slow):.1f} s together, all in {FLAGGED}")
+    for secs, test in slow[:5]:
+        print(f"  flagged: {test} {secs * 1000:.0f} ms")
 
 
 def main() -> int:
@@ -228,18 +242,19 @@ def main() -> int:
     print(f"fast tests: {count} in {len(bins)} binaries, {total:.1f} s (budget {BUDGET_S:.0f} s), {total - tests_s:.0f} s of it to time slow ones again")
     for secs, test in sorted(times, reverse=True)[:3]:
         print(f"  slowest: {test} {secs * 1000:.0f} ms")
+    flag([(secs, test) for secs, test in times if FINE_S < secs <= LIMIT_S])
     for secs, test, reason in sorted(allowed, reverse=True):
         print(f"over 100 ms, allowed: {test} {secs * 1000:.0f} ms: {reason}")
     # The worst last: a report that keeps only the end still names what failed.
     for secs, test, name in sorted(over):
-        print(f"{'failed' if secs > FAIL_S else 'warning'}: over 100 ms: {test} in {name}: {secs * 1000:.0f} ms (make it lighter or #[ignore = \"slow: ...\"]; "
+        print(f"{LEAVES}: {test} in {name}: {secs * 1000:.0f} ms (make it lighter or #[ignore = \"slow: ...\"]; "
               "a really important one may write `// Over budget: <reason>` above its #[test])")
     if failed:
         print("failed:", ", ".join(failed))
         print("\n".join(broken[:20]))
     if total > BUDGET_S:
         print(f"the fast tests took {total:.0f} s, over the {BUDGET_S:.0f} s budget")
-    return 1 if failed or any(secs > FAIL_S for secs, _, _ in over) or total > BUDGET_S else 0
+    return 1 if failed or total > BUDGET_S else 0
 
 
 if __name__ == "__main__":

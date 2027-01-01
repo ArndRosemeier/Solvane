@@ -8,6 +8,7 @@ it up. A second thread keeps looking while a check runs, so that a new main is a
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import threading
@@ -97,6 +98,19 @@ def watch() -> None:
         time.sleep(PAUSE_S)
 
 
+def leaving(log: str) -> str:
+    """The tests that are too slow to stay among the fast ones, as many as GitHub's 140 characters
+    hold, the worst first. They hold nothing back; `tools/merge.py check` shows this line."""
+    names = [name.rsplit("::", 1)[-1] for name in re.findall(r"has to leave the fast tests: (\S+)", log)][::-1]
+    if not names:
+        return ""
+    said, left = names[0][:75], len(names) - 1
+    while left and len(said) + len(names[-left]) < 75:
+        said += ", " + names[-left]
+        left -= 1
+    return f"; {len(names)} too slow for the fast tests: {said}{' and more' if left else ''}"
+
+
 def check(repo: str, sha: str) -> None:
     here = checkout(repo, sha)
     target = here / "target"
@@ -115,7 +129,7 @@ def check(repo: str, sha: str) -> None:
     took = f"{time.monotonic() - began:.0f} s"
     tail = log.read_text(errors="replace")[-6000:]
     if code == 0:
-        report(repo, sha, "success", f"passed in {took}")
+        report(repo, sha, "success", f"passed in {took}{leaving(log.read_text(errors='replace'))}")
     else:
         said = [line.strip() for line in tail.splitlines() if "FAILED" in line or line.startswith("error")]
         report(repo, sha, "failure", f"{said[-1] if said else 'it stopped without a word'} ({took})", tail)

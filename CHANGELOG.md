@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- For makers: a fast test's time has three stages. Up to 10 ms is fine, up to 100 ms is flagged, and over 100 ms the test has to leave the fast tests. Its time alone no longer keeps a version from start.bat; `tools/merge.py check` names the ones that have to go.
+
 ## 1.405 (2027-01-01)
 
 - A chest from which only the useless keepsake was taken still holds its real loot after the change of 1.404.
