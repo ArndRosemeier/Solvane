@@ -1,0 +1,41 @@
+{
+ "scenes": [
+  {
+   "name": "cinderwick-day",
+   "at": "cinderwick",
+   "hour": 1.6,
+   "weather": "clear",
+   "seconds": 17,
+   "clock": 190,
+   "settle": 2,
+   "keys": [
+    {
+     "eye": [
+      -25,
+      26,
+      -42
+     ],
+     "look": [
+      0,
+      9.0,
+      0
+     ],
+     "fov": 54
+    },
+    {
+     "eye": [
+      -39,
+      28,
+      -32
+     ],
+     "look": [
+      0,
+      8.5,
+      0
+     ],
+     "fov": 53
+    }
+   ]
+  }
+ ]
+}
