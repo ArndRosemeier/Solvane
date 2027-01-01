@@ -1115,7 +1115,7 @@ impl PreparedCave {
         let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, rock, land)?;
         let flames = fire_meshes(lights, &mut glows, &blazes, coals)?;
         prepare_bridges(warren, &mut surfaces, &mut solids)?;
-        let bodies = stops::of_built(warren, land, (&glows, &surfaces, &rotors), &solids)?;
+        let bodies = stops::of_built(warren, land, (&glows, &surfaces, &rotors), (&solids, dress.seen_m))?;
         let mut waters = pool_waters(warren)?;
         spill::foam(&falls, &mut waters)?;
         waters.extend(troughs);
