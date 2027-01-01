@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Two more tests near 100 ms run with the slow ones now.
-
 ## 1.430 (2027-01-01)
 
 - **Helpers are for four classes only, and no two calls are alike.** The Necromancer calls a dozen spiders that die by the blow (Carrion Brood), the Druid a wolf pack that bites hard for 15 seconds (Pack Hunt), the Shaman one white bear that holds an enemy alone for two minutes, once an hour (Bear of the Long Winter). The Magician keeps the Pebble Parade. All other processions are gone.
