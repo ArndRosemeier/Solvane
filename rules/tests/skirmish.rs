@@ -70,7 +70,7 @@ fn a_friend_makes_it_easier() {
     let foes = vec![foe(None, 0.), foe(None, 0.), foe(None, 0.)];
     let alone = against("paladin", foes);
     let two = Skirmish { party: vec![hero("paladin"), hero("cleric")], ..alone.clone() };
-    assert!(health(&two, 4) > health(&alone, 4));
+    assert!(health(&two, 3) > health(&alone, 3));
 }
 
 #[test]

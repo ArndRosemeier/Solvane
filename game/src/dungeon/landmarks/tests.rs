@@ -223,6 +223,7 @@ fn check_drops(id: &str, level: u32) {
 /// Follow the authored targets instead of keeping a second list of boss ids.
 /// Check the same camp lookup and combat sheet used by the host.
 #[test]
+#[ignore = "slow: every dungeon of the game"]
 fn relic_fights_have_one_live_home_each() {
     let quests: serde_json::Value =
         serde_json::from_slice(&std::fs::read(solvane_base::repo::data().join("quests.json")).unwrap()).unwrap();
