@@ -271,9 +271,18 @@ mod tests {
         let fighting = |id: &str| h.mobs().filter(|m| m.creature.contains(id)).filter(|m| h.fight().unit(m.unit).engaged()).count();
         assert_eq!((fighting("cartel"), fighting("redjaw")), (2, 2));
 
-        let mut h = troubled(1.0);
-        let lying = |h: &Host| h.mobs().filter(|m| !m.gone() && m.dead_since.is_some() && m.creature.contains("cartel")).count();
+        let h = troubled(1.0);
         assert_eq!((lying(&h), h.mobs().count()), (2, 2), "two dead guards, and nobody else");
+    }
+
+    fn lying(h: &Host) -> usize {
+        h.mobs().filter(|m| !m.gone() && m.dead_since.is_some() && m.creature.contains("cartel")).count()
+    }
+
+    #[test]
+    #[ignore = "slow: 90 seconds of play"]
+    fn the_dead_of_the_road_lie_there_for_long() {
+        let mut h = troubled(1.0);
         for _ in 0..(TICK_HZ as usize * 90) {
             h.tick();
         }
