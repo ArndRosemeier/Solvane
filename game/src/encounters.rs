@@ -1458,6 +1458,7 @@ mod tests {
     }
 
     /// A lantern on a bone that is not there stops the game when night falls.
+    // Over budget: a lantern with no bone to hang on stops the game when night falls.
     #[test]
     fn whoever_carries_a_lantern_has_a_hip_to_hang_it_on() {
         let (data, dir) = (solvane_base::repo::data(), solvane_base::repo::game().join("assets/creatures"));
