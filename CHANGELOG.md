@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- A chest from which only the useless keepsake was taken still holds its real loot after the change of 1.404.
-
 ## 1.404 (2027-01-01)
 
 - Chests, reliquaries and hiding places no longer hold a keepsake beside their real loot. Those things had no use and showed as empty cells in the bags. The ones you already carry, or keep in the bank or the Heirloom Chest, turn into their worth in coin when the character loads.
