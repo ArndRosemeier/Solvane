@@ -31,7 +31,7 @@ fn every_class_chooses_when_to_use_its_level_nine_reserve() {
         assert!(r.unlocked_at(class, 9).contains(&a.id), "{class}");
         assert!(a.costs.is_empty() && a.requires.is_empty());
         assert_eq!(a.effects.preserve_stealth, class == "rogue");
-        let stats = [Stat::PrimaryRegenPct, Stat::ArmorPct, Stat::HpRegenCombat, Stat::DamageDonePct];
+        let stats = [Stat::PrimaryRegenFull, Stat::ArmorPct, Stat::HpRegenCombat, Stat::DamageDonePct];
         for mut f in [Fight::new(r, 11, 0.05), world()] {
             let me = f.add_unit(player(class, 9), Side::Players, 0.);
             let before = stats.map(|s| f.stat(me, s));
@@ -41,7 +41,7 @@ fn every_class_chooses_when_to_use_its_level_nine_reserve() {
             assert_eq!(f.unit(me).pool(power), 0., "no flat restoration");
             assert_eq!(f.unit(me).cooldown_left(&a.id, f.time()), 600.);
             assert_eq!(f.status_remaining(me, &a.id), Some(15.));
-            for ((stat, base), want) in stats.into_iter().zip(before).zip([1., armor, healing, damage]) {
+            for ((stat, base), want) in stats.into_iter().zip(before).zip([0.8, armor, healing, damage]) {
                 let got = f.stat(me, stat) - base;
                 assert!((got - want).abs() < 1e-5, "{class} {stat:?}: {got} vs {want}");
             }
@@ -103,6 +103,45 @@ fn short_chorus_verses_never_erase_clarity_and_the_reserve_adds_to_either() {
     assert!(f.has_tag(bard, "mana_chorus_song"));
     assert!(f.has_tag(me, "clarity"));
     assert_eq!(f.stat(me, Stat::PrimaryRegenPct), 0.2);
+    let plain = f.full_regen_bonus(me);
     f.use_ability(me, "golden_thread", None).unwrap();
-    assert_eq!(f.stat(me, Stat::PrimaryRegenPct), 1.2);
+    assert_eq!(f.stat(me, Stat::PrimaryRegenPct), 0.2);
+    assert!(plain == 0. && f.full_regen_bonus(me) > 0.);
+}
+
+/// Arnd, 2027-01-01: 80% of the full rate on top, so it helps in every
+/// situation, and most when the pool is nearly empty.
+#[test]
+fn the_reserve_gives_the_same_points_to_a_low_pool_as_to_a_full_one() {
+    for (class, reserve) in [("wizard", "starfire"), ("warrior", "iron_resolve")] {
+        for fighting in [false, true] {
+            let mut f = world();
+            let me = f.add_unit(player(class, 30), Side::Players, 0.);
+            if fighting {
+                let foe = f.add_unit(mob("humanoid", 30), Side::Mobs, 8.);
+                f.aggro(foe, me);
+                f.step();
+            }
+            assert_eq!(f.unit(me).engaged(), fighting);
+            let pool = f.unit(me).sheet().pools[0].resource;
+            let max = f.pool_max(me, pool);
+            let rates = |f: &mut Fight| {
+                [0., 0.5, 0.9].map(|share| {
+                    f.units[me].pools.insert(pool, share * max);
+                    let shown = f.recovery_rates(me).pool.unwrap();
+                    f.regen(me);
+                    let gained = (f.unit(me).pool(pool) - share * max) / f.dt;
+                    assert!((gained - shown.per_second).abs() < 0.02 * shown.per_second);
+                    (shown.per_second, shown.peak)
+                })
+            };
+            let before = rates(&mut f);
+            f.use_ability(me, reserve, None).unwrap();
+            let after = rates(&mut f);
+            for (b, a) in before.into_iter().zip(after) {
+                let want = 0.8 * b.1;
+                assert!((a.0 - b.0 - want).abs() < 0.01 * want, "{class}: {b:?} {a:?}");
+            }
+        }
+    }
 }

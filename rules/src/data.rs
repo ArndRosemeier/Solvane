@@ -228,6 +228,9 @@ pub enum Stat {
     RegenPct,
     /// Adds to RegenPct for the primary mana, endurance or Ki pool only.
     PrimaryRegenPct,
+    /// A share of the primary pool's full natural recovery on top, the same at
+    /// every fill level. Other bonuses neither raise it nor are raised by it.
+    PrimaryRegenFull,
     /// Added to the out-of-combat health recovery rate (1.0 doubles it).
     HpRegenPct,
     /// Added to the health recovery rate while sitting (Zen Meditation).

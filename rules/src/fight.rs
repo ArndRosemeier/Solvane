@@ -4611,6 +4611,7 @@ impl<'r> Fight<'r> {
         for (i, p) in u.sheet.pools.iter().take(flat.len()).enumerate() {
             flat[i] = self.stat(id, Stat::Regen(p.resource));
         }
+        flat[0] += self.full_regen_bonus(id);
         // Read sheet and pools separately. Never clone the flow data per tick.
         let u = &mut self.units[id];
         for (i, p) in u.sheet.pools.iter().enumerate() {

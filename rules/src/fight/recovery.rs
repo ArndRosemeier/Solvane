@@ -273,6 +273,10 @@ impl Fight<'_> {
         }
         if let Some(r) = main {
             add(r, Source::Steady, self.stat(id, Stat::Regen(r)));
+            let gives = |s: &&super::Status| s.def.mods.iter().any(|m| m.stat == Stat::PrimaryRegenFull);
+            if let Some(s) = self.units[id].statuses.iter().find(gives) {
+                add(r, Source::Status(s.def.id.clone(), s.source), self.full_regen_bonus(id));
+            }
         }
         for s in &self.units[id].statuses {
             if let Some(cost) = &s.def.upkeep {

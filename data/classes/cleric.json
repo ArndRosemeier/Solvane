@@ -308,8 +308,8 @@
             ],
             "mods": [
               {
-                "stat": "primary_regen_pct",
-                "value": 1
+                "stat": "primary_regen_full",
+                "value": 0.8
               }
             ]
           }
