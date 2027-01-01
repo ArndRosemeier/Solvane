@@ -301,6 +301,8 @@ impl Host {
         self.restore_sides(&w.sides);
         self.holders_anew();
         self.restore_fixtures(&w.opened_fixtures);
+        let caches: Vec<String> = w.opened_fixtures.iter().filter_map(|m| m.strip_suffix("#1")).map(str::to_owned).collect();
+        self.settle_half_taken(&caches);
         self.pocket_fallen_keys();
         self.restore_events(&w.events);
         let t = self.time_s();

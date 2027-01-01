@@ -8,8 +8,8 @@ use solvane_rules::inventory::Thing;
 use solvane_rules::save::DoorStand;
 use std::collections::BTreeMap;
 
-/// Authored relics (including the drained vault) keep their original reward.
-/// Quest/key fixtures have a different contract and give only their script item.
+/// A cache that nobody filled gets one piece of loot for the level of its place. What was put
+/// into one by hand (a quest's thing, an event's finds) stays as it is.
 pub(super) fn prepare_rewards(
     host: &Host,
     m: &mut Mechanism,
@@ -18,7 +18,7 @@ pub(super) fn prepare_rewards(
     let Action::Cache { rewards, .. } = &mut m.action else {
         return Ok(());
     };
-    if matches!(rewards.as_slice(), [Thing::Goods(g)] if g.kind == "relic") {
+    if rewards.is_empty() {
         let (level, id) = host.world_map.as_ref().map_or((1, ""), |map| {
             let region = map.region_at([m.at[0], m.at[2]]);
             (region.levels[0].max(1), map.region_continent(region))
@@ -48,6 +48,15 @@ fn taken_mark(id: &str, index: usize) -> String {
 }
 
 impl Host {
+    /// Worlds from before save format 11 remember a cache of which only the gear was taken: it was the second
+    /// thing in there, beside a keepsake. Such a cache is empty now. (One that holds a single
+    /// thing never leaves a mark for a part of it.)
+    pub(in crate::host) fn settle_half_taken(&mut self, ids: &[String]) {
+        let single = |id: &str| matches!(self.mechanisms.by_id.get(id).map(|m| &m.action), Some(Action::Cache { rewards, .. }) if rewards.len() == 1);
+        let empty: Vec<String> = ids.iter().filter(|id| single(id) && self.mechanism_open(&taken_mark(id, 1))).cloned().collect();
+        self.restore_fixtures(&empty);
+    }
+
     /// What cache `id` still holds, each thing with its place in the cache;
     /// `None` when `id` is no cache or nothing is left in it.
     pub fn cache_pile(&self, id: &str) -> Option<Vec<(usize, &Thing)>> {

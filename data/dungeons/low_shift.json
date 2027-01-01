@@ -45,8 +45,8 @@
   "fittings": [
     {"kind": "mark", "id": "low_shift_slate", "at": [9651.6, 106, -1047.4], "name": "Shift tally · Six lamps out. Seven back. Whoever keeps leaving the little one, come and draw your pay.", "label": "Read the chalk tally", "on": "board", "yaw": 235},
     {"kind": "mark", "id": "low_shift_rag", "at": [9686, 101, -1025], "name": "A strip of red apron · Where the haul road is wide and lit, nobody hides. The knot has been tied from inside the crack.", "label": "Look behind the cloth"},
-    {"kind": "cache", "look": "tin", "id": "low_shift_tin", "at": [9601, 102, -1046.6], "name": "Dented Lunch Tin", "yaw": 90},
-    {"kind": "cache", "look": "strongbox", "id": "low_shift_pay", "at": [9692, 91, -970], "name": "The Week’s Payroll", "yaw": 245},
+    {"kind": "cache", "look": "tin", "id": "low_shift_tin", "at": [9601, 102, -1046.6], "yaw": 90},
+    {"kind": "cache", "look": "strongbox", "id": "low_shift_pay", "at": [9692, 91, -970], "yaw": 245},
     {"kind": "door", "id": "low_shift_store_door", "at": [9690, 101, -1045.6], "yaw": 0, "name": "Lamp-keeper’s key", "opens": "key", "key": "low_shift_store_key", "look": "iron", "carried_by": [{"camp": "low_shift_lamps", "mob": 0}], "shut": "The lamp store is locked. Whoever took the lamps took the key as well", "says": "The lamp-keeper’s lock turns as if it had been oiled this morning."},
     {"kind": "door", "id": "low_shift_office_door", "at": [9708, 88, -982], "yaw": 180, "name": "Pay office door", "look": "planks", "opens": "hand", "open": "Push the pay office door", "says": "Behind the door somebody stops counting.", "close": "Pull the pay office door to", "bar": {"side": "behind", "outside": "Kick the barred pay office door", "blows": 6}, "used_by": ["low_shift_gang"]},
     {"kind": "secret", "is": "wall", "id": "low_shift_dry_wall", "at": [9742, 97, -1038], "yaw": 270, "clues": ["footprints", "clean_joint"], "distance_m": 8, "open": "Lean on the dry stones", "says": "The stones swing on a peg no longer than a finger.", "close": "Swing the dry stones back"},
@@ -54,9 +54,9 @@
     {"kind": "secret", "is": "wall", "id": "low_shift_cook_wall", "at": [9595.4, 102, -1047], "yaw": 90, "clues": ["draught", "scratches"], "distance_m": 6, "open": "Lean on the back of the meal bin", "says": "The back of the meal bin was never part of the hill.", "close": "Push the meal bin’s back into place"},
     {"kind": "mark", "id": "low_shift_seventh_bench", "at": [9756.4, 94, -1012.6], "on": "crate", "yaw": 310, "label": "Look at the little workbench", "name": "Eleven pay packets, unopened, in order of date · Each has a small lamp drawn on it in soot. Beside them lie copper wire, a wick, and somebody’s supper for tomorrow."},
     {"kind": "mark", "id": "low_shift_ledger", "at": [9680.4, 91, -977.4], "on": "crate", "yaw": 60, "label": "Read the other payroll", "name": "The other payroll · Dross, foreman: everything. Thieves, oil-men, rat-minders: owed. Paid so far: nobody. Fines for asking: see overleaf."},
-    {"kind": "cache", "look": "crate", "id": "low_shift_lamp_crate", "at": [9693.2, 101, -1055], "name": "A Crate of Good Lamps", "yaw": 300},
-    {"kind": "cache", "look": "cask", "id": "low_shift_cooks_cask", "at": [9583.4, 102, -1032.4], "name": "The Cook’s Own Barrel", "yaw": 140},
-    {"kind": "cache", "look": "trunk", "id": "low_shift_savings", "at": [9757, 94, -1008], "name": "The Seventh Pay Packet", "yaw": 245}
+    {"kind": "cache", "look": "crate", "id": "low_shift_lamp_crate", "at": [9693.2, 101, -1055], "yaw": 300},
+    {"kind": "cache", "look": "cask", "id": "low_shift_cooks_cask", "at": [9583.4, 102, -1032.4], "yaw": 140},
+    {"kind": "cache", "look": "trunk", "id": "low_shift_savings", "at": [9757, 94, -1008], "yaw": 245}
   ],
   "people": [
     {"person": "dorrin_tallow", "at": [9668, 103.5, -1059.6], "yaw_deg": 0, "levels": [3, 6]}

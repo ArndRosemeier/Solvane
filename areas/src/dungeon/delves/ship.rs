@@ -186,7 +186,7 @@ pub(super) fn build(
             at: world(outside, DECK, 125.),
             yaw_deg: spec.yaw_deg + 180.,
             frame: None,
-            kind: FixtureKind::chest(ChestLook::SeaChest, "tide_chapel_token", "Salt-worn Ferryman's Token"),
+            kind: FixtureKind::Chest { look: ChestLook::SeaChest },
         },
         DelveFixture {
             id: format!("{}/climax_reliquary", spec.id),
@@ -195,10 +195,7 @@ pub(super) fn build(
             at: world(0.9, DECK, 86.4),
             yaw_deg: spec.yaw_deg,
             frame: None,
-            kind: FixtureKind::Reliquary {
-                reward_id: "mariners_sounding_lead".into(),
-                reward_name: "The Mariner's Sounding Lead".into(),
-            },
+            kind: FixtureKind::Reliquary,
         },
     ];
     // The longship's hold and the boarding hall keep their planned shapes:

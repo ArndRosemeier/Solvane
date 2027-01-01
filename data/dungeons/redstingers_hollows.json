@@ -10,19 +10,19 @@
  "wings": [{"name": "The Runs", "levels": [7, 9], "pieces": ["scrape", "sand_porch", "west_run", "east_run", "shed_skins", "nursery", "sand_slide", "buried_caravan", "cellar_crawl", "cool_cellar", "the_drift", "drift_run", "drovers_hole", "two_got_out", "hand_dug"]}, {"name": "The Mica Well", "levels": [8, 10], "pieces": ["brood_run", "wheel_rut", "mica_well", "last_run", "barb_hall", "bolt_hole", "shelf_run", "mica_hollow", "behind_the_thread", "first_mother", "old_skin"]}],
  "fittings": [
   {"kind": "door", "id": "redstinger_bolt", "at": [4456, 115.5, -1742], "yaw": 90, "name": "Fallen cart bed", "opens": "hand", "from": "front", "blows": 3, "look": "boards", "open": "Heave at the cart bed", "shut": "A cart bed, jammed upright. It only falls one way, and that is towards you.", "says": "The cart bed comes down."},
-  {"kind": "cache", "look": "strongbox", "id": "redstinger_cart", "at": [4396, 107.5, -1816], "name": "Caravan Strongbox", "yaw": 40},
-  {"kind": "cache", "look": "crock", "id": "redstinger_cellar", "at": [4372, 109.5, -1846], "name": "Drover’s Cellar", "yaw": 30},
+  {"kind": "cache", "look": "strongbox", "id": "redstinger_cart", "at": [4396, 107.5, -1816], "yaw": 40},
+  {"kind": "cache", "look": "crock", "id": "redstinger_cellar", "at": [4372, 109.5, -1846], "yaw": 30},
   {"kind": "mark", "id": "redstinger_ledger", "at": [4409, 107.5, -1801], "yaw": -135, "name": "Drover’s tally · 14 beasts, 9 carts, 31 people. Under it, in another hand: 0 beasts, 1 cart, 2 people. It is dry down here.", "label": "Read the tally", "on": "crate"},
   {"kind": "secret", "is": "wall", "id": "skins_wall", "at": [4395.2, 112.5, -1767.6], "yaw": 81, "clues": ["footprints", "draught"], "distance_m": 7, "open": "Pull at the packed earth", "says": "It was dug by hand, from the other side."},
   {"kind": "secret", "is": "wall", "id": "cellar_wall", "at": [4367.6, 109.5, -1841], "yaw": 98, "clues": ["scratches", "footprints"], "distance_m": 6, "open": "Push the cart boards", "says": "Somebody stood these boards up behind them, so that nothing would follow."},
   {"kind": "secret", "is": "wall", "id": "thread_wall", "at": [4446.3, 105.5, -1832.5], "yaw": 0, "clues": ["light", "clean_joint"], "distance_m": 8, "open": "Reach through the falling sand", "says": "The rock behind the sand is only a crust."},
   {"kind": "secret", "is": "wall", "id": "skin_wall", "at": [4499.8, 101.5, -1856.8], "yaw": 312, "clues": ["draught", "scratches"], "distance_m": 7, "open": "Heave at the old husk", "says": "It is a leg. The rest of her is behind it."},
-  {"kind": "cache", "look": "crate", "id": "redstinger_drovers", "at": [4355, 111, -1815.5], "name": "What Two Could Carry", "yaw": 30},
-  {"kind": "cache", "look": "casket", "id": "redstinger_mica", "at": [4436, 105.5, -1854.5], "name": "The Lead Cart’s Casket", "yaw": 10},
-  {"kind": "cache", "look": "crock", "id": "redstinger_skin", "at": [4520, 101.5, -1874.5], "name": "In the Old Skin", "yaw": -50},
+  {"kind": "cache", "look": "crate", "id": "redstinger_drovers", "at": [4355, 111, -1815.5], "yaw": 30},
+  {"kind": "cache", "look": "casket", "id": "redstinger_mica", "at": [4436, 105.5, -1854.5], "yaw": 10},
+  {"kind": "cache", "look": "crock", "id": "redstinger_skin", "at": [4520, 101.5, -1874.5], "yaw": -50},
   {"kind": "mark", "id": "redstinger_note", "at": [4361.5, 111, -1809.5], "yaw": 200, "name": "Scratched on a cart board · They cannot feel you where it is stone. Walk on the stone. Oda did not walk on the stone.", "label": "Read the board", "on": "crate"},
-  {"kind": "cache", "look": "crate", "id": "redstinger_furthest", "at": [4508.5, 109.5, -1799], "name": "The Cart That Got Furthest", "yaw": -70},
-  {"kind": "secret", "is": "stone", "id": "riders_stone", "at": [4401, 112.6, -1770], "yaw": 90, "open": "Work the stone loose", "name": "A Rider’s Warning Token"}
+  {"kind": "cache", "look": "crate", "id": "redstinger_furthest", "at": [4508.5, 109.5, -1799], "yaw": -70},
+  {"kind": "secret", "is": "stone", "id": "riders_stone", "at": [4401, 112.6, -1770], "yaw": 90, "open": "Work the stone loose"}
  ],
  "build": {"room": {"plan": "cave", "roof": "barrel", "spring": 0.4}, "way": {"section": "round"}, "rock": {"kind": "earth", "jut": 0.7}},
  "pieces": [

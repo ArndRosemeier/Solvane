@@ -1103,7 +1103,6 @@
     72,
     7089
    ],
-   "name": "Oath Box",
    "yaw": 90
   },
   {
@@ -1115,7 +1114,6 @@
     72,
     7136
    ],
-   "name": "Toll of the Coil",
    "yaw": 90
   },
   {
@@ -1127,7 +1125,6 @@
     70,
     7175
    ],
-   "name": "The Exile’s Pay",
    "yaw": 90
   },
   {
@@ -1139,7 +1136,6 @@
     80,
     7057
    ],
-   "name": "Cast Skin",
    "yaw": 90
   },
   {
@@ -1151,7 +1147,6 @@
     70,
     7110
    ],
-   "name": "Drowned Offering",
    "yaw": 90
   },
   {
@@ -1163,7 +1158,6 @@
     97,
     7011
    ],
-   "name": "Ratchet Case",
    "yaw": 90
   },
   {
@@ -1175,7 +1169,6 @@
     104,
     6959
    ],
-   "name": "Raincatcher",
    "yaw": 90
   },
   {
@@ -1187,7 +1180,6 @@
     132,
     7090
    ],
-   "name": "The Final Moulting",
    "yaw": 90
   },
   {
@@ -1261,7 +1253,6 @@
     79.8,
     7010
    ],
-   "name": "As Long as a Hand",
    "yaw": 90
   },
   {
@@ -1273,7 +1264,6 @@
     68.6,
     7159
    ],
-   "name": "Nine Pounds of Something",
    "yaw": -90
   },
   {
@@ -1285,7 +1275,6 @@
     100,
     7004
    ],
-   "name": "For the First Dragon, If It Asks",
    "yaw": -90
   },
   {
@@ -1298,16 +1287,14 @@
     7014
    ],
    "yaw": 180,
-   "open": "Work the loose scale out",
-   "name": "A Lamp-Chainer's Savings"
+   "open": "Work the loose scale out"
   },
   {
    "kind": "secret",
    "is": "bottom",
    "id": "fang_toll_bottom",
    "of": "fang_locks",
-   "open": "Lift the false bottom",
-   "name": "What the Toll Did Not Mention"
+   "open": "Lift the false bottom"
   },
   {
    "kind": "secret",

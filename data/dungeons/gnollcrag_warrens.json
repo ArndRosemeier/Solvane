@@ -53,13 +53,13 @@
   {"kind": "secret", "is": "wall", "id": "rat_wall", "at": [662.2, 371.2, -3098.1], "yaw": 215, "clues": ["scratches", "draught"], "distance_m": 7, "open": "Kick in the gnawed rubble", "says": "The rats have dug a road of their own."},
   {"kind": "secret", "is": "wall", "id": "log_wall", "at": [737.6, 348.3, -3128], "yaw": 159, "clues": ["footprints", "scratches"], "distance_m": 7, "open": "Pull the rubble away", "says": "Small paws go in here, and some that are not so small."},
   {"kind": "door", "id": "raid_gate", "at": [760.2, 341.5, -3182], "yaw": 7, "name": "Raid gate", "look": "planks", "opens": "hand", "open": "Heave the raid gate open", "says": "It is wide enough for the ram. That was the idea.", "close": "Drag the raid gate shut", "bar": {"side": "behind", "outside": "Throw yourself against the raid gate", "down": false, "blows": 7}, "used_by": ["gnollcrag_war_hall"]},
-  {"kind": "cache", "look": "trunk", "id": "gnollcrag_watch", "at": [598.5, 378.8, -3093.5], "name": "The Last Watch’s Locker", "yaw": 60},
-  {"kind": "cache", "look": "crock", "id": "gnollcrag_sluice", "at": [646, 353.5, -3164.5], "name": "The Sluice Keeper’s Jar", "yaw": 50},
-  {"kind": "cache", "look": "casket", "id": "gnollcrag_armourer", "at": [739, 347, -3226], "name": "The Armourer’s Case", "yaw": 40},
-  {"kind": "cache", "look": "crate", "id": "gnollcrag_raid", "at": [751.6, 348, -3137.2], "name": "Packed for the Raid", "yaw": -120},
+  {"kind": "cache", "look": "trunk", "id": "gnollcrag_watch", "at": [598.5, 378.8, -3093.5], "yaw": 60},
+  {"kind": "cache", "look": "crock", "id": "gnollcrag_sluice", "at": [646, 353.5, -3164.5], "yaw": 50},
+  {"kind": "cache", "look": "casket", "id": "gnollcrag_armourer", "at": [739, 347, -3226], "yaw": 40},
+  {"kind": "cache", "look": "crate", "id": "gnollcrag_raid", "at": [751.6, 348, -3137.2], "yaw": -120},
   {"kind": "mark", "id": "gnollcrag_log", "at": [605, 378.8, -3088.5], "yaw": 220, "name": "The watch book, last page · Bells from Oakhaven, then none. We are nine. The captain says we go home by the water stair and bar it behind us. Three of us say that a tower without a light is no tower. We stay.", "label": "Read the watch book", "on": "crate"},
   {"kind": "mark", "id": "gnollcrag_raid_plan", "at": [738.5, 348, -3147.5], "yaw": 20, "name": "Drawn on a hide in soot · A palisade with a gate. Before the gate a log on wheels. Behind the gate many small houses, each with a tooth mark. One mark is much bigger, and beside it stands a sword.", "label": "Look at the hide", "on": "board"},
   {"kind": "secret", "is": "writing", "id": "cistern_writing", "at": [682, 354, -3114.8], "yaw": 221, "open": "Wipe the soot off", "name": "Water for a hundred, for a year. Waste none."},
-  {"kind": "secret", "is": "bottom", "id": "raid_bottom", "of": "gnollcrag_raid", "open": "Lift the false bottom", "name": "Somebody Kept Something Back"}
+  {"kind": "secret", "is": "bottom", "id": "raid_bottom", "of": "gnollcrag_raid", "open": "Lift the false bottom"}
  ]
 }

@@ -36,12 +36,12 @@
   {"kind": "secret", "is": "tripwire", "id": "weir_wire", "at": [2193.22, -3.0, -575.32], "yaw": 115.0, "open": "Cut the string of wedges"},
   {"kind": "secret", "is": "writing", "id": "weir_pier_writing", "at": [2174.84, -2.86, -548.0], "yaw": 115.0, "open": "Read what the masons cut", "name": "TAKE THIS ONE OUT AND THE RIVER COMES IN"},
   {"kind": "mark", "id": "weir_rider_plate", "at": [2244.11, -5.5, -610.52], "on": "crate", "yaw": 8.3, "label": "Read the keepers’ card", "name": "The rider under the ferry is ours. He is bronze, and geared to the wheel: when he faces upstream the weir is shut. Ferrymen, please stop throwing him bread."},
-  {"kind": "cache", "look": "crate", "id": "weir_stash_crate", "at": [2211.75, -0.5, -503.86], "yaw": 205.0, "name": "The Good Pieces"},
-  {"kind": "secret", "is": "bottom", "id": "weir_stash_bottom", "of": "weir_stash_crate", "open": "Lift the crate’s second floor", "name": "What the Haulier Sells to Whom"},
-  {"kind": "cache", "look": "trunk", "id": "weir_gang_trunk", "at": [2212.55, -3.0, -588.75], "yaw": 321.6, "name": "Pay for Four Hundred Stones"},
-  {"kind": "cache", "look": "sea_chest", "id": "weir_punt_chest", "at": [2259.08, -5.5, -598.53], "yaw": 8.3, "name": "The Drowned Ferryman’s Chest"},
-  {"kind": "cache", "look": "coffer", "id": "weir_gallery_coffer", "at": [2241.82, 3.0, -530.24], "yaw": 205.0, "name": "The Keepers’ Oil Money"},
-  {"kind": "cache", "look": "casket", "id": "weir_rider_casket", "at": [2240.65, -5.5, -608.47], "yaw": 46.8, "name": "Bread Money for the Rider"},
-  {"kind": "cache", "look": "strongbox", "id": "weir_strongbox", "at": [2244.62, -3.0, -544.12], "yaw": 295.0, "name": "The Undercutter’s Strongbox"}
+  {"kind": "cache", "look": "crate", "id": "weir_stash_crate", "at": [2211.75, -0.5, -503.86], "yaw": 205.0},
+  {"kind": "secret", "is": "bottom", "id": "weir_stash_bottom", "of": "weir_stash_crate", "open": "Lift the crate’s second floor"},
+  {"kind": "cache", "look": "trunk", "id": "weir_gang_trunk", "at": [2212.55, -3.0, -588.75], "yaw": 321.6},
+  {"kind": "cache", "look": "sea_chest", "id": "weir_punt_chest", "at": [2259.08, -5.5, -598.53], "yaw": 8.3},
+  {"kind": "cache", "look": "coffer", "id": "weir_gallery_coffer", "at": [2241.82, 3.0, -530.24], "yaw": 205.0},
+  {"kind": "cache", "look": "casket", "id": "weir_rider_casket", "at": [2240.65, -5.5, -608.47], "yaw": 46.8},
+  {"kind": "cache", "look": "strongbox", "id": "weir_strongbox", "at": [2244.62, -3.0, -544.12], "yaw": 295.0}
  ]
 }

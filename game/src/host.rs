@@ -54,6 +54,7 @@ pub use mechanisms::{BuiltCover, Mechanism};
 #[cfg(test)]
 pub(crate) use mechanisms::{CUPBOARD_PARTY_S, GONG_RINGS_S};
 pub(crate) use mechanisms::CUPBOARD_BUN_S;
+pub(crate) use mechanisms::DOOR_KEY;
 #[path = "host_climb.rs"]
 mod climb;
 #[path = "host_pet_ladder.rs"]

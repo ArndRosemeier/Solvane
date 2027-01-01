@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 /// The format this game writes. Raise it with every change to a save type,
 /// and add the step to [`migrate_character`] or [`migrate_world`] with a
 /// fixture test.
-pub const FORMAT: u32 = 10;
+pub const FORMAT: u32 = 11;
 
 /// Woman or man: which of the people's bodies (Actors' `f` and `m`).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -654,8 +654,50 @@ pub fn migrate_character(
             look.insert("beard".into(), "".into());
         }
     }
+    if f < 11 {
+        // Chests give no keepsakes any more, and the old ones had no use and no picture.
+        let damaged = |e: serde_json::Error| err(format!("The saved things are damaged: {e}"));
+        if let Some(things) = v.get_mut("inventory") {
+            let mut inv: Inventory = serde_json::from_value(things.take()).map_err(damaged)?;
+            inv.cash_keepsakes();
+            *things = serde_json::json!(inv);
+        }
+        if let Some(list) = v.get_mut("buyback") {
+            let mut sold: Vec<crate::trade::Sold> = serde_json::from_value(list.take()).map_err(damaged)?;
+            sold.retain(|s| !s.thing.keepsake());
+            *list = serde_json::json!(sold);
+        }
+    }
     v["format"] = FORMAT.into();
     Ok(v)
+}
+
+#[test]
+fn format_ten_keepsakes_become_coin_and_nothing_else_moves() {
+    let mut prior = migrate_character(
+        serde_json::from_str(include_str!("../tests/fixtures/character_format2.json")).unwrap(),
+        "test",
+    )
+    .unwrap();
+    let before = CharacterSave::from_json(&prior.to_string(), "test").unwrap();
+    let goods = |id: &str, kind: &str| {
+        serde_json::json!({ "id": 900, "thing": { "Goods": { "id": id, "name": id, "kind": kind, "value": 35, "weight": 0.35 } },
+            "count": 2, "durability": 0.0 })
+    };
+    prior["format"] = 10.into();
+    let free = prior["inventory"]["pack"].as_array().unwrap().iter().position(|c| c.is_null()).unwrap();
+    prior["inventory"]["pack"][free] = goods("king_tin_relic", "relic");
+    prior["inventory"]["pack"][free + 1] = goods("star_metal", "material");
+    prior["inventory"]["vault"] = serde_json::json!([goods("king_hoard_relic", "relic"), null]);
+    let sold = |kind: &str| serde_json::json!({ "thing": goods("a", kind)["thing"], "count": 1, "price": 8, "durability": 0.0 });
+    prior["buyback"] = serde_json::json!([sold("relic"), sold("material")]);
+    let hero = CharacterSave::from_json(&prior.to_string(), "test").unwrap();
+    assert_eq!(hero.inventory.coin(), before.inventory.coin() + 4 * 35);
+    assert_eq!(hero.buyback.len(), 1);
+    prior["inventory"]["pack"][free] = serde_json::Value::Null;
+    prior["inventory"]["vault"] = serde_json::json!([null, null]);
+    prior["inventory"]["coin"] = hero.inventory.coin().into();
+    assert_eq!(hero.inventory, serde_json::from_value(prior["inventory"].take()).unwrap());
 }
 
 #[test]

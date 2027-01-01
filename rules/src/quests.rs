@@ -1259,12 +1259,17 @@ impl QuestBook {
             .collect()
     }
 
-    /// The people of a town.
+    /// Every quest in the book.
+    pub fn all_quests(&self) -> impl Iterator<Item = &QuestDef> {
+        self.file.quests.iter()
+    }
+
     /// Every named person.
     pub fn all_people(&self) -> impl Iterator<Item = &Person> {
         self.file.people.iter()
     }
 
+    /// The people of a town.
     pub fn people_of<'a>(&'a self, town: &'a str) -> impl Iterator<Item = &'a Person> + 'a {
         self.file.people.iter().filter(move |p| p.town == town)
     }

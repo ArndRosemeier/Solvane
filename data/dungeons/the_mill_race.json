@@ -63,16 +63,16 @@
     {"kind": "secret", "is": "wall", "id": "mill_spill_wall", "at": [318, 47, -1447.6], "yaw": 0, "clues": ["footprints", "draught"], "distance_m": 8, "open": "Lean on the boarded spillway", "says": "The boards were only ever leaning here. Behind them it smells of warm bread and rats.", "close": "Lean the boards back", "used_by": ["mr_rats"]},
     {"kind": "secret", "is": "wall", "id": "mill_snug_wall", "at": [390.6, 48.5, -1499.6], "yaw": -15, "clues": ["clean_joint", "scratches"], "distance_m": 6, "open": "Lean on the wall behind the sacks", "says": "The wall swings on oiled hinges. Somebody in there has laid the table.", "close": "Pull the miller’s wall to"},
     {"kind": "secret", "is": "writing", "id": "mill_fifteen", "at": [344, 46, -1472.8], "yaw": 131, "open": "Read what the miller scratched", "name": "15 came in. 14 are on the books. My wall, my sack."},
-    {"kind": "secret", "is": "stone", "id": "mill_eel_stone", "at": [323.4, 37, -1378], "yaw": 90, "open": "Pull the smooth stone out", "name": "The Eel-Catcher’s Rainy Day"},
+    {"kind": "secret", "is": "stone", "id": "mill_eel_stone", "at": [323.4, 37, -1378], "yaw": 90, "open": "Pull the smooth stone out"},
     {"kind": "secret", "is": "tripwire", "id": "mill_wire", "at": [371.5, 47.3, -1484.8], "yaw": 108, "open": "Cut the flour-sack string"},
     {"kind": "mark", "id": "mill_tally", "at": [341, 46, -1481], "yaw": 70, "name": "Chalked on the wall · 14 sacks. 13 sacks. 9 sacks. WHO. Below, in a different hand: RATS. Below that: NOT ONLY.", "label": "Read the tally", "on": "slab"},
     {"kind": "mark", "id": "mill_breakfast", "at": [394.6, 48.5, -1514.6], "yaw": 320, "name": "Second breakfast, laid for one · A note under the plate: Back in five minutes. Do not let anybody light anything in the loft.", "label": "Look at the laid table", "on": "crate"},
-    {"kind": "cache", "look": "strongbox", "id": "mill_loft", "at": [383, 48.5, -1496], "name": "Miller’s Strongbox", "yaw": 40},
-    {"kind": "cache", "look": "sack", "id": "mill_fifteenth", "at": [390.2, 48.5, -1515.6], "name": "The Fifteenth Sack", "yaw": 30},
-    {"kind": "cache", "look": "crate", "id": "mill_hoard", "at": [298.6, 39, -1489], "name": "Everything a Rat Ever Dragged Home", "yaw": 50},
-    {"kind": "secret", "is": "bottom", "id": "mill_hoard_bottom", "of": "mill_hoard", "open": "Lift the gnawed board", "name": "What Mother Middlings Sat On"},
-    {"kind": "cache", "look": "tin", "id": "mill_eels", "at": [332, 37, -1373], "name": "Eel-catcher’s Tin", "yaw": 220},
-    {"kind": "cache", "look": "crock", "id": "mill_pool", "at": [379, 33, -1365], "name": "What the Pool Kept", "yaw": 240},
-    {"kind": "cache", "look": "trunk", "id": "mill_haulers", "at": [416, 33.6, -1329.4], "name": "The Hauling Crew’s Beer Money", "yaw": 235}
+    {"kind": "cache", "look": "strongbox", "id": "mill_loft", "at": [383, 48.5, -1496], "yaw": 40},
+    {"kind": "cache", "look": "sack", "id": "mill_fifteenth", "at": [390.2, 48.5, -1515.6], "yaw": 30},
+    {"kind": "cache", "look": "crate", "id": "mill_hoard", "at": [298.6, 39, -1489], "yaw": 50},
+    {"kind": "secret", "is": "bottom", "id": "mill_hoard_bottom", "of": "mill_hoard", "open": "Lift the gnawed board"},
+    {"kind": "cache", "look": "tin", "id": "mill_eels", "at": [332, 37, -1373], "yaw": 220},
+    {"kind": "cache", "look": "crock", "id": "mill_pool", "at": [379, 33, -1365], "yaw": 240},
+    {"kind": "cache", "look": "trunk", "id": "mill_haulers", "at": [416, 33.6, -1329.4], "yaw": 235}
   ]
 }

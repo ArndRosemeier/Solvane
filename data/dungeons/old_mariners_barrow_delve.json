@@ -93,8 +93,8 @@
   ],
   "fixtures": [
    {"id": "old_mariners_barrow_delve/barred_return_0", "room": 7, "link_id": 8, "at": [518.5149, 44.859844, 899.9572], "yaw_deg": 197.47, "kind": {"barred_return": {"lever": [518.00696, 44.859844, 890.6818]}}, "frame": {"opening_width_m": 2.5, "opening_height_m": 3.0, "carved_width_m": 4.4, "carved_height_m": 5.2, "thickness_m": 1.2, "infill": [{"center": [521.3765, 48.059845, 899.0566], "half": [1.75, 3.8, 0.6], "yaw_deg": 197.47}, {"center": [515.65326, 48.059845, 900.85785], "half": [1.75, 3.8, 0.6], "yaw_deg": 197.47}, {"center": [518.5149, 49.844845, 899.9572], "half": [1.7, 1.9849999, 0.63], "yaw_deg": 197.47}]}},
-   {"id": "old_mariners_barrow_delve/votive_chest", "room": 6, "at": [450.1577, 44.859844, 866.9563], "yaw_deg": 377.47, "kind": {"chest": {"look": "sea_chest", "reward_id": "tide_chapel_token", "reward_name": "Salt-worn Ferryman's Token"}}},
-   {"id": "old_mariners_barrow_delve/climax_reliquary", "room": 7, "at": [513.63367, 44.859844, 887.4455], "yaw_deg": 197.47, "kind": {"reliquary": {"reward_id": "mariners_sounding_lead", "reward_name": "The Mariner's Sounding Lead"}}}
+   {"id": "old_mariners_barrow_delve/votive_chest", "room": 6, "at": [450.1577, 44.859844, 866.9563], "yaw_deg": 377.47, "kind": {"chest": {"look": "sea_chest"}}},
+   {"id": "old_mariners_barrow_delve/climax_reliquary", "room": 7, "at": [513.63367, 44.859844, 887.4455], "yaw_deg": 197.47, "kind": "reliquary"}
   ],
   "stairs": [
    {"id": "old_mariners_barrow_delve/boarding_stair", "from_room": 5, "to_room": 7, "bottom_at": [506.50665, 43.031094, 861.80225], "top_at": [508.3079, 44.770844, 867.5255], "yaw_deg": 17.470001, "width_m": 3.6, "rise_m": 1.7397499, "run_m": 6.0, "steps": 12}
@@ -104,8 +104,8 @@
   {"kind": "secret", "is": "wall", "id": "mariners_cat_wall", "at": [453.0201, 44.859844, 909.038], "yaw": 107.47, "clues": ["paws", "draught"], "open": "Push where the paw prints end", "says": "The chalk turns on a ship's hinge, without a sound. Somebody has oiled it.", "distance_m": 8},
   {"kind": "secret", "is": "wall", "id": "mariners_crawl_wall", "at": [475.3024, 43.059845, 853.5912], "yaw": 17.47, "clues": ["scratches", "footprints"], "open": "Put your shoulder to the chalk", "says": "It scrapes round. Whoever dug here did not want to meet the bosun."},
   {"kind": "secret", "is": "wall", "id": "mariners_hoard_wall", "at": [442.4828, 44.859844, 875.557], "yaw": 107.47, "clues": ["light", "clean_joint"], "open": "Press the clean stones", "says": "The chapel's end wall swings in, and warm light falls out."},
-  {"kind": "cache", "id": "mariners_robbers_sack", "at": [433.5164, 44.859844, 878.379], "yaw": 107.47, "look": "coffer", "name": "What the Robbers Could Not Carry"},
-  {"kind": "secret", "is": "stone", "id": "mariners_pilots_stone", "at": [525.2356, 44.859844, 904.6563], "yaw": 287.47, "open": "Work the flint loose", "name": "The Pilot's Passage Money"},
+  {"kind": "cache", "id": "mariners_robbers_sack", "at": [433.5164, 44.859844, 878.379], "yaw": 107.47, "look": "coffer"},
+  {"kind": "secret", "is": "stone", "id": "mariners_pilots_stone", "at": [525.2356, 44.859844, 904.6563], "yaw": 287.47, "open": "Work the flint loose"},
   {"kind": "secret", "is": "writing", "id": "mariners_cat_writing", "at": [445.1983, 44.859844, 911.4997], "yaw": 107.47, "open": "Read the line under the coffin", "name": "Pilchard. Eleven years, no rats. Let him be."}
  ]
 }

@@ -14,7 +14,6 @@ use solvane_areas::dungeon::{
     bar_mark, blow_mark, DelvePlan, DoorLook, DoorOpens, DoorSpec, DoorwayFrame, FixtureKind, HazardKind, HazardPhase, HazardZone, Hides, InfillBox, LeverMount,
     Pull, StairFlight, Warren,
 };
-use solvane_rules::inventory::{Goods, Thing};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -130,14 +129,10 @@ enum FixtureRule {
     Chest {
         id: String,
         at: [f32; 3],
-        reward_id: String,
-        reward_name: String,
     },
     Reliquary {
         id: String,
         at: [f32; 3],
-        reward_id: String,
-        reward_name: String,
     },
     Hidden {
         id: String,
@@ -383,28 +378,11 @@ impl SiteRules {
                         lever: *lever,
                     }
                 }
-                FixtureKind::Chest {
-                    reward_id,
-                    reward_name,
-                    ..
-                } => FixtureRule::Chest {
-                    id: fx.id.clone(),
-                    at: fx.at,
-                    reward_id: reward_id.clone(),
-                    reward_name: reward_name.clone(),
-                },
+                FixtureKind::Chest { .. } => FixtureRule::Chest { id: fx.id.clone(), at: fx.at },
                 FixtureKind::Hidden { is, label, name } => {
                     FixtureRule::Hidden { id: fx.id.clone(), at: fx.at, is: *is, label: label.clone(), name: name.clone() }
                 }
-                FixtureKind::Reliquary {
-                    reward_id,
-                    reward_name,
-                } => FixtureRule::Reliquary {
-                    id: fx.id.clone(),
-                    at: fx.at,
-                    reward_id: reward_id.clone(),
-                    reward_name: reward_name.clone(),
-                },
+                FixtureKind::Reliquary => FixtureRule::Reliquary { id: fx.id.clone(), at: fx.at },
             })
             .collect();
 
@@ -484,40 +462,10 @@ impl FixtureRule {
                 passage,
                 lever,
             } => Mechanism::barred(id, *at, *yaw_deg, *width, *height, *lever).across(*passage),
-            FixtureRule::Chest {
-                id,
-                at,
-                reward_id,
-                reward_name,
-            } => Mechanism::chest(
-                id,
-                *at,
-                Thing::Goods(Goods {
-                    id: reward_id.clone(),
-                    name: reward_name.clone(),
-                    kind: "relic".into(),
-                    value: 35,
-                    weight: 0.35,
-                }),
-            ),
+            FixtureRule::Chest { id, at } => Mechanism::treasure(id, *at, "Open chest"),
             FixtureRule::Moths { id, at } => Mechanism::hidden(id, *at, Hides::Web, "Scare the moths up", "Moths"),
             FixtureRule::Hidden { id, at, is, label, name } => Mechanism::hidden(id, *at, *is, label, name),
-            FixtureRule::Reliquary {
-                id,
-                at,
-                reward_id,
-                reward_name,
-            } => Mechanism::reliquary(
-                id,
-                *at,
-                Thing::Goods(Goods {
-                    id: reward_id.clone(),
-                    name: reward_name.clone(),
-                    kind: "relic".into(),
-                    value: 45,
-                    weight: 0.4,
-                }),
-            ),
+            FixtureRule::Reliquary { id, at } => Mechanism::treasure(id, *at, "Open reliquary"),
         }
     }
 }
@@ -790,7 +738,7 @@ impl PreparedFixture {
                 PreparedFixtureKind::Chest(chests::Made::of(*look, &fx.id)?)
             }
             FixtureKind::Hidden { is, .. } => PreparedFixtureKind::Hidden { is: *is, moves: None },
-            FixtureKind::Reliquary { .. } => PreparedFixtureKind::Reliquary,
+            FixtureKind::Reliquary => PreparedFixtureKind::Reliquary,
         };
         Ok(Self {
             id: fx.id.clone(),
@@ -1509,6 +1457,7 @@ mod tests {
     use super::*;
     use crate::intent::Intent;
     use solvane_rules::fight::{Pos, Space};
+    use solvane_rules::inventory::{Goods, Thing};
     
     
     

@@ -8,7 +8,6 @@
 //! nobody from it: one jumps over it, or cuts it.
 use super::*;
 use solvane_areas::dungeon::{Hides, Secret, FALSE_WALL_M, WRITING_UP_M};
-use solvane_rules::inventory::{Goods, Thing};
 use solvane_rules::perception::Apparent;
 use solvane_rules::UnitId;
 
@@ -37,17 +36,15 @@ pub(super) struct Hidden {
 }
 
 impl Mechanism {
-    /// Something small that somebody hid, worked from `at`. (A false wall is a door.)
+    /// Something small that somebody hid, worked from `at`; `name` is what is written there. (A
+    /// false wall is a door.)
     pub(crate) fn hidden(id: &str, at: Pos, is: Hides, label: &str, name: &str) -> Self {
         let action = match is {
             Hides::Writing => {
                 return Self::key_source(id, at, label, name).displayed_at(Vec3::from_array(at) + Vec3::Y * WRITING_UP_M);
             }
             Hides::Tripwire | Hides::Pit | Hides::Snare | Hides::Web | Hides::Wall => Action::Tripwire { label: label.into() },
-            Hides::Stone | Hides::Bottom => {
-                let relic = Goods { id: format!("{id}_relic"), name: name.into(), kind: "relic".into(), value: 35, weight: 0.35 };
-                Action::Cache { after_drain: false, label: label.to_owned().into(), rewards: vec![Thing::Goods(relic)] }
-            }
+            Hides::Stone | Hides::Bottom => return Self::treasure(id, at, label.to_owned()),
         };
         Self { id: id.into(), at, action }
     }

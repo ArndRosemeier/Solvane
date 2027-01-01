@@ -338,7 +338,7 @@
    "close": "Swing the slag back",
    "used_by": ["boiler_sink_guardian"]
   },
-  {"kind": "cache", "id": "sink_strongbox", "at": [-2032.8, 16.7, 3844.1], "yaw": 200, "name": "Pennywick’s Rainy Day", "look": "strongbox"},
+  {"kind": "cache", "id": "sink_strongbox", "at": [-2032.8, 16.7, 3844.1], "yaw": 200, "look": "strongbox"},
   {
    "kind": "secret",
    "is": "wall",
@@ -359,7 +359,7 @@
    "name": "Night shift’s log · She stopped at the ninth bell. We let the fire die. At the tenth bell she breathed in. We have walled the door, and we are not telling the owners.",
    "on": "crate"
   },
-  {"kind": "cache", "id": "sink_stokers_kitty", "at": [-2075.7, 14.4, 3742.1], "yaw": 80, "name": "The Night Shift’s Kitty", "look": "tin"},
-  {"kind": "cache", "id": "sink_spare_parts", "at": [-2094.75, 15.4, 3795.2], "yaw": 41, "name": "Spare Parts, Mostly Shiny", "look": "crate"}
+  {"kind": "cache", "id": "sink_stokers_kitty", "at": [-2075.7, 14.4, 3742.1], "yaw": 80, "look": "tin"},
+  {"kind": "cache", "id": "sink_spare_parts", "at": [-2094.75, 15.4, 3795.2], "yaw": 41, "look": "crate"}
  ]
 }

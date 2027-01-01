@@ -633,8 +633,7 @@
     75.5,
     -1.4
    ],
-   "yaw": 240,
-   "name": "The Water Carriers' Packs"
+   "yaw": 240
   },
   {
    "kind": "mark",
@@ -658,8 +657,7 @@
     74.6,
     -17.6
    ],
-   "yaw": 200,
-   "name": "The Lion Hunter's Tin"
+   "yaw": 200
   },
   {
    "kind": "secret",
@@ -721,8 +719,7 @@
     64.5,
     -135.2
    ],
-   "yaw": 35,
-   "name": "The Giants' Tool Chest"
+   "yaw": 35
   },
   {
    "kind": "cache",
@@ -733,8 +730,7 @@
     65.5,
     -79.4
    ],
-   "yaw": 300,
-   "name": "Basalt Vent Coffer"
+   "yaw": 300
   },
   {
    "kind": "vent",

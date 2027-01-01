@@ -19,20 +19,20 @@
     {"id": "gate_pool", "at": [3988, -10.5], "level": 101.78, "radius_m": 5}
   ],
   "fittings": [
-    {"kind": "cache", "look": "casket", "id": "grotto_waterskins", "at": [3951.05, 100, 16.9], "name": "Water Seller’s Takings", "yaw": 130},
-    {"kind": "cache", "look": "crock", "id": "grotto_shrine", "at": [3933, 96, 69], "name": "The Seventh Cup", "yaw": 90},
+    {"kind": "cache", "look": "casket", "id": "grotto_waterskins", "at": [3951.05, 100, 16.9], "yaw": 130},
+    {"kind": "cache", "look": "crock", "id": "grotto_shrine", "at": [3933, 96, 69], "yaw": 90},
     {"kind": "mark", "id": "grotto_prices", "at": [4030, 100, 4], "yaw": -45, "name": "Price board · Water, one silver. For beasts, two. For lions, free. For Iron-Tusk, ask Urgha.", "label": "Read the price board", "on": "board"},
     {"kind": "mark", "id": "grotto_paintings", "at": [3935, 96, 61], "yaw": 45, "name": "Painted wall · Seven riders, seven cups. The seventh rider has no face, and someone has touched up the paint every year.", "label": "Look at the paintings", "on": "slab"},
     {"kind": "door", "id": "grotto_dry_door", "at": [4036, 100, 16], "yaw": 60, "name": "Dry spring gate", "opens": "hand", "from": "behind", "open": "Unhook the chain", "shut": "Chained on the other side. Something over there has rubbed its chin on the bars, at the height of yours.", "says": "The chain runs out through the bars. It takes its time, it’s a long chain."},
     {"kind": "secret", "is": "wall", "id": "culvert_wall", "at": [3979.6, 101.6, -4.2], "yaw": 209, "clues": ["clean_joint", "draught"], "open": "Push the square stones", "says": "The square stones roll back into an arch. The Concord built it, the camp dug it out, and nobody mentioned it."},
     {"kind": "secret", "is": "wall", "id": "outfall_wall", "at": [3990, 96, 45], "yaw": 0, "clues": ["scratches", "draught"], "open": "Lean on the dry arch", "says": "An outfall with no water in it, bricked up from inside by people who meant to come back."},
-    {"kind": "cache", "look": "sea_chest", "id": "grotto_diggers", "at": [3992.3, 99.4, 19.4], "name": "What the Diggers Were Paid", "yaw": 240},
+    {"kind": "cache", "look": "sea_chest", "id": "grotto_diggers", "at": [3992.3, 99.4, 19.4], "yaw": 240},
     {"kind": "secret", "is": "writing", "id": "diggers_writing", "at": [3992.6, 99.4, 16.5], "yaw": 270, "open": "Read the marks", "name": "Two summers. We dug. The traders argued. We found it first."},
     {"kind": "secret", "is": "wall", "id": "basin_wall", "at": [4016.2, 97.0, 36.1], "yaw": 270, "clues": ["footprints", "clean_joint"], "open": "Lean on the old water line", "says": "The stone grates back. The air behind it hasn’t been wet for three hundred years."},
-    {"kind": "cache", "look": "sack", "id": "grotto_basin", "at": [4039, 95, 39], "name": "Left for the One Still Riding", "yaw": 130},
+    {"kind": "cache", "look": "sack", "id": "grotto_basin", "at": [4039, 95, 39], "yaw": 130},
     {"kind": "secret", "is": "wall", "id": "silver_wall", "at": [4049, 93.5, 91], "yaw": 0, "clues": ["paws", "scratches"], "open": "Push where the paws go in", "says": "The lionesses have been lying against it. It swings on a year of fat and fur."},
-    {"kind": "cache", "look": "strongbox", "id": "grotto_silver", "at": [4050.8, 93.5, 79.6], "name": "One Silver, Many Times", "yaw": 330},
-    {"kind": "secret", "is": "stone", "id": "camp_stone", "at": [4028.9, 100, 16.0], "yaw": 240, "open": "Pull the loose stone", "name": "A Raider’s Own Water Money"}
+    {"kind": "cache", "look": "strongbox", "id": "grotto_silver", "at": [4050.8, 93.5, 79.6], "yaw": 330},
+    {"kind": "secret", "is": "stone", "id": "camp_stone", "at": [4028.9, 100, 16.0], "yaw": 240, "open": "Pull the loose stone"}
   ],
   "build": {"room": {"plan": "lens", "roof": "dome"}, "way": {"section": "cleft"}, "rock": {"kind": "bedded", "bed_m": 1.4, "joint_m": 5, "jut": 0.8}},
   "pieces": [

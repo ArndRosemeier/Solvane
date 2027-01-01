@@ -16,17 +16,17 @@
  ],
  "fittings": [
   {"kind": "door", "id": "dig_pump_gate", "at": [-1655, 51, 1642], "yaw": 90, "name": "Pump gate", "opens": "hand", "from": "front", "look": "portcullis", "open": "Kick the brake off", "shut": "The pump brake is on, at the pump’s end", "says": "The gate goes up, shrieking."},
-  {"kind": "cache", "look": "crate", "id": "dig_finds_chest", "at": [-1660.5, 51, 1648.5], "name": "Finds, Uncatalogued", "yaw": -135},
-  {"kind": "cache", "look": "strongbox", "id": "dig_paymaster", "at": [-1749.5, 42, 1662], "name": "Paymaster’s Box", "yaw": 45},
-  {"kind": "cache", "look": "casket", "id": "dig_gate_offering", "at": [-1659.3, 43, 1731.4], "name": "Sea-Gate Reliquary", "yaw": 150},
+  {"kind": "cache", "look": "crate", "id": "dig_finds_chest", "at": [-1660.5, 51, 1648.5], "yaw": -135},
+  {"kind": "cache", "look": "strongbox", "id": "dig_paymaster", "at": [-1749.5, 42, 1662], "yaw": 45},
+  {"kind": "cache", "look": "casket", "id": "dig_gate_offering", "at": [-1659.3, 43, 1731.4], "yaw": 150},
   {"kind": "mark", "id": "dig_day_book", "at": [-1671, 51, 1647], "yaw": 135, "name": "Day book · Day 211: diggers have asked for nothing again. Day 212: water. Day 213: told them to stop. Day 214: told them to stop.", "label": "Read the day book", "on": "crate"},
   {"kind": "secret", "is": "wall", "id": "dig_volunteers_wall", "at": [-1717.6, 44, 1703], "yaw": 90, "clues": ["footprints", "light"], "distance_m": 6, "open": "Push the boards", "says": "The boards swing inwards on two leather straps.", "close": "Pull the boards to"},
   {"kind": "secret", "is": "wall", "id": "dig_kept_wall", "at": [-1636.4, 45, 1686], "yaw": -90, "clues": ["footprints", "scratches"], "distance_m": 7, "open": "Push the clay aside", "says": "The clay is only a hand thick, and still soft."},
-  {"kind": "cache", "look": "tin", "id": "dig_kept_things", "at": [-1621.8, 45, 1686], "name": "What Nobody Asked For", "yaw": -90},
-  {"kind": "cache", "look": "coffer", "id": "dig_house_strongbox", "at": [-1704.5, 32, 1802], "name": "The Harbour-Master’s Coffer", "yaw": -120},
+  {"kind": "cache", "look": "tin", "id": "dig_kept_things", "at": [-1621.8, 45, 1686], "yaw": -90},
+  {"kind": "cache", "look": "coffer", "id": "dig_house_strongbox", "at": [-1704.5, 32, 1802], "yaw": -120},
   {"kind": "mark", "id": "dig_sayle_letter", "at": [-1730.6, 44, 1705.2], "yaw": 140, "name": "Sayle’s last letter · We told him again today. He wrote it down again. We sleep in here now, because he never digs on this side. Listen at the wall before you go out.", "label": "Read the letter", "on": "crate"},
   {"kind": "secret", "is": "writing", "id": "dig_tally", "at": [-1741.2, 32, 1776], "yaw": 90, "open": "Read the marks", "name": "He is still at it. Day 240. We count him by ear."},
-  {"kind": "secret", "is": "stone", "id": "dig_loose_brick", "at": [-1671, 51, 1649], "yaw": 180, "open": "Pull the clay plug out", "name": "A Student’s Hidden Wages"}
+  {"kind": "secret", "is": "stone", "id": "dig_loose_brick", "at": [-1671, 51, 1649], "yaw": 180, "open": "Pull the clay plug out"}
  ],
  "pieces": [
   {"id": "long_trench", "kind": "chamber", "at": [-1700, 53, 1622], "size": [7, 14, 20], "pillars": [], "form": {"plan": "box", "roof": "sky"}},

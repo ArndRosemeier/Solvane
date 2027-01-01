@@ -11,7 +11,6 @@ pub enum Fitting {
     Cache {
         id: String,
         at: [f32; 3],
-        name: String,
         yaw: f32,
         /// What it is kept in.
         look: ChestLook,
@@ -96,7 +95,7 @@ pub enum Fitting {
         /// The chest with the false bottom, instead of `at` and `yaw`.
         #[serde(default)]
         of: Option<String>,
-        /// What lies behind the stone or under the bottom, or what is written.
+        /// What is written. Only for a writing.
         #[serde(default)]
         name: String,
         /// What gives a false wall away. At least one thing. The others are their own clue.
@@ -181,7 +180,7 @@ pub enum Fitting {
     },
 }
 
-/// What treasure is kept in. Its name should fit: a purse lies in no strongbox.
+/// What treasure is kept in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, serde::Serialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum ChestLook {
@@ -294,15 +293,7 @@ impl Fittings {
                 return Err(invalid());
             }
             let (kind, yaw_deg, frame) = match f {
-                Fitting::Cache { name, yaw, look, .. } => (
-                    FixtureKind::Chest {
-                        look: *look,
-                        reward_id: format!("{id}_relic"),
-                        reward_name: name.clone(),
-                    },
-                    *yaw,
-                    None,
-                ),
+                Fitting::Cache { yaw, look, .. } => (FixtureKind::Chest { look: *look }, *yaw, None),
                 Fitting::Mark { label, name, lever, pull, on, yaw, .. } => {
                     if lever.is_some() && (on.is_some() || yaw.is_some()) || lever.is_none() && pull.is_some() {
                         return Err(invalid());
@@ -556,9 +547,8 @@ fn hidden(file: &WarrenFile, f: &Fitting) -> Option<(FixtureKind, Secret)> {
     let named = !name.trim().is_empty();
     let fits = match is {
         Hides::Wall => !clues.is_empty() && kinds.len() == clues.len() && !named && (used_by.is_empty() || !close.is_empty()),
-        Hides::Stone | Hides::Bottom => named,
         Hides::Writing => named && name.chars().count() <= WRITTEN_MOST,
-        Hides::Tripwire => !named,
+        Hides::Stone | Hides::Bottom | Hides::Tripwire => !named,
         // These belong to the open land, by the regions' files.
         Hides::Pit | Hides::Snare | Hides::Web => false,
     };
@@ -759,10 +749,10 @@ mod tests {
     #[test]
     fn small_finds_settle_at_the_wall_in_the_chest_and_across_the_way() {
         let w = with(vec![
-            serde_json::json!({ "kind": "cache", "id": "box", "at": [3, 0, 2], "yaw": 30, "name": "Rope", "look": "sea_chest" }),
-            small("stone", serde_json::json!({ "at": [9.5, 0, 0], "yaw": -90, "name": "A purse" })),
+            serde_json::json!({ "kind": "cache", "id": "box", "at": [3, 0, 2], "yaw": 30, "look": "sea_chest" }),
+            small("stone", serde_json::json!({ "at": [9.5, 0, 0], "yaw": -90 })),
             small("writing", serde_json::json!({ "at": [0, 0, -9.5], "yaw": 0, "name": "Nobody paid." })),
-            small("bottom", serde_json::json!({ "of": "box", "name": "A letter" })),
+            small("bottom", serde_json::json!({ "of": "box" })),
             small("tripwire", serde_json::json!({ "at": [0, 0, 18], "yaw": 0 })),
         ])
         .unwrap();
@@ -786,11 +776,11 @@ mod tests {
     #[test]
     fn a_small_find_that_says_too_much_or_too_little_is_refused() {
         for bad in [
-            small("stone", serde_json::json!({ "at": [9.5, 0, 0], "yaw": -90 })),
-            small("stone", serde_json::json!({ "at": [0, 0, 0], "yaw": -90, "name": "Far from any wall" })),
-            small("stone", serde_json::json!({ "at": [9.5, 0, 0], "yaw": -90, "name": "A purse", "clues": ["light"] })),
+            small("stone", serde_json::json!({ "at": [9.5, 0, 0], "yaw": -90, "name": "A purse" })),
+            small("stone", serde_json::json!({ "at": [0, 0, 0], "yaw": -90 })),
+            small("stone", serde_json::json!({ "at": [9.5, 0, 0], "yaw": -90, "clues": ["light"] })),
             small("writing", serde_json::json!({ "at": [0, 0, -9.5], "yaw": 0, "name": "x".repeat(WRITTEN_MOST + 1) })),
-            small("bottom", serde_json::json!({ "of": "no_such_chest", "name": "A letter" })),
+            small("bottom", serde_json::json!({ "of": "no_such_chest" })),
             small("tripwire", serde_json::json!({ "at": [0, 0, 0], "yaw": 0 })),
         ] {
             let said = bad.to_string();

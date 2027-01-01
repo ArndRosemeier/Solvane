@@ -860,7 +860,6 @@
     141,
     -2234
    ],
-   "name": "Strainers’ Chest",
    "yaw": 30
   },
   {
@@ -872,7 +871,6 @@
     133,
     -2149.5
    ],
-   "name": "What Fell Down the Little Well",
    "yaw": 40
   },
   {
@@ -884,7 +882,6 @@
     126,
     -2108
    ],
-   "name": "Oathbreakers’ Purse",
    "yaw": 215
   },
   {
@@ -896,7 +893,6 @@
     130,
     -2126.6
    ],
-   "name": "The Water Money",
    "yaw": 150
   },
   {
@@ -940,7 +936,6 @@
     135.4,
     -2154
    ],
-   "name": "The Foreman’s Trunk",
    "yaw": 320
   },
   {
@@ -984,7 +979,6 @@
     132.2,
     -2208.4
    ],
-   "name": "What the First Warlord Kept Quiet",
    "yaw": 40
   },
   {
@@ -997,16 +991,14 @@
     -2222
    ],
    "yaw": 270,
-   "open": "Work the brick loose",
-   "name": "The Water-Carriers’ Tips"
+   "open": "Work the brick loose"
   },
   {
    "kind": "secret",
    "is": "bottom",
    "id": "ash_strainers_bottom",
    "of": "ash_strainers",
-   "open": "Prise up the strainers’ board",
-   "name": "Nine Cups Nobody Declared"
+   "open": "Prise up the strainers’ board"
   },
   {
    "kind": "secret",
@@ -1042,7 +1034,6 @@
     116,
     -2112.8
    ],
-   "name": "Everything It Could Not Eat",
    "yaw": 250
   }
  ]

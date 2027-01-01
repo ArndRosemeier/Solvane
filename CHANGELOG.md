@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Chests, reliquaries and hiding places no longer hold a keepsake beside their real loot. Those things had no use and showed as empty cells in the bags. The ones you already carry, or keep in the bank or the Heirloom Chest, turn into their worth in coin when the character loads.
+- Star metal, sea pearls, moon petals and coins of the old kingdom have pictures, and so has a door's key on a body. All of them were empty cells too.
+- For makers: a dungeon's `cache`, and a `secret` that is a `stone` or a `bottom`, have no `name` any more. Save format 11.
+
 ## 1.403 (2026-12-31)
 
 - One no longer sinks into the giant's bowl at the Last Board in the Aurora Peaks.

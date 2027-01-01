@@ -1,7 +1,6 @@
 //! The vault and its optional hydraulic chapel share a datum at the dry vigil.
 use super::*;
 use crate::dungeon::sluice;
-use solvane_rules::inventory::{Goods, Thing};
 
 pub(super) const AT: Vec3 = Vec3::new(crypt::ENTRY_X, crypt::DEPTH, crypt::CELL);
 pub(super) const KEY: &str = "duskhollow_keep/signet";
@@ -40,18 +39,7 @@ pub(super) fn install(host: &mut Host, at: Vec3) -> Result<(), String> {
     // From the baron's side the seal lifts by hand: nobody put inside the
     // vault (the Gate, a save from another world) is shut in with him.
     .opens_from_behind())?;
-    host.install_sluice(
-        (RELEASE, here(HANDLE)),
-        (CACHE, here(SHRINE)),
-        Thing::Goods(Goods {
-            id: "vane_baptism_roll".into(),
-            name: "Lead scroll of the drowned names".into(),
-            kind: "relic".into(),
-            value: 325,
-            weight: 0.65,
-        }),
-        false,
-    )
+    host.install_sluice((RELEASE, here(HANDLE)), (CACHE, here(SHRINE)), false)
 }
 
 // Bounds of the walkable slabs, shared by collision, camp placement and restore.

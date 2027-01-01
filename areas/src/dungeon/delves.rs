@@ -600,28 +600,17 @@ pub enum FixtureKind {
     /// Risk-reward optional cache chest (hazard loop or flooded sump).
     Chest {
         look: ChestLook,
-        reward_id: String,
-        reward_name: String,
     },
     /// A small thing somebody hid: see [`Hides`]. (A false wall is a door.)
     Hidden {
         is: Hides,
         /// The prompt.
         label: String,
-        /// What is in it, or what is written.
+        /// What is written. Empty for all the others.
         name: String,
     },
     /// Climax reward reliquary in the goal chamber.
-    Reliquary {
-        reward_id: String,
-        reward_name: String,
-    },
-}
-
-impl FixtureKind {
-    fn chest(look: ChestLook, reward_id: &str, reward_name: &str) -> Self {
-        Self::Chest { look, reward_id: reward_id.into(), reward_name: reward_name.into() }
-    }
+    Reliquary,
 }
 
 impl FixtureKind {
@@ -1074,7 +1063,7 @@ fn settle_fixtures(warren: &mut Warren) {
         let free = matches!(
             fx.kind,
             FixtureKind::Chest { .. }
-                | FixtureKind::Reliquary { .. }
+                | FixtureKind::Reliquary
                 | FixtureKind::KeySource { lever: None, .. }
         );
         if !free {
@@ -1454,10 +1443,7 @@ fn build_cistern(
             link_id: None,
             at: reliquary_at,
             yaw_deg: reliquary_yaw,
-            kind: FixtureKind::Reliquary {
-                reward_id: "sluice_glass_seal".into(),
-                reward_name: "Sluice-Glass Seal".into(),
-            },
+            kind: FixtureKind::Reliquary,
             frame: None,
         },
     ];
@@ -1768,7 +1754,7 @@ fn build_basalt_sump(
             link_id: None,
             at: chest_at,
             yaw_deg: chest_yaw,
-            kind: FixtureKind::chest(ChestLook::Coffer, "basalt_vent_coffer", "Basalt Vent Coffer"),
+            kind: FixtureKind::Chest { look: ChestLook::Coffer },
             frame: None,
         },
         DelveFixture {
@@ -1796,10 +1782,7 @@ fn build_basalt_sump(
             link_id: None,
             at: reliquary_at,
             yaw_deg: reliquary_yaw,
-            kind: FixtureKind::Reliquary {
-                reward_id: "korrath_ember_seal".into(),
-                reward_name: "Korrath Ember-Seal".into(),
-            },
+            kind: FixtureKind::Reliquary,
             frame: None,
         },
     ];
@@ -2120,9 +2103,9 @@ fn build_gallery_vault(
             at: sump_chest_at,
             yaw_deg: sump_chest_yaw,
             kind: if dynamo {
-                FixtureKind::chest(ChestLook::Strongbox, "dynamo_wage_box", "Sealed Night-Shift Paybox")
+                FixtureKind::Chest { look: ChestLook::Strongbox }
             } else {
-                FixtureKind::chest(ChestLook::Casket, "censer_sump_coffer", "Ashen Censer Coffer")
+                FixtureKind::Chest { look: ChestLook::Casket }
             },
             frame: None,
         },
@@ -2151,17 +2134,7 @@ fn build_gallery_vault(
             link_id: None,
             at: reliquary_at,
             yaw_deg: reliquary_yaw,
-            kind: if dynamo {
-                FixtureKind::Reliquary {
-                    reward_id: "dynamo_punch_clock".into(),
-                    reward_name: "Last Shift's Punch Clock".into(),
-                }
-            } else {
-                FixtureKind::Reliquary {
-                    reward_id: "pale_astrolabe_seal".into(),
-                    reward_name: "Pale Astrolabe Seal".into(),
-                }
-            },
+            kind: FixtureKind::Reliquary,
             frame: None,
         },
     ];

@@ -11,8 +11,9 @@ the underlying systems. Game data owns the numbers.
   real camp plans, sheltered passages and habitat pockets. [Tune the weights](../data/world/treasure.json).
   Opening a cache shows its [loot window](../game/src/loot_click.rs), as on a corpse:
   players [take](../game/src/host_cache.rs) one thing or all that fits, each thing once
-  per world, shared; a toast names what they took. Relics keep their scripted reward
-  alongside gear. Keys and quest items stay separate.
+  per world, shared; a toast names what they took. A chest, a reliquary or a
+  hiding place holds one piece of loot and nothing that has no use (Arnd, 2027-01-01).
+  Keys and quest items stay separate.
 - Borrowed Stature covers spell illusions while the ring is intact and worn. Spell
   time continues underneath. Removing the ring reveals any remaining spell or the
   original character. The disguise affects looks and faction recognition. The

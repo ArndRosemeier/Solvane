@@ -43,9 +43,9 @@
   {"kind": "secret", "is": "wall", "id": "ember_tally_wall", "at": [3377.8, 146.85, -2532.7], "yaw": -57.4, "clues": ["scratches", "draught"], "distance_m": 5, "open": "Lean on the cool stone", "says": "Cold air, and a smell of lamp oil. They kept their count where no spider would warm itself."},
   {"kind": "secret", "is": "writing", "id": "ember_hide_writing", "at": [3312.0, 141.85, -2448.9], "yaw": 0, "open": "Read what is cut there", "name": "Vek went for the red silk. The tins rang once."},
   {"kind": "secret", "is": "tripwire", "id": "ember_tins", "at": [3296.5, 141.22, -2442.25], "yaw": -96.6, "open": "Cut the string of tins"},
-  {"kind": "cache", "id": "ember_hurgas_pack", "look": "sack", "at": [3347, 142.35, -2453.5], "name": "Hurga’s Pack", "yaw": 200},
-  {"kind": "cache", "id": "ember_silk_crock", "look": "crock", "at": [3312.6, 141.85, -2445.7], "name": "A Crock of Red Silk", "yaw": 200},
-  {"kind": "cache", "id": "ember_tally_box", "look": "strongbox", "at": [3400.4, 146.85, -2539.4], "name": "The Gatherers’ Wages", "yaw": 300},
-  {"kind": "cache", "id": "ember_whorl_hoard", "look": "trunk", "at": [3258.5, 139.85, -2463.0], "name": "What the Silk Was Wound On", "yaw": 100}
+  {"kind": "cache", "id": "ember_hurgas_pack", "look": "sack", "at": [3347, 142.35, -2453.5], "yaw": 200},
+  {"kind": "cache", "id": "ember_silk_crock", "look": "crock", "at": [3312.6, 141.85, -2445.7], "yaw": 200},
+  {"kind": "cache", "id": "ember_tally_box", "look": "strongbox", "at": [3400.4, 146.85, -2539.4], "yaw": 300},
+  {"kind": "cache", "id": "ember_whorl_hoard", "look": "trunk", "at": [3258.5, 139.85, -2463.0], "yaw": 100}
  ]
 }

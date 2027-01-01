@@ -41,9 +41,9 @@
   {"kind": "secret", "is": "wall", "id": "lode_drift_wall", "at": [897.5, 33.0, -1802.1], "yaw": 280, "clues": ["clean_joint", "draught"], "distance_m": 7, "open": "Lean on the newer stones", "says": "The miners walled this in a hurry. The mortar never set."},
   {"kind": "secret", "is": "wall", "id": "lode_drift_back", "at": [935.45, 29.33, -1806.94], "yaw": 117.7, "clues": ["scratches", "draught"], "distance_m": 6, "open": "Shoulder the stacked stones aside", "says": "The stones slide out into the long gallery, and the draught blows your dust after them."},
   {"kind": "secret", "is": "writing", "id": "lode_tally", "at": [915.5, 31.4, -1805.9], "yaw": 345, "open": "Read the tally marks", "name": "Five of us. Day 1 II III IIII. They stopped knocking"},
-  {"kind": "cache", "look": "tin", "id": "lode_drift_tin", "at": [923.5, 31.4, -1802.5], "name": "Wages for Five", "yaw": 255},
-  {"kind": "cache", "look": "strongbox", "id": "lode_strongbox", "at": [1008.5, 22.6, -1838], "name": "Everything with a Nail in It", "yaw": -20},
-  {"kind": "cache", "look": "crate", "id": "lode_nest_crate", "at": [1000, 17.0, -1866], "name": "Swallowed and Brought Up Again", "yaw": -70},
-  {"kind": "secret", "is": "stone", "id": "lode_seam_stone", "at": [952.6, 29.7, -1763.6], "yaw": -76, "open": "Work the green stone loose", "name": "A Foreman's Private Vein"}
+  {"kind": "cache", "look": "tin", "id": "lode_drift_tin", "at": [923.5, 31.4, -1802.5], "yaw": 255},
+  {"kind": "cache", "look": "strongbox", "id": "lode_strongbox", "at": [1008.5, 22.6, -1838], "yaw": -20},
+  {"kind": "cache", "look": "crate", "id": "lode_nest_crate", "at": [1000, 17.0, -1866], "yaw": -70},
+  {"kind": "secret", "is": "stone", "id": "lode_seam_stone", "at": [952.6, 29.7, -1763.6], "yaw": -76, "open": "Work the green stone loose"}
  ]
 }
