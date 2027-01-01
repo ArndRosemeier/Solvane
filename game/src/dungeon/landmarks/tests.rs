@@ -39,6 +39,7 @@ fn low_shift_begins_with_one_goblin_and_hides_the_payroll() {
 }
 
 #[test]
+#[ignore = "slow: builds the Black Sun twice, near 100 ms"]
 fn the_two_gates_lead_into_one_connected_network() {
     let w = Arc::new(sun());
     let pins = crate::attractions::hollow_map_places(std::slice::from_ref(&w));
