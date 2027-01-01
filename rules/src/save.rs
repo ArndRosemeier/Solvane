@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 /// The format this game writes. Raise it with every change to a save type,
 /// and add the step to [`migrate_character`] or [`migrate_world`] with a
 /// fixture test.
-pub const FORMAT: u32 = 11;
+pub const FORMAT: u32 = 12;
 
 /// Woman or man: which of the people's bodies (Actors' `f` and `m`).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -668,8 +668,35 @@ pub fn migrate_character(
             *list = serde_json::json!(sold);
         }
     }
+    if f < 12 {
+        // A bar had eight slots: what is on it stays in place, the new ones are empty.
+        let rows = v.pointer_mut("/bars/slots").and_then(|s| s.as_array_mut());
+        for row in rows.into_iter().flatten().filter_map(|r| r.as_array_mut()) {
+            row.resize(crate::bars::SLOTS, serde_json::Value::Null);
+        }
+    }
     v["format"] = FORMAT.into();
     Ok(v)
+}
+
+#[test]
+fn format_eleven_bars_keep_their_places_and_gain_two_slots() {
+    let mut prior = migrate_character(
+        serde_json::from_str(include_str!("../tests/fixtures/character_format2.json")).unwrap(),
+        "test",
+    )
+    .unwrap();
+    prior["format"] = 11.into();
+    prior["bars"] = serde_json::json!({
+        "slots": [["a", null, "b", null, null, null, null, "c"], [null, null, null, null, null, null, null, "d"]],
+        "known": ["a", "b", "c", "d", "taken_off"],
+    });
+    let mut save = CharacterSave::from_json(&prior.to_string(), "test").unwrap();
+    let places = ["a", "b", "c", "d", "taken_off"].map(|id| save.bars.find(id));
+    assert_eq!(places, [Some((0, 0)), Some((0, 2)), Some((0, 7)), Some((1, 7)), None]);
+    save.bars.place("e", 0, 9);
+    save.bars.place("f", 1, 9);
+    assert_eq!(CharacterSave::from_json(&save.to_json(), "test").unwrap(), save);
 }
 
 #[test]

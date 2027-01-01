@@ -1,10 +1,11 @@
-//! Party chat by itself, over a plain backdrop: the voice signs on the HUD,
-//! the typed lines and the Voice page. A picture takes a minute where the game
+//! Party chat by itself, over a plain backdrop: the HUD with its ability bar and
+//! voice signs, the typed lines and the Voice page. A picture takes a minute where the game
 //! takes ten. It never listens: the voices are made up.
 //!
 //! `TALK_VIEW=hud` (the default) is a party of three, one talking and one
 //! silenced. `=typing` has the chat open with what was said before. `=page` is
-//! the Voice page, `=try` the same during its try-out, `=keys` the Controls page.
+//! the Voice page, `=try` the same during its try-out, `=keys` the Controls page,
+//! `=bars` the action bars window. `TALK_SIZE=1440x900` sets another window.
 //!
 //! ```text
 //! cargo build -p solvane_game --example party_talk
@@ -13,14 +14,16 @@
 use engine::egui;
 use engine::prelude::*;
 use solvane_game::{
+    bar_ui::{BarUi, BarView},
     combat_hud::{CombatHud, HudInput},
     encounters::CreatureLooks,
     game_root,
     host::{Event, Host, Kit, OpenGround},
     intent::Intent,
+    items_look::ItemLooks,
     options_ui::Prefs,
     party_ui::PartyUi,
-    spell_text, view, voice_ui,
+    spell_text, view::{self, Tone}, voice_ui,
 };
 
 fn bad(what: impl std::fmt::Display) -> EngineError {
@@ -34,7 +37,7 @@ fn main() -> EngineResult<()> {
     let mut host = Host::new(rules, OpenGround, "Downs", vec![]);
     let mut seats = vec![];
     for (name, class, people) in [("Ysra", "paladin", "human"), ("Mira", "cleric", "elf"), ("Tarn", "warrior", "dwarf")] {
-        seats.push(host.join_as(name, Kit::new(class, people, 14), [seats.len() as f32, 0., 0.], 0.).map_err(bad)?);
+        seats.push(host.join_as(name, Kit::new(class, people, 40), [seats.len() as f32, 0., 0.], 0.).map_err(bad)?);
     }
     for (seat, line) in [
         (1, "I am at the well in the market"),
@@ -48,6 +51,10 @@ fn main() -> EngineResult<()> {
     }
     let looks = CreatureLooks::load(&root.join("../data/looks/creatures.json")).map_err(bad)?;
     let mut hud = CombatHud::load(&root.join("ui"), &looks, rules.ui.target_debuffs.clone())?;
+    hud.index_icons(&ItemLooks::load(root.join("../data/looks/items.json")).map_err(bad)?, rules);
+    for hit in [41, 38, 52, 44, 47] {
+        hud.say(format!("You hit the gnoll for {hit}, and it stumbles back towards the fire"), Tone::Quiet);
+    }
     let skin = UiSkin::load(root.join("ui/skin.json"))?;
     let mut prefs = Prefs::load(None, true).map_err(bad)?;
     let mut chat = PartyUi::default();
@@ -63,8 +70,14 @@ fn main() -> EngineResult<()> {
         prefs.voice.try_out();
     }
 
+    let mut bars_window = BarUi::new(&root.join("ui"))?;
+    if shown == "bars" {
+        bars_window.toggle(0);
+    }
     let mut typing = false;
-    let settings = Settings::default().window(1600, 900).quality(Quality::Low).vsync(false).fixed_dt(0.1);
+    let size = engine::env::text("TALK_SIZE").unwrap_or_else(|| "1600x900".into());
+    let (wide, high) = size.split_once('x').and_then(|(w, h)| Some((w.parse().ok()?, h.parse().ok()?))).ok_or_else(|| bad("TALK_SIZE: 1600x900"))?;
+    let settings = Settings::default().window(wide, high).quality(Quality::Low).vsync(false).fixed_dt(0.1);
     Engine::run_with_settings("party talk", settings, move |world, frame| {
         if frame.first {
             world.set_clear_color(rgb(52, 60, 66));
@@ -91,9 +104,21 @@ fn main() -> EngineResult<()> {
         if let Some(mut v) = view::combat(&host, who) {
             v.meditation.get_or_insert(false); // the beads beside the portrait
             let walk = view::hud(&host, who);
+            let sheet = host.fight().unit(v.unit).sheet();
+            let bars = &host.player(who).ok_or_else(|| bad("no player"))?.kit.bars;
+            let keys = prefs.opts.controls.keys().abilities().map(|k| k.as_str());
+            let bar = bars.slots[0].clone().map(|id| v.slots.iter().position(|s| Some(&s.ability) == id.as_ref()));
+            if bars_window.open {
+                let icons: Vec<_> = sheet.abilities.iter().map(|a| hud.icon("paladin", &a.id)).collect();
+                bars_window.draw(frame, &BarView {
+                    rules: host.rules(), level: sheet.level, abilities: &sheet.abilities, icons: &icons, bars,
+                    fighting: false, key: "N", slot_keys: &keys,
+                });
+                return Ok(());
+            }
             let input = HudInput {
                 combat: &v, cue: None, walk: walk.as_ref(), party: &party, away: &[], companion_open: None, class_id: "paladin",
-                held: &[], bar: &[], keys: &[], bar_no: 0, switch_key: "Z", sit_key: "X", walk_key: "Shift", auto_key: "`",
+                held: &[], bar: &bar, keys: &keys, bar_no: 0, switch_key: "Z", sit_key: "X", walk_key: "Shift", auto_key: "`",
                 target_model: None, target_people: None,
                 aura: &|unit, status| spell_text::aura_lines(host.rules(), host.fight(), unit, status, unit == v.unit),
             };

@@ -314,6 +314,30 @@ pub fn party_row(i: usize) -> Rect {
 
 const LOG_TOP: f32 = 726.;
 
+/// The ability arc (design units, 900 high): its circle, half the angle from
+/// one socket to the next, and how far past the last one the bar's plaque sits.
+const ARC_R: f32 = 1500.;
+const ARC_Y: f32 = 2280.;
+const ARC_HALF_STEP: f32 = 1.4;
+const PLAQUE_PAST: f32 = 3.9;
+const PLAQUE_R: f32 = 24.;
+
+/// Half the angle a bar of `slots` spans.
+fn arc_spread(slots: usize) -> f32 {
+    (slots as f32 - 1.0).max(1.0) * ARC_HALF_STEP
+}
+
+/// How far left of the middle a full bar reaches, its plaque included.
+fn arc_reach() -> f32 {
+    ARC_R * (arc_spread(solvane_rules::bars::SLOTS) + PLAQUE_PAST).to_radians().sin() + PLAQUE_R
+}
+
+/// The combat log, kept clear of the ability arc where the screen is wide enough.
+fn log_place(screen_w: f32) -> Rect {
+    let room = screen_w * 0.5 - arc_reach() - 8. - 24.;
+    Rect::from_min_size(pos2(24., LOG_TOP), vec2(room.clamp(220., 360.), 150.))
+}
+
 pub(crate) fn left_column(seats: usize) -> Rect {
     let next = party_row(seats.min(3));
     Rect::from_min_max(next.min, pos2(next.left() + 324., LOG_TOP - 8.))
@@ -704,12 +728,12 @@ impl CombatHud {
                 }
             })
             .collect();
-        let spread = (slots.len() as f32 - 1.0).max(1.0) * 1.4;
+        let spread = arc_spread(slots.len());
         let bar = ui.hotbar(
             "abilities",
             &Hotbar {
-                center: pos2(cx, 2280.0),
-                radius: 1500.0,
+                center: pos2(cx, ARC_Y),
+                radius: ARC_R,
                 spread_deg: spread,
                 slots: &slots,
                 // No global cooldown in Solvane: abilities wait only on their own.
@@ -1066,7 +1090,7 @@ impl CombatHud {
         let key = input.keys.get(i).copied().unwrap_or("");
         let step = 2. * spread / (input.bar.len() - 1).max(1) as f32;
         let angle = (step * i as f32 - spread).to_radians();
-        let at = pos2(cx, 2280.) + vec2(angle.sin(), -angle.cos()) * 1500.;
+        let at = pos2(cx, ARC_Y) + vec2(angle.sin(), -angle.cos()) * ARC_R;
         let gold = fade(ui.skin().color("brass_hi"), cue.alpha);
         let text = format!("[{key}]  {}", slot.name);
         ui.label_colored(at - vec2(0., 82.), Align2::CENTER_CENTER, cue.description, "body", gold);
@@ -1077,13 +1101,13 @@ impl CombatHud {
     fn draw_bar_ends(spread: f32, cx: f32, input: &HudInput<'_>, ui: &SkinUi<'_>, out: &mut HudOut, v: &CombatView, bar: &engine::ui_skin::HotbarHit) {
         // Which bar is shown, at the arc's left end; clicking it shows the other.
         {
-            let a = -(spread + 4.2_f32).to_radians();
-            let at = pos2(cx, 2280.0) + vec2(a.sin(), -a.cos()) * 1500.0;
+            let a = -(spread + PLAQUE_PAST).to_radians();
+            let at = pos2(cx, ARC_Y) + vec2(a.sin(), -a.cos()) * ARC_R;
             let numeral = if input.bar_no == 0 { "I" } else { "II" };
             let hit = ui.round_button(
                 "bar-switch",
                 at,
-                24.0,
+                PLAQUE_R,
                 Glyph::Text(numeral),
                 input.switch_key,
             );
@@ -1108,7 +1132,7 @@ impl CombatHud {
         // (auto-attack/reference/paintover-on.webp).
         {
             let a = (spread + 4.6_f32).to_radians();
-            let at = pos2(cx, 2280.0) + vec2(a.sin(), -a.cos()) * 1500.0;
+            let at = pos2(cx, ARC_Y) + vec2(a.sin(), -a.cos()) * ARC_R;
             let hit = ui.round_toggle(
                 "auto-attack",
                 at,
@@ -1270,11 +1294,11 @@ impl CombatHud {
         if !self.log.is_empty() {
             // A single kill can affect more factions than the short pane holds.
             // Hover the log to read the burst without covering the fight at rest.
-            let mut rect = Rect::from_min_size(pos2(24.0, LOG_TOP), vec2(360.0, 150.0));
+            let mut rect = log_place(ui.size().x);
             let reading = ui.pointer().is_some_and(|p| rect.contains(p));
             if reading {
                 rect.min.y -= 240.0;
-                rect.max.x += 120.0;
+                rect.max.x = 504.0;
             }
             let tail: Vec<(&str, &str)> = self
                 .log
@@ -1455,9 +1479,10 @@ mod tests {
                 ("player", at(0., 0., 214., 250.)),
                 ("target", at(mid - 172., 68., mid + 172., TARGET_Y + 180.)),
                 ("minimap", at(width - crate::world_map::MINIMAP_LEFT, 0., width, 280.)),
-                ("hotbar", at(mid - 330., 730., mid + 330., 900.)),
-                ("log", at(24., LOG_TOP, 384., 876.)),
+                ("hotbar", at(mid - arc_reach(), 730., mid + arc_reach(), 900.)),
+                ("log", log_place(width)),
             ];
+            assert!(width < 1400. || log_place(width).max.x < mid - arc_reach(), "log over the bar at {width}");
             let loot = crate::inventory_ui::loot_place(s, 92. + 4. * 64. + 70.);
             let pet = crate::pet_ui::bounds(s, None, false);
             let ask = crate::trade_ui::exchange_ui::ask_place(s);
