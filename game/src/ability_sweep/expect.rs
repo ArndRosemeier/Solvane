@@ -142,7 +142,11 @@ pub fn stand_off(host: &Host, b: &Bench, ab: &Ability) -> f32 {
     let mut d = if ab.target == TargetKind::Caster {
         match &ab.aoe {
             Some(a) if hostile(ab) => (a.radius * 0.4).clamp(1.2, 2.0),
-            _ => return far,
+            // What lies at the tester's feet has to reach the dummy.
+            _ => match &ab.effects.ground {
+                Some(g) => (g.radius * 0.6).clamp(1.2, 2.0),
+                None => return far,
+            },
         }
     } else if ab.range <= 0.0 {
         let unit = host.player(b.tester).map(|p| p.unit);
@@ -368,6 +372,7 @@ impl Expect {
                 Condition::PetAbsent => self.release_pet = true,
                 Condition::OutOfCombat => self.calm = true,
                 Condition::InCombat => self.provoke.push(self.bench.dummies[0]),
+                Condition::TargetHasFriend { .. } => self.provoke.extend(&self.bench.dummies[..2]),
                 Condition::TargetCasting => self.chant = Some(self.bench.dummies[0]),
                 Condition::TargetCastEndsWithin { s } => {
                     self.chant = Some(self.bench.dummies[0]);
@@ -376,6 +381,10 @@ impl Expect {
                 c if !can_arrange(&c) => self.cannot.push(format!("{c:?}")),
                 _ => {}
             }
+        }
+        // What lies on the ground leaves alone who is in no fight.
+        if ab.effects.ground.is_some() {
+            self.provoke.push(self.bench.dummies[0]);
         }
         if !self.wound_to.is_empty() {
             for (w, _) in &self.wound_to {

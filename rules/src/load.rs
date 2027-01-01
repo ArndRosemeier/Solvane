@@ -38,7 +38,15 @@ pub(crate) fn err<T>(msg: impl Into<String>) -> Result<T, LoadError> {
 struct Minion {
     model: String,
     scale: f32,
-    share: f32,
+    /// Of a whole train's damage and of its health, and how its threat compares.
+    share: MinionShare,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct MinionShare {
+    pub damage: f32,
+    pub hp: f32,
+    pub threat: f32,
 }
 
 /// All rules, loaded once. Read-only after `Rules::load`.
@@ -1141,13 +1149,17 @@ impl Rules {
         for class in classes.values() {
             for spell in class.abilities.iter().chain(&class.utility_spells) {
                 for s in &spell.effects.statuses {
-                    let Some(Pastime::Train { creature, scale, count, strength }) = s.pastime.as_deref() else {
+                    let Some(Pastime::Train { creature, scale, count, strength, health, threat }) = s.pastime.as_deref() else {
                         continue;
                     };
                     let model = Minion {
                         model: creature.clone(),
                         scale: *scale,
-                        share: strength / f32::from(*count),
+                        share: MinionShare {
+                            damage: strength / f32::from(*count),
+                            hp: strength * health / f32::from(*count),
+                            threat: *threat,
+                        },
                     };
                     let ends = s.toggle || s.duration > 0.;
                     if !ends || s.on != Who::Caster || s.toggle != spell.effects.switch
@@ -1177,8 +1189,8 @@ impl Rules {
     }
 
     /// What one member of a train has of `pet_rules.minion`, which is a whole train's.
-    pub(crate) fn minion_share(&self, kind: &str) -> f32 {
-        self.minions.get(kind).map_or(1., |m| m.share)
+    pub(crate) fn minion_share(&self, kind: &str) -> MinionShare {
+        self.minions.get(kind).map_or(MinionShare { damage: 1., hp: 1., threat: 1. }, |m| m.share)
     }
 
     pub fn pet(&self, id: &str) -> Result<&PetDef, LoadError> {

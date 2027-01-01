@@ -783,6 +783,46 @@
         ],
         "school": "shadow"
       }
+    },
+    {
+      "id": "dread_gaze",
+      "name": "Dread Gaze",
+      "description": "Show one enemy what follows you. It runs for its life, even while you hurt it.",
+      "level": 12,
+      "keeps_augment_point": true,
+      "cooldown": 900,
+      "target": "enemy",
+      "range": 20,
+      "spell": true,
+      "effects": {
+        "persistent_cooldown": true,
+        "school": "shadow",
+        "statuses": [
+          {
+            "id": "dread_gaze",
+            "duration": 30,
+            "tags": [
+              "fear",
+              "certain"
+            ],
+            "cc": "fear"
+          },
+          {
+            "id": "feed_on_fear",
+            "duration": 30,
+            "tags": [
+              "buff"
+            ],
+            "on": "self",
+            "mods": [
+              {
+                "stat": "hp_regen_combat",
+                "value": 0.03
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "opening_trial": {
@@ -1307,30 +1347,6 @@
       "description": "Surround yourself with a little grave wisp circling in the air. Light the way."
     },
     {
-      "id": "black_retinue",
-      "name": "Black Retinue",
-      "level": 12,
-      "kind": "buff",
-      "status": {
-        "id": "black_retinue",
-        "on": "self",
-        "tags": [
-          "buff"
-        ],
-        "group": "pastime",
-        "duration": 45,
-        "pastime": {
-          "kind": "train",
-          "scale": 0.85,
-          "creature": "bone_vanguard",
-          "count": 2
-        }
-      },
-      "cast": 0.8,
-      "cooldown": 900,
-      "description": "Lead two skeletal guards in your footsteps."
-    },
-    {
       "id": "empty_armour",
       "name": "Empty Armour",
       "level": 23,
@@ -1354,36 +1370,6 @@
       "description": "Wear the shape of a skeletal guard. You keep your own skills. Pass unnoticed by most undead."
     },
     {
-      "id": "night_hounds",
-      "name": "Night Hounds",
-      "level": 33,
-      "kind": "buff",
-      "status": {
-        "id": "night_hounds",
-        "on": "self",
-        "tags": [
-          "buff"
-        ],
-        "group": "pastime",
-        "duration": 45,
-        "pastime": {
-          "kind": "train",
-          "scale": 0.78,
-          "creature": "grey_wolf",
-          "count": 2
-        },
-        "mods": [
-          {
-            "stat": "detection",
-            "value": 8
-          }
-        ]
-      },
-      "cast": 0.8,
-      "cooldown": 900,
-      "description": "Lead two wolves in your footsteps. Chart a wider stretch of land."
-    },
-    {
       "id": "black_giant",
       "name": "Black Giant",
       "level": 45,
@@ -1403,31 +1389,6 @@
       },
       "cast": 0.8,
       "description": "Tower over your companions. Your reach and footing stay the same."
-    },
-    {
-      "id": "drowned_guard",
-      "name": "Drowned Guard",
-      "level": 57,
-      "kind": "buff",
-      "status": {
-        "id": "drowned_guard",
-        "on": "self",
-        "tags": [
-          "buff",
-          "water_breathing"
-        ],
-        "group": "pastime",
-        "duration": 45,
-        "pastime": {
-          "kind": "train",
-          "scale": 0.72,
-          "creature": "ivory_skeleton",
-          "count": 3
-        }
-      },
-      "cast": 0.8,
-      "cooldown": 900,
-      "description": "Lead three skeletons in your footsteps. Breathe underwater."
     }
   ],
   "passives": [

@@ -1316,30 +1316,6 @@
       "description": "Surround yourself with a little grave wisp circling in the air. Light the way."
     },
     {
-      "id": "funeral_procession",
-      "name": "Funeral Procession",
-      "level": 12,
-      "kind": "buff",
-      "status": {
-        "id": "funeral_procession",
-        "on": "self",
-        "tags": [
-          "buff"
-        ],
-        "group": "pastime",
-        "duration": 45,
-        "pastime": {
-          "kind": "train",
-          "scale": 0.83,
-          "creature": "ivory_skeleton",
-          "count": 3
-        }
-      },
-      "cast": 0.8,
-      "cooldown": 900,
-      "description": "Lead three skeletons in your footsteps."
-    },
-    {
       "id": "borrowed_bones",
       "name": "Borrowed Bones",
       "level": 23,
@@ -1361,30 +1337,6 @@
       },
       "cast": 0.8,
       "description": "Wear the shape of a skeleton. You keep your own skills. Pass unnoticed by most undead."
-    },
-    {
-      "id": "carrion_brood",
-      "name": "Carrion Brood",
-      "level": 33,
-      "kind": "buff",
-      "status": {
-        "id": "carrion_brood",
-        "on": "self",
-        "tags": [
-          "buff"
-        ],
-        "group": "pastime",
-        "duration": 45,
-        "pastime": {
-          "kind": "train",
-          "scale": 0.68,
-          "creature": "spider_hatchling",
-          "count": 4
-        }
-      },
-      "cast": 0.8,
-      "cooldown": 900,
-      "description": "Lead four spiders in your footsteps."
     },
     {
       "id": "small_death",
@@ -1437,6 +1389,32 @@
       },
       "cast": 0.8,
       "description": "Surround yourself with three little highland spirits circling in the air. Breathe underwater."
+    },
+    {
+      "id": "carrion_brood",
+      "name": "Carrion Brood",
+      "level": 12,
+      "kind": "buff",
+      "status": {
+        "id": "carrion_brood",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "duration": 45,
+        "pastime": {
+          "kind": "train",
+          "creature": "spider_hatchling",
+          "scale": 0.5,
+          "count": 12,
+          "strength": 1.5,
+          "health": 0.12
+        }
+      },
+      "cast": 0.8,
+      "cooldown": 600,
+      "description": "A dozen hungry spiders. One blow kills each, but somebody has to strike it."
     }
   ]
 }

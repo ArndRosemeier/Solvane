@@ -151,15 +151,19 @@ fn adventure(h: &mut Host, who: PlayerId, id: &str) {
     finish(h, who, id);
 }
 
-// The quest grants knowledge only. Even a cosmetic reward must be cast
-// through the same intent and produce the ordinary ability and status events.
+// The quest grants knowledge only. What it teaches must be cast through the
+// same intent and produce the ordinary ability and status events.
 fn perform_lesson(h: &mut Host, me: PlayerId, id: &str) {
+    use solvane_rules::data::TargetKind;
     use solvane_rules::fight::FightEvent;
     let unit = h.player(me).unwrap().unit;
     let action = h.fight().unit(unit).ability(id).unwrap();
-    let status = action.effects.statuses.iter().find(|s| s.pastime.is_some()).unwrap().id.clone();
+    let on_self = (action.effects.statuses.iter()).find(|s| s.pastime.is_some()).map(|s| s.id.clone());
     let ticks = (action.cast / h.rules().combat.tick).ceil() as usize + 2;
-    assert!(!h.fight().has_tag(unit, &status));
+    // A power for a fight is for a fight: that it works is the rules' own test.
+    if action.target == TargetKind::Enemy {
+        return;
+    }
     h.apply_intent(me, Intent::UseAbility(id.into()));
     for _ in 0..ticks {
         h.tick();
@@ -168,9 +172,11 @@ fn perform_lesson(h: &mut Host, me: PlayerId, id: &str) {
     assert!(events.iter().any(|e| matches!(&e.event,
         Event::Fight(FightEvent::Used { unit: u, ability, .. })
             if *u == unit && ability == id)), "no cast for {id}");
-    assert!(events.iter().any(|e| matches!(&e.event,
-        Event::Fight(FightEvent::StatusOn { unit: u, status: s, from })
-            if *u == unit && *from == unit && *s == status)), "no effect for {id}");
+    if let Some(status) = on_self {
+        assert!(events.iter().any(|e| matches!(&e.event,
+            Event::Fight(FightEvent::StatusOn { unit: u, status: s, from })
+                if *u == unit && *from == unit && *s == status)), "no effect for {id}");
+    }
 }
 
 #[test]

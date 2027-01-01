@@ -3685,7 +3685,7 @@
       "body": "m",
       "town": "cinderwick",
       "post": "hall:2",
-      "hail": "Warriors, paladins and monks, plant your feet. Ships move. The mainland is short of [spears], if you want to learn it the quick way. On shore leave we tend the [mascot], take the first [watch], or meditate on a length of [rope].",
+      "hail": "Warriors, paladins and monks, plant your feet. Ships move. The mainland is short of [spears], if you want to learn it the quick way. On shore leave we talk about the last [stand], settle a [duel], or meditate on a length of [rope].",
       "serves": "trainer",
       "hall": "arms",
       "topics": {
@@ -3699,15 +3699,15 @@
           "offer": "lesson_still_water",
           "after": "Stand still. Let the water do the walking. Each spirit will take its own side."
         },
-        "watch": {
-          "say": "Our youngest griffin keeps a perfect watch over a vacant mooring. I sent it to guard the smallest ship in the harbour. Find the anchor and tell me what I’ve done.",
-          "offer": "lesson_dawn_watch",
-          "after": "Take the dawn watch together. If you see a speck of sail on the horizon, look twice."
+        "duel": {
+          "say": "Two captains called each other out over whose was the first ship from this harbour. Dawn, swords, everybody else keeps out of it. Find the anchor and tell me who was right.",
+          "offer": "lesson_sworn_duel",
+          "after": "So they shook hands. But a proper challenge keeps everybody else out of the fight, and that part is worth learning."
         },
-        "mascot": {
-          "say": "The company piglet swallowed our last pay token. There’s a suspiciously shiny coin on Salvage Beach. Check the date before I muster a search party.",
-          "offer": "lesson_regimental_mascot",
-          "after": "He outranks you on paper. Keep him behind you and he’ll never know."
+        "stand": {
+          "say": "One of ours held the harbour stairs alone, and the clerk wrote him off as dead. His last pay lies on Salvage Beach. Check the date on it before I call him a ghost.",
+          "offer": "lesson_last_stand",
+          "after": "They counted him out three times that night. He wasn’t counting. Stand like that when it goes badly for you."
         }
       }
     },
@@ -3719,7 +3719,7 @@
       "body": "f",
       "town": "cinderwick",
       "post": "temple:2",
-      "hail": "The tide brings me shamans, clerics and druids. All learn here. I keep [votive] lights, hold [council] with the wolves and know how the shore crabs [scuttle].",
+      "hail": "The tide brings me shamans, clerics and druids. All learn here. I keep [votive] lights, let the [bear] sleep and know how the shore crabs [scuttle].",
       "serves": "trainer",
       "hall": "faith",
       "topics": {
@@ -3733,10 +3733,10 @@
           "offer": "lesson_scuttle",
           "after": "Forget what your knees used to do. Take a breath underwater once your shell is on. Come up before you change back."
         },
-        "council": {
-          "say": "Three wolf spirits have asked me to settle a dispute over the edge of the wood. See what the charcoal burner marked on his tablet.",
-          "offer": "lesson_small_council",
-          "after": "They’ve agreed to settle the matter over supper. You’re chairing the meeting."
+        "bear": {
+          "say": "A great white bear sleeps under the wood. Three wolf spirits say the ground is theirs and want her out. See what the charcoal burner marked on his tablet.",
+          "offer": "lesson_winter_bear",
+          "after": "The wolves have moved along. The bear says you may call her now and then. Not often. She was asleep."
         }
       }
     },
@@ -3753,14 +3753,14 @@
       "hall": "roads",
       "topics": {
         "chorus": {
-          "say": "The rats in the inn owe Pax three months’ board. They say they sing for it. Bring me the beat the crabs play and we’ll see if the rats can keep up.",
-          "offer": "lesson_pied_piper",
-          "after": "A pause for breath, then a little trill. Here they come. Keep walking or they’ll send you the bill."
+          "say": "Pax Bell’s guests talk through every song. I know one beat that hushes a whole room, and only the crabs on Salvage Beach still play it. Bring it back to me.",
+          "offer": "lesson_showstopper",
+          "after": "It’s the rest between the beats that holds them. Play that, and they’ll forget what they have in their hands."
         },
         "pawprint": {
-          "say": "A wolf pup follows the carts up Runner’s Cut. Three paw prints at every stop. I’ve seen him run. He has four. Look by the milepost.",
-          "offer": "lesson_first_tracks",
-          "after": "Let him lead the way. When he lifts that paw, have another look at your map."
+          "say": "A wolf goes up Runner’s Cut on three paws. Somebody laid iron on that track and walked away from it. Look by the milepost and tell me where he was caught.",
+          "offer": "lesson_bear_trap",
+          "after": "Set it where you mean to fight, stay near it and take it up afterwards. The wolf? All four paws are fine. He limps for his supper."
         },
         "rat": {
           "say": "Vela lets a room to a family of rats. Best address in town, a grand view, and they pay a thimble of grain. Check the inventory yourself.",
@@ -3816,7 +3816,7 @@
       "body": "m",
       "town": "cinderwick",
       "post": "house",
-      "hail": "Necromancers and shadowknights pay the same as everyone else. I also know of some honest [robbery], if you are the outdoor sort. My [guard] have missed the last [ferry] again.",
+      "hail": "Necromancers and shadowknights pay the same as everyone else. I also know of some honest [robbery], if you are the outdoor sort. Nobody has relieved my [guard], and something rode home on the last [ferry].",
       "serves": "trainer",
       "hall": "shadow",
       "topics": {
@@ -3826,14 +3826,14 @@
           "after": "Did Nib pay you? No? Then you have met Nib."
         },
         "ferry": {
-          "say": "The last ferry ran light. I’ve three passengers here who swear they paid. Find their ticket under the kelp. I won’t put them to rest on a technicality.",
-          "offer": "lesson_funeral_procession",
-          "after": "Walk slowly when you call them. The little one’s grown into quite a stride, but the parents are getting on."
+          "say": "Something rode home on the last ferry and never paid. I don’t mind, but I like to know my passengers. Find the ticket under the kelp and count the holes for me.",
+          "offer": "lesson_carrion_brood",
+          "after": "They keep the departed company and ask for no wages. Don’t feed them. They see to that themselves."
         },
         "guard": {
-          "say": "Two sentries still mind a door at the bottom of the sea. They were told to stay until the lock was changed. Find out what the key opens now.",
-          "offer": "lesson_black_retinue",
-          "after": "They’re yours. Mind you leave a little room at your back for a change of guard."
+          "say": "A sentry still minds a door at the bottom of the sea. In all those years no thief could stand his stare. Find out what his key opens now.",
+          "offer": "lesson_dread_gaze",
+          "after": "So he lost the door and kept the stare. He’s lent it to me, and I’ll lend it to you. Hold their eyes and think of deep water."
         }
       }
     },
@@ -15753,8 +15753,8 @@
       "equipment": true
     },
     {
-      "id": "lesson_pied_piper",
-      "title": "Three Blind Bills",
+      "id": "lesson_showstopper",
+      "title": "Three Beats of Silence",
       "level": 12,
       "size": "small",
       "giver": "lom_ratline",
@@ -15762,9 +15762,9 @@
         "level": 12,
         "class": "bard"
       },
-      "teaches": "pied_piper",
-      "summary": "Learn Pied Piper from Lom Ratline in Cinderwick.",
-      "offer": "The rats in the inn owe Pax three months’ board. They say they sing for it. Bring me the beat the crabs play and we’ll see if the rats can keep up.",
+      "teaches": "showstopper",
+      "summary": "Learn Showstopper from Lom Ratline in Cinderwick.",
+      "offer": "Pax Bell’s guests talk through every song. I know one beat that hushes a whole room, and only the crabs on Salvage Beach still play it. Bring it back to me.",
       "steps": [
         {
           "kind": "discover",
@@ -15775,12 +15775,12 @@
           "kind": "talk",
           "to": "pax_bell",
           "text": "Tap the rhythm on Pax Bell’s counter at the Cinderwick inn.",
-          "reply": "Three thumps under the boards! I’ll give them credit for tonight. You take them on tour before breakfast."
+          "reply": "Not a cup moved. Look at them! That’s the first quiet I’ve had in nine years. Do it again before breakfast."
         }
       ],
-      "back": "Return to Lom Ratline in Cinderwick to learn Pied Piper.",
-      "done": "A pause for breath, then a little trill. Here they come. Keep walking or they’ll send you the bill.",
-      "emblem": "paw"
+      "back": "Return to Lom Ratline in Cinderwick to learn Showstopper.",
+      "done": "It’s the rest between the beats that holds them. Play that, and they’ll forget what they have in their hands.",
+      "emblem": "letter"
     },
     {
       "id": "lesson_votive_lights",
@@ -15933,8 +15933,8 @@
       "emblem": "eye"
     },
     {
-      "id": "lesson_funeral_procession",
-      "title": "Three Fares Home",
+      "id": "lesson_carrion_brood",
+      "title": "A Dozen Small Fares",
       "level": 12,
       "size": "small",
       "giver": "sen_soot",
@@ -15942,9 +15942,9 @@
         "level": 12,
         "class": "necromancer"
       },
-      "teaches": "funeral_procession",
-      "summary": "Learn Funeral Procession from Sen Soot in Cinderwick.",
-      "offer": "The last ferry ran light. I’ve three passengers here who swear they paid. Find their ticket under the kelp. I won’t put them to rest on a technicality.",
+      "teaches": "carrion_brood",
+      "summary": "Learn Carrion Brood from Sen Soot in Cinderwick.",
+      "offer": "Something rode home on the last ferry and never paid. I don’t mind, but I like to know my passengers. Find the ticket under the kelp and count the holes for me.",
       "steps": [
         {
           "kind": "discover",
@@ -15955,16 +15955,16 @@
           "kind": "talk",
           "to": "kiri_lowtide",
           "text": "Ask Kiri Lowtide at the Cinderwick temple to account for the punches in the ticket.",
-          "reply": "Two punches. Look close at the edge. A tiny third one, for a child who’d grown too tall to ride for free."
+          "reply": "Two punches from the conductor. And a dozen tiny ones round the edge, like teeth. Whatever rode with the dead that night had eight legs apiece."
         }
       ],
-      "back": "Return to Sen Soot in Cinderwick to learn Funeral Procession.",
-      "done": "Walk slowly when you call them. The little one’s grown into quite a stride, but the parents are getting on.",
+      "back": "Return to Sen Soot in Cinderwick to learn Carrion Brood.",
+      "done": "They keep the departed company and ask for no wages. Don’t feed them. They see to that themselves.",
       "emblem": "skull"
     },
     {
-      "id": "lesson_dawn_watch",
-      "title": "First Ship, First Watch",
+      "id": "lesson_sworn_duel",
+      "title": "First Ship, First Blood",
       "level": 12,
       "size": "small",
       "giver": "grib_wrench",
@@ -15972,9 +15972,9 @@
         "level": 12,
         "class": "paladin"
       },
-      "teaches": "dawn_watch",
-      "summary": "Learn Dawn Watch from Grib Wrench in Cinderwick.",
-      "offer": "Our youngest griffin keeps a perfect watch over a vacant mooring. I sent it to guard the smallest ship in the harbour. Find the anchor and tell me what I’ve done.",
+      "teaches": "sworn_duel",
+      "summary": "Learn Sworn Duel from Grib Wrench in Cinderwick.",
+      "offer": "Two captains called each other out over whose was the first ship from this harbour. Dawn, swords, everybody else keeps out of it. Find the anchor and tell me who was right.",
       "steps": [
         {
           "kind": "discover",
@@ -15985,15 +15985,15 @@
           "kind": "talk",
           "to": "mili_tongs",
           "text": "Ask Mili Tongs at the Cinderwick smithy who ordered that anchor.",
-          "reply": "A little girl with a walnut shell and a square of sailcloth. I saw the ship off. That bird would have followed it to sea."
+          "reply": "A little girl with a walnut shell and a square of sailcloth. I cast that anchor for her myself. Captains! Neither of them was born."
         }
       ],
-      "back": "Return to Grib Wrench in Cinderwick to learn Dawn Watch.",
-      "done": "Take the dawn watch together. If you see a speck of sail on the horizon, look twice.",
-      "emblem": "paw"
+      "back": "Return to Grib Wrench in Cinderwick to learn Sworn Duel.",
+      "done": "So they shook hands. But a proper challenge keeps everybody else out of the fight, and that part is worth learning.",
+      "emblem": "tower"
     },
     {
-      "id": "lesson_first_tracks",
+      "id": "lesson_bear_trap",
       "title": "One Paw Short",
       "level": 12,
       "size": "small",
@@ -16002,9 +16002,9 @@
         "level": 12,
         "class": "ranger"
       },
-      "teaches": "first_tracks",
-      "summary": "Learn First Tracks from Lom Ratline in Cinderwick.",
-      "offer": "A wolf pup follows the carts up Runner’s Cut. Three paw prints at every stop. I’ve seen him run. He has four. Look by the milepost.",
+      "teaches": "bear_trap",
+      "summary": "Learn Bear Trap from Lom Ratline in Cinderwick.",
+      "offer": "A wolf goes up Runner’s Cut on three paws. Somebody laid iron on that track and walked away from it. Look by the milepost and tell me where he was caught.",
       "steps": [
         {
           "kind": "discover",
@@ -16014,12 +16014,12 @@
         {
           "kind": "talk",
           "to": "nip_scale",
-          "text": "Show Nip Scale at the Cinderwick workshop how the pup stands beside the marker.",
-          "reply": "Paw raised, nose high? He’s pointing. He’s had better luck mapping that road than the surveyors."
+          "text": "Ask Nip Scale at the Cinderwick workshop whose iron leaves a mark like that.",
+          "reply": "Smuggler’s work. Filed teeth, and no sign to warn a traveller. Here, this is how an honest one is made. Mind your fingers."
         }
       ],
-      "back": "Return to Lom Ratline in Cinderwick to learn First Tracks.",
-      "done": "Let him lead the way. When he lifts that paw, have another look at your map.",
+      "back": "Return to Lom Ratline in Cinderwick to learn Bear Trap.",
+      "done": "Set it where you mean to fight, stay near it and take it up afterwards. The wolf? All four paws are fine. He limps for his supper.",
       "emblem": "paw"
     },
     {
@@ -16053,7 +16053,7 @@
       "emblem": "paw"
     },
     {
-      "id": "lesson_black_retinue",
+      "id": "lesson_dread_gaze",
       "title": "The Unrelieved Guard",
       "level": 12,
       "size": "small",
@@ -16062,9 +16062,9 @@
         "level": 12,
         "class": "shadowknight"
       },
-      "teaches": "black_retinue",
-      "summary": "Learn Black Retinue from Sen Soot in Cinderwick.",
-      "offer": "Two sentries still mind a door at the bottom of the sea. They were told to stay until the lock was changed. Find out what the key opens now.",
+      "teaches": "dread_gaze",
+      "summary": "Learn Dread Gaze from Sen Soot in Cinderwick.",
+      "offer": "A sentry still minds a door at the bottom of the sea. In all those years no thief could stand his stare. Find out what his key opens now.",
       "steps": [
         {
           "kind": "discover",
@@ -16075,15 +16075,15 @@
           "kind": "talk",
           "to": "slip_plumb",
           "text": "Ask Slip Plumb in Cinderwick hall whether the door is still on the register.",
-          "reply": "Door struck from the rolls years ago. Both posts remain fully funded. I could transfer them to a travelling establishment."
+          "reply": "Door struck from the rolls. Stolen, it says here. The thief ran all the way to Valenport and gave himself up. He wouldn’t say what had looked at him."
         }
       ],
-      "back": "Return to Sen Soot in Cinderwick to learn Black Retinue.",
-      "done": "They’re yours. Mind you leave a little room at your back for a change of guard.",
-      "emblem": "skull"
+      "back": "Return to Sen Soot in Cinderwick to learn Dread Gaze.",
+      "done": "So he lost the door and kept the stare. He’s lent it to me, and I’ll lend it to you. Hold their eyes and think of deep water.",
+      "emblem": "eye"
     },
     {
-      "id": "lesson_small_council",
+      "id": "lesson_winter_bear",
       "title": "A Disputed Boundary",
       "level": 12,
       "size": "small",
@@ -16092,9 +16092,9 @@
         "level": 12,
         "class": "shaman"
       },
-      "teaches": "small_council",
-      "summary": "Learn Small Council from Luma Wick in Cinderwick.",
-      "offer": "Three wolf spirits have asked me to settle a dispute over the edge of the wood. See what the charcoal burner marked on his tablet.",
+      "teaches": "winter_bear",
+      "summary": "Learn Bear of the Long Winter from Luma Wick in Cinderwick.",
+      "offer": "A great white bear sleeps under the wood. Three wolf spirits say the ground is theirs and want her out. See what the charcoal burner marked on his tablet.",
       "steps": [
         {
           "kind": "discover",
@@ -16105,16 +16105,16 @@
           "kind": "talk",
           "to": "vela_velvet",
           "text": "Ask Vela Velvet near the Cinderwick houses who owns the ground under the trees.",
-          "reply": "According to the old plan that ground is a kitchen. Tell them the owner owes three hungry visitors a meal."
+          "reply": "According to the old plan that ground is a kitchen. Then it’s her larder, and your wolves are standing in it."
         }
       ],
-      "back": "Return to Luma Wick in Cinderwick to learn Small Council.",
-      "done": "They’ve agreed to settle the matter over supper. You’re chairing the meeting.",
+      "back": "Return to Luma Wick in Cinderwick to learn Bear of the Long Winter.",
+      "done": "The wolves have moved along. The bear says you may call her now and then. Not often. She was asleep.",
       "emblem": "paw"
     },
     {
-      "id": "lesson_regimental_mascot",
-      "title": "The Smallest Recruit",
+      "id": "lesson_last_stand",
+      "title": "Tomorrow’s Pay",
       "level": 12,
       "size": "small",
       "giver": "grib_wrench",
@@ -16122,9 +16122,9 @@
         "level": 12,
         "class": "warrior"
       },
-      "teaches": "regimental_mascot",
-      "summary": "Learn Regimental Mascot from Grib Wrench in Cinderwick.",
-      "offer": "The company piglet swallowed our last pay token. There’s a suspiciously shiny coin on Salvage Beach. Check the date before I muster a search party.",
+      "teaches": "last_stand",
+      "summary": "Learn Last Stand from Grib Wrench in Cinderwick.",
+      "offer": "One of ours held the harbour stairs alone, and the clerk wrote him off as dead. His last pay lies on Salvage Beach. Check the date on it before I call him a ghost.",
       "steps": [
         {
           "kind": "discover",
@@ -16135,12 +16135,12 @@
           "kind": "talk",
           "to": "rissa_brass",
           "text": "Show the date to Rissa Brass at Cinderwick market.",
-          "reply": "Tomorrow? That’s his advance. Little fellow turned up in person to collect it. He saluted."
+          "reply": "Tomorrow? That’s the day he said he’d collect it. He did, too. Came in on a crutch and saluted."
         }
       ],
-      "back": "Return to Grib Wrench in Cinderwick to learn Regimental Mascot.",
-      "done": "He outranks you on paper. Keep him behind you and he’ll never know.",
-      "emblem": "paw"
+      "back": "Return to Grib Wrench in Cinderwick to learn Last Stand.",
+      "done": "They counted him out three times that night. He wasn’t counting. Stand like that when it goes badly for you.",
+      "emblem": "tower"
     },
     {
       "id": "lesson_bottled_stars",

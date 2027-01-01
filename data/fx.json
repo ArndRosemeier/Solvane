@@ -221,6 +221,10 @@
     ["fear", "aura_dread"],
     ["root", "aura_root"],
     ["charm", "aura_mez"],
+    ["turn", "aura_mez"],
+    ["deathless", "aura_courage"],
+    ["duel", "aura_divine"],
+    ["duel_foe", "aura_marked"],
     ["silence", "aura_silence"],
     ["static", "aura_static"],
     ["snare", "aura_chill"],
@@ -273,7 +277,9 @@
     "fire": "ground_fire",
     "smoke": "ground_smoke",
     "grave_hands": "ground_hands",
-    "rot": "ground_rot"
+    "rot": "ground_rot",
+    "bear_trap": "ground_trap",
+    "judgement": "ground_judgement"
   },
   "mods": [
     {"stat": "healing_done_pct", "above": 0, "look": "aura_holy"},
@@ -313,7 +319,8 @@
     {"stat": "damage_taken_pct", "above": 0, "look": "aura_marked"},
     {"stat": "move_speed_pct", "below": 0, "look": "aura_chill"},
     {"stat": "melee_haste", "below": 0, "look": "aura_chill"},
-    {"stat": "spell_haste", "below": 0, "look": "aura_chill"}
+    {"stat": "spell_haste", "below": 0, "look": "aura_chill"},
+    {"stat": "hp_regen_combat", "above": 0, "look": "aura_blood"}
   ],
   "procs": [
     {"trigger": "on_low_hp", "kind": "heal", "look": "aura_holy"},

@@ -23,6 +23,7 @@ use std::collections::BTreeMap;
 
 mod auras;
 pub use auras::aura_lines;
+use auras::is;
 
 /// What one ability does, in words.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -320,6 +321,7 @@ impl Ctx<'_> {
             FriendFallen { m } => format!("a fallen friend lies within {} m", num(*m)),
             TargetFaces => "the target is looking at you".into(),
             TargetTurnsBack => "you are behind the target".into(),
+            TargetHasFriend { m } => format!("a friend of the target fights within {} m of it", num(*m)),
             AlarmUp => "the alarm is up".into(),
             AlarmDown => "the alarm is not up".into(),
             Any { of } => of
@@ -410,6 +412,7 @@ impl Ctx<'_> {
             Cc::Fear => "Fears",
             Cc::Silence => "Silences",
             Cc::Charm => "Charms",
+            Cc::Turn => "Turns",
         }
     }
 
@@ -421,6 +424,7 @@ impl Ctx<'_> {
             Cc::Fear => "runs away and does not act",
             Cc::Silence => "cannot cast spells",
             Cc::Charm => "fights for you until the charm breaks",
+            Cc::Turn => "fights the nearest of its friends, who fights back",
         }
     }
 
@@ -549,9 +553,9 @@ impl Ctx<'_> {
         out.push(line);
     }
 
-    /// The followers a procession calls, how long they stay and what they cost.
+    /// The followers a spell calls, how long they stay and what they cost.
     fn train(&self, s: &StatusDef, dur: &str, out: &mut Vec<String>) {
-        let Some(solvane_rules::data::Pastime::Train { count, .. }) = s.pastime.as_deref() else { return };
+        let Some(solvane_rules::data::Pastime::Train { count, threat, .. }) = s.pastime.as_deref() else { return };
         let level = self.rules.mobs.pet_rules.minion_level_pct;
         let one = *count == 1;
         let who = if one { "minion" } else { "minions" };
@@ -562,16 +566,25 @@ impl Ctx<'_> {
         } else {
             format!("{} no power to keep", if one { "It costs" } else { "They cost" })
         });
+        if *threat > 1. {
+            out.push("Enemies would rather fight it than you".into());
+        }
         out.push("The effect ends when the last one leaves".into());
     }
 
-    /// What its use does to the rest of other abilities. A class's processions
-    /// rest together: one line, where a list of them would bury everything else.
-    fn rests(&self, e: &Effects, out: &mut Vec<String>) {
-        if e.calls_train() && !e.cooldowns.is_empty() {
-            out.push("Your other processions rest with this one".into());
-            return;
+    /// What the fight makes of a status by its tags (`fight.rs`).
+    fn oaths(&self, s: &StatusDef, dur: &str, out: &mut Vec<String>) {
+        if is(s, "deathless") {
+            out.push(format!("No blow can take your last point of health{dur}"));
         }
+        if is(s, "duel") {
+            out.push(format!("Only the enemy you swear it against can hurt you{dur}"));
+            out.push("The duel ends when that enemy falls".into());
+        }
+    }
+
+    /// What its use does to the rest of other abilities.
+    fn rests(&self, e: &Effects, out: &mut Vec<String>) {
         for c in &e.cooldowns {
             let n = self.name(&c.ability);
             if c.reduce < 0.0 {
@@ -594,6 +607,10 @@ impl Ctx<'_> {
         let lead = lead(s);
         let start = out.len();
         self.train(s, &dur, out);
+        self.oaths(s, &dur, out);
+        if is(s, "duel_foe") {
+            return; // the other half of the oath says it
+        }
         if let Some(c) = s.cc {
             let mut l = format!("{} {who}{dur} ({})", self.cc(c), self.cc_why(c));
             if s.break_chance_on_hit > 0.0 {
@@ -732,6 +749,15 @@ impl Ctx<'_> {
         let mut inside = vec![];
         self.effects(&g.inside, &mut inside);
         let wait = if g.delay > 0.0 { format!(" after {}", secs(g.delay)) } else { String::new() };
+        if g.springs {
+            out.push(format!(
+                "Lies on the ground for up to {}, ready{wait}. The first foe within {} m springs it: {}",
+                secs(g.duration),
+                num(g.radius),
+                inside.join("; ")
+            ));
+            return;
+        }
         out.push(format!(
             "Lies on the ground, {} m wide, for {}{wait}. Each second, to every foe who stands in it: {}",
             num(g.radius * 2.0),

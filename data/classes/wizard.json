@@ -837,6 +837,49 @@
           }
         ]
       }
+    },
+    {
+      "id": "time_stop",
+      "name": "Time Stop",
+      "description": "Stop time around you. Your enemies stand still, and you do not.",
+      "level": 12,
+      "keeps_augment_point": true,
+      "cooldown": 900,
+      "target": "self",
+      "spell": true,
+      "aoe": {
+        "radius": 15,
+        "targets": 0
+      },
+      "effects": {
+        "persistent_cooldown": true,
+        "school": "arcane",
+        "statuses": [
+          {
+            "id": "time_stop",
+            "duration": 8,
+            "tags": [
+              "stun",
+              "certain"
+            ],
+            "cc": "stun"
+          },
+          {
+            "id": "time_stop_haste",
+            "duration": 8,
+            "tags": [
+              "buff"
+            ],
+            "on": "self",
+            "mods": [
+              {
+                "stat": "spell_haste",
+                "value": 0.5
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "opening_trial": {
@@ -1587,30 +1630,6 @@
       },
       "cast": 0.8,
       "description": "Tower over your companions. Your reach and footing stay the same."
-    },
-    {
-      "id": "drakes_apprentice",
-      "name": "Drake’s Apprentice",
-      "level": 45,
-      "kind": "buff",
-      "status": {
-        "id": "drakes_apprentice",
-        "on": "self",
-        "tags": [
-          "buff"
-        ],
-        "group": "pastime",
-        "duration": 45,
-        "pastime": {
-          "kind": "train",
-          "scale": 0.55,
-          "creature": "canyon_drake_hatchling",
-          "count": 1
-        }
-      },
-      "cast": 0.8,
-      "cooldown": 900,
-      "description": "Lead a little young drake in your footsteps."
     },
     {
       "id": "walking_orrery",

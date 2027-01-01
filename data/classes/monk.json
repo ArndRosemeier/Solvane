@@ -768,6 +768,30 @@
           }
         ]
       }
+    },
+    {
+      "id": "pressure_point",
+      "name": "Pressure Point",
+      "description": "Touch one nerve and an enemy stands like stone. Leave it alone until you have time for it.",
+      "level": 12,
+      "keeps_augment_point": true,
+      "cooldown": 900,
+      "target": "enemy",
+      "effects": {
+        "persistent_cooldown": true,
+        "school": "blunt",
+        "statuses": [
+          {
+            "id": "pressure_point",
+            "duration": 45,
+            "tags": [
+              "mez",
+              "certain"
+            ],
+            "cc": "mez"
+          }
+        ]
+      }
     }
   ],
   "opening_trial": {
@@ -1342,36 +1366,6 @@
       },
       "cast": 0.8,
       "description": "Wear the shape of a shore crab. You keep your own skills. Breathe underwater."
-    },
-    {
-      "id": "silent_school",
-      "name": "Silent School",
-      "level": 33,
-      "kind": "buff",
-      "status": {
-        "id": "silent_school",
-        "on": "self",
-        "tags": [
-          "buff"
-        ],
-        "group": "pastime",
-        "duration": 45,
-        "pastime": {
-          "kind": "train",
-          "scale": 0.82,
-          "creature": "wharf_rat",
-          "count": 2
-        },
-        "mods": [
-          {
-            "stat": "stealth",
-            "value": 3
-          }
-        ]
-      },
-      "cast": 0.8,
-      "cooldown": 900,
-      "description": "Lead two wharf rats in your footsteps. Slip closer before enemies notice you."
     },
     {
       "id": "ten_foot_sage",

@@ -221,10 +221,20 @@ struct Immunity {
 }
 
 impl Sheet {
+    /// No spell sets it against its friends.
+    pub fn keeps_its_head(&self) -> bool {
+        self.immune.rank.contains(&Cc::Charm)
+    }
+
     /// Undead binding pierces the family's charm ward alone. Level limits,
     /// resistance and early breaks still apply in Fight::apply_status.
     pub fn immune_to(&self, status: &StatusDef) -> bool {
         let Some(cc) = status.cc else { return false };
+        // Whoever cannot be charmed for what it is can still be set against its friends:
+        // only a rank that no charm holds keeps its head.
+        if cc == Cc::Turn {
+            return self.keeps_its_head();
+        }
         self.immune.rank.contains(&cc)
             || (self.immune.family.contains(&cc)
                 && !(cc == Cc::Charm
@@ -1029,7 +1039,7 @@ impl Rules {
         let cv = &self.mobs.curves;
         let lv = level as f32;
         let share = self.minion_share(pet);
-        let scale = p.power * p.damage * share;
+        let scale = p.power * p.damage * share.damage;
         let reach = self.mobs.pet_rules.melee_reach_m;
         Ok(Sheet {
             name: format!("{name} L{level}"),
@@ -1042,7 +1052,7 @@ impl Rules {
                 t
             },
             attrs: BTreeMap::new(),
-            max_hp: cv.pet_hp.at(lv) * p.power * p.hp * share,
+            max_hp: cv.pet_hp.at(lv) * p.power * p.hp * share.hp,
             armor: self.armor_for(cv.mitigation, lv),
             resist: BTreeMap::new(),
             usual_resist: 0.0,
@@ -1082,11 +1092,7 @@ impl Rules {
                 kite: false,
                 kite_from_delta: None,
             },
-            threat_mult: if p.threat_mult > 0.0 {
-                p.threat_mult
-            } else {
-                1.0
-            },
+            threat_mult: share.threat * if p.threat_mult > 0.0 { p.threat_mult } else { 1.0 },
             rank: None,
             passives: p.passives.clone(),
             power: Power::default(),

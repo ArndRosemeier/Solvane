@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- **Helpers are for four classes only, and no two calls are alike.** The Necromancer calls a dozen spiders that die by the blow (Carrion Brood), the Druid a wolf pack that bites hard for 15 seconds (Pack Hunt), the Shaman one white bear that holds an enemy alone for two minutes, once an hour (Bear of the Long Winter). The Magician keeps the Pebble Parade. All other processions are gone.
+- **The other ten classes get one strong power at level 12**, free to use, with 10 to 15 minutes of rest: Last Stand (Warrior), Sand in the Eyes (Rogue), Pressure Point (Monk), Bear Trap (Ranger), Sworn Duel (Paladin), Dread Gaze (Shadowknight), Pillar of Judgement (Cleric), Showstopper (Bard), Turncoat (Enchanter) and Time Stop (Wizard). They help about as much against two enemies as the processions did, and everyday damage stays as it was.
+- Seven lessons in Cinderwick teach the new powers and tell a new story each. Characters past level 12 know them already. Twelve new icons and a model for the bear trap, open and sprung.
+- For abilities in data: `cc: turn`, `target_has_friend`, `ground.springs`, a train's `health` and `threat`, and the status tags `deathless`, `duel`, `duel_foe` and `certain`.
+
 ## 1.428 (2027-01-01)
 
 - The changelog has its entries before 1.301 again, which 1.320 had lost by mistake, and 1.322 has its own heading back.

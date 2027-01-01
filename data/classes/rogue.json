@@ -884,6 +884,31 @@
           ]
         }
       }
+    },
+    {
+      "id": "sand_in_the_eyes",
+      "name": "Sand in the Eyes",
+      "description": "Blind one enemy and deal with the others first. A blow brings it back to its senses.",
+      "level": 12,
+      "keeps_augment_point": true,
+      "cooldown": 600,
+      "target": "enemy",
+      "range": 10,
+      "effects": {
+        "persistent_cooldown": true,
+        "school": "blunt",
+        "statuses": [
+          {
+            "id": "sand_in_the_eyes",
+            "duration": 20,
+            "tags": [
+              "mez",
+              "certain"
+            ],
+            "cc": "mez"
+          }
+        ]
+      }
     }
   ],
   "opening_trial": {
@@ -1526,60 +1551,6 @@
       },
       "cast": 0.8,
       "description": "Wear the shape of a wharf rat. You keep your own skills. Slip closer before enemies notice you."
-    },
-    {
-      "id": "eight_little_eyes",
-      "name": "Eight Little Eyes",
-      "level": 23,
-      "kind": "buff",
-      "status": {
-        "id": "eight_little_eyes",
-        "on": "self",
-        "tags": [
-          "buff"
-        ],
-        "group": "pastime",
-        "duration": 45,
-        "pastime": {
-          "kind": "train",
-          "scale": 0.58,
-          "creature": "spider_hatchling",
-          "count": 1
-        },
-        "mods": [
-          {
-            "stat": "detection",
-            "value": 8
-          }
-        ]
-      },
-      "cast": 0.8,
-      "cooldown": 900,
-      "description": "Lead a little spider in your footsteps. Chart a wider stretch of land."
-    },
-    {
-      "id": "walking_alibi",
-      "name": "Walking Alibi",
-      "level": 33,
-      "kind": "buff",
-      "status": {
-        "id": "walking_alibi",
-        "on": "self",
-        "tags": [
-          "buff"
-        ],
-        "group": "pastime",
-        "duration": 45,
-        "pastime": {
-          "kind": "train",
-          "scale": 0.8,
-          "creature": "wharf_rat",
-          "count": 2
-        }
-      },
-      "cast": 0.8,
-      "cooldown": 900,
-      "description": "Lead two wharf rats in your footsteps."
     },
     {
       "id": "the_drowned_thief",

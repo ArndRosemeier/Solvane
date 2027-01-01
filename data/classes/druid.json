@@ -1387,30 +1387,6 @@
       "description": "Wear the shape of a shore crab. You keep your own skills. Breathe underwater."
     },
     {
-      "id": "foster_litter",
-      "name": "Foster Litter",
-      "level": 23,
-      "kind": "buff",
-      "status": {
-        "id": "foster_litter",
-        "on": "self",
-        "tags": [
-          "buff"
-        ],
-        "group": "pastime",
-        "duration": 45,
-        "pastime": {
-          "kind": "train",
-          "scale": 0.76,
-          "creature": "timber_wolf_pup",
-          "count": 3
-        }
-      },
-      "cast": 0.8,
-      "cooldown": 900,
-      "description": "Lead three wolf pups in your footsteps."
-    },
-    {
       "id": "mountain_cat",
       "name": "Mountain Cat",
       "level": 33,
@@ -1439,36 +1415,6 @@
       "description": "Wear the shape of a puma. You keep your own skills. Chart a wider stretch of land."
     },
     {
-      "id": "mother_of_bears",
-      "name": "Mother of Bears",
-      "level": 45,
-      "kind": "buff",
-      "status": {
-        "id": "mother_of_bears",
-        "on": "self",
-        "tags": [
-          "buff"
-        ],
-        "group": "pastime",
-        "duration": 45,
-        "pastime": {
-          "kind": "train",
-          "scale": 0.38,
-          "creature": "polar_war_bear",
-          "count": 2
-        },
-        "mods": [
-          {
-            "stat": "sit_hp_pct",
-            "value": 0.25
-          }
-        ]
-      },
-      "cast": 0.8,
-      "cooldown": 900,
-      "description": "Lead two little white bears in your footsteps. Recover health faster while sitting."
-    },
-    {
       "id": "king_of_the_wood",
       "name": "King of the Wood",
       "level": 57,
@@ -1489,6 +1435,31 @@
       },
       "cast": 0.8,
       "description": "Wear the shape of a griffin. You keep your own skills."
+    },
+    {
+      "id": "pack_hunt",
+      "name": "Pack Hunt",
+      "level": 12,
+      "kind": "buff",
+      "status": {
+        "id": "pack_hunt",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "duration": 15,
+        "pastime": {
+          "kind": "train",
+          "creature": "grey_wolf",
+          "scale": 0.9,
+          "count": 4,
+          "strength": 2.5
+        }
+      },
+      "cast": 0.8,
+      "cooldown": 300,
+      "description": "The pack comes, bites hard and is gone again."
     }
   ]
 }

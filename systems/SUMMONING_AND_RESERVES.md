@@ -13,22 +13,28 @@ and Effects. No second spell book or private spell dispatcher.
   Keep rank immunities, level-based resistance, early breaks and permanent weak charms.
   Permanent means no timer. It still costs power. A broken or dismissed charm
   turns hostile, and the owner inherits the risk from its fights.
-* Real followers must participate, take damage and die. A physical procession
-  brings minor allies at 70% of owner level, rounded down, minimum 1. Use
-  reduced pet health and damage and defensive behaviour. No independent pulls,
-  XP, loot or levelling. Animate and move them through the ordinary pet path.
-  Keep the original visual sizes, bonuses and class trainer lessons. End the
-  associated benefit when the last follower goes. No free automatic replacements.
-  Allow dismissal of individuals. One procession at once, alongside major pets.
-* A procession is a strong helper for a tight spot, not a pet to keep (Arnd,
-  2027-01-01: "What I do NOT want is that now everybody becomes a pet class").
-  It stays 45 seconds, can be called in a fight, costs no upkeep and then rests
-  15 minutes, offline time included. All processions of a class rest together
-  (`utility_spells.rs` `share_the_rest`). The Magician is the pet class: Pebble
-  Parade stays until sent away, has no rest and is paid for.
-* A whole procession is as strong as one body: `pet_rules.minion` in
-  `mobs.json` times the train's `strength`, shared by its members. So three rats
-  do as much as two pups, and the number is only a look.
+* Four classes call helpers, each in a rhythm of its own (Arnd, 2027-01-01:
+  "summoning just got too inflationary", "non magic classes should not summon
+  anything", "a lot more variation"). One call for each class, learned at 12
+  (the Magician's at 7):
+
+  | Class | Call | Stays | Rests |
+  |---|---|---|---|
+  | Necromancer | Carrion Brood: twelve spiders, one blow kills each | 45 s | 10 min |
+  | Druid | Pack Hunt: four wolves that bite hard | 15 s | 5 min |
+  | Shaman | Bear of the Long Winter: one bear that holds an enemy alone | 120 s | 1 h |
+  | Magician | Pebble Parade: two pebbles | until sent away | none |
+
+  A new one needs a shape the others don't have. Never give one to a class
+  without magic: those get a power of their own (next section).
+* Helpers are minor allies at 70% of owner level, rounded down, minimum 1. They
+  defend, take damage and die. No pulls of their own, XP, loot or levelling.
+  They can be called in a fight, and except for the Magician's they cost no upkeep.
+  Their rest counts offline time.
+* A whole call is as strong as one body: `pet_rules.minion` in `mobs.json` times
+  the train's `strength`, shared by its members. `health` and `threat` of the
+  train shift it: the brood has an eighth of the health, the bear four times the
+  threat. The number of members is only a look.
 * Spells on "your pet" (Mend Elemental, Pack Bond) go to the major pet picked on
   the pet panel, else to the newest (`Fight::cared_pet`).
 * Orbiting magic and costumes remain visual status effects without upkeep.
@@ -47,7 +53,7 @@ major pet adds 80 percentage points. For a Magician that gives 20, 100, 180 and 
 Each minor ally that stays until sent away (the Magician's) adds a flat 10
 percentage points independently: Earth and two pebbles cost 40%.
 A minor never uses the first major discount or escalates the major price.
-Processions that leave by themselves cost nothing to keep.
+Helpers that leave by themselves cost nothing to keep.
 Recalculate on death, dismissal, replacement, charm break and loss of control.
 
 Use the class and level's full natural primary recovery in the current state
@@ -120,24 +126,29 @@ including recovery during the casts. The first loss occurs about 27 seconds
 later. This is an isolated estimate.
 Sitting, using a power or entering combat changes the result immediately.
 
-## Processions in a fight (2027-01-01, simulated, 60 fights a cell)
+## The tight-spot powers and helpers (2027-01-01, simulated, 60 fights a cell)
 
-Every class alone, level 9 power unused. "With" calls the procession as the
-fight begins.
+Ten classes have one strong power at 12 in place of helpers, and it rests 10 to 15
+minutes: Last Stand, Sand in the Eyes, Pressure Point, Bear Trap, Sworn Duel,
+Dread Gaze, Pillar of Judgement, Showstopper, Turncoat, Time Stop. They are meant
+for two enemies at once and must not shift everyday damage
+(`tools/class_damage.py` reads the same with and without them). None of them may
+fail on an ordinary enemy: their statuses carry the tag `certain`. Veterans and
+bosses keep their immunities. Normal rotations leave them alone.
+
+Every class alone, level 9 power unused. "With" uses the power or call as the fight
+begins.
 
 | Level | One enemy takes, without / with | Two enemies won, without / with |
 |---|---|---|
-| 15 | 25 s / 17 s | 52% / 92% |
-| 30 | 25 s / 19 s | 64% / 89% |
-| 60 | 22 s / 18 s | 76% / 89% |
+| 15 | 28 s / 23 s | 52% / 93% |
+| 30 | 26 s / 23 s | 58% / 90% |
+| 45 | 26 s / 24 s | 57% / 84% |
+| 60 | 24 s / 22 s | 71% / 87% |
 
-Half the strength gives 75, 77 and 84% against two, double 100, 96 and 95%.
-
-Physical pools refill faster. The original four-member Monk and Warrior
-groups lasted only 4.3 seconds standing, the three-member Rogue group 7.3.
-Use two defenders for Silent School, Pocket Battalion and Walking Alibi.
-They take 80% in total. Near full power that leaves some recovery. At 75%
-power all three classes are already draining.
+Weak spots left on purpose, against two: Shadowknight 60, 40 and 27% at 30, 45 and
+60, Bard 42% at 60, Wizard 40 to 63% from 30, Ranger 52% at 15. The simulated
+player uses no second way out (feigning, roots on both, sleep).
 
 The level 9 paired simulator ran 24 seeds each with and without the power
 used at the start. In the single fight every class tested won all 24 either

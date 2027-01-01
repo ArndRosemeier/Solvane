@@ -890,6 +890,41 @@
           }
         ]
       }
+    },
+    {
+      "id": "last_stand",
+      "name": "Last Stand",
+      "description": "Refuse to fall, and take new heart from every blow you land. Use it when you are nearly beaten.",
+      "level": 12,
+      "keeps_augment_point": true,
+      "cooldown": 900,
+      "target": "self",
+      "effects": {
+        "persistent_cooldown": true,
+        "statuses": [
+          {
+            "id": "last_stand",
+            "duration": 15,
+            "tags": [
+              "buff",
+              "deathless"
+            ],
+            "on": "self",
+            "procs": [
+              {
+                "trigger": "on_hit",
+                "effects": {
+                  "heal": {
+                    "amount": {
+                      "max_hp_pct": 0.03
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "opening_trial": {
@@ -1408,84 +1443,6 @@
       },
       "cast": 0.8,
       "description": "Tower over your companions. Your reach and footing stay the same."
-    },
-    {
-      "id": "regimental_mascot",
-      "name": "Regimental Mascot",
-      "level": 12,
-      "kind": "buff",
-      "status": {
-        "id": "regimental_mascot",
-        "on": "self",
-        "tags": [
-          "buff"
-        ],
-        "group": "pastime",
-        "duration": 45,
-        "pastime": {
-          "kind": "train",
-          "scale": 1.0,
-          "creature": "razorback_piglet",
-          "count": 1
-        }
-      },
-      "cast": 0.8,
-      "cooldown": 900,
-      "description": "Lead a wild piglet in your footsteps."
-    },
-    {
-      "id": "camp_guard",
-      "name": "Camp Guard",
-      "level": 23,
-      "kind": "buff",
-      "status": {
-        "id": "camp_guard",
-        "on": "self",
-        "tags": [
-          "buff"
-        ],
-        "group": "pastime",
-        "duration": 45,
-        "pastime": {
-          "kind": "train",
-          "scale": 0.88,
-          "creature": "feral_dog",
-          "count": 1
-        },
-        "mods": [
-          {
-            "stat": "sit_hp_pct",
-            "value": 0.25
-          }
-        ]
-      },
-      "cast": 0.8,
-      "cooldown": 900,
-      "description": "Lead a hound in your footsteps. Recover health faster while sitting."
-    },
-    {
-      "id": "pocket_battalion",
-      "name": "Pocket Battalion",
-      "level": 33,
-      "kind": "buff",
-      "status": {
-        "id": "pocket_battalion",
-        "on": "self",
-        "tags": [
-          "buff"
-        ],
-        "group": "pastime",
-        "duration": 45,
-        "pastime": {
-          "kind": "train",
-          "scale": 0.36,
-          "creature": "bone_vanguard",
-          "count": 2
-        }
-      },
-      "cast": 0.8,
-      "cooldown": 900,
-      "description": "Lead two little skeletal guards in your footsteps."
     },
     {
       "id": "marching_lantern",

@@ -1367,54 +1367,6 @@
       "note": "Float for 15 minutes."
     },
     {
-      "id": "spirit_pup",
-      "name": "Spirit Pup",
-      "level": 7,
-      "kind": "buff",
-      "status": {
-        "id": "spirit_pup",
-        "on": "self",
-        "tags": [
-          "buff"
-        ],
-        "group": "pastime",
-        "duration": 45,
-        "pastime": {
-          "kind": "train",
-          "scale": 0.4,
-          "creature": "lamp_wolf",
-          "count": 1
-        }
-      },
-      "cast": 0.8,
-      "cooldown": 900,
-      "description": "Lead a little pale wolf in your footsteps."
-    },
-    {
-      "id": "small_council",
-      "name": "Small Council",
-      "level": 12,
-      "kind": "buff",
-      "status": {
-        "id": "small_council",
-        "on": "self",
-        "tags": [
-          "buff"
-        ],
-        "group": "pastime",
-        "duration": 45,
-        "pastime": {
-          "kind": "train",
-          "scale": 0.39,
-          "creature": "spirit_wolf",
-          "count": 3
-        }
-      },
-      "cast": 0.8,
-      "cooldown": 900,
-      "description": "Lead three little spirit wolves in your footsteps."
-    },
-    {
       "id": "giants_stature",
       "name": "Giant’s Stature",
       "level": 23,
@@ -1488,34 +1440,30 @@
       "description": "Surround yourself with three little highland spirits circling in the air. Light the way."
     },
     {
-      "id": "winter_lodge",
-      "name": "Winter Lodge",
-      "level": 57,
+      "id": "winter_bear",
+      "name": "Bear of the Long Winter",
+      "level": 12,
       "kind": "buff",
       "status": {
-        "id": "winter_lodge",
+        "id": "winter_bear",
         "on": "self",
         "tags": [
           "buff"
         ],
         "group": "pastime",
-        "duration": 45,
+        "duration": 120,
         "pastime": {
           "kind": "train",
-          "scale": 0.72,
           "creature": "polar_war_bear",
-          "count": 2
-        },
-        "mods": [
-          {
-            "stat": "sit_hp_pct",
-            "value": 0.25
-          }
-        ]
+          "scale": 1.0,
+          "count": 1,
+          "strength": 1.5,
+          "threat": 4
+        }
       },
       "cast": 0.8,
-      "cooldown": 900,
-      "description": "Lead two white bears in your footsteps. Recover health faster while sitting."
+      "cooldown": 3600,
+      "description": "One white bear that can hold an enemy on its own. It answers once an hour."
     }
   ]
 }
