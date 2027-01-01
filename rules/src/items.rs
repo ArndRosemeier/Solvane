@@ -644,16 +644,16 @@ pub struct AspectDef {
     pub only: Option<Vec<Slot>>,
     #[serde(default)]
     pub kinds: Option<Vec<String>>,
-    /// Positive entries belong exclusively to discovery chests.
-    #[serde(default)]
-    pub treasure_weight: Option<f32>,
+    /// How often it comes up beside the others that fit, in chests and on kills alike.
+    #[serde(default = "even_weight")]
+    pub weight: f32,
     #[serde(default)]
     pub motion: Option<crate::gear::GearMotion>,
     #[serde(default)]
     pub disguise: Option<String>,
-    #[serde(default)]
+    /// What the wearer notices, in plain words. The card adds the numbers.
     pub description: String,
-    /// Lore aspect of a seeded item; never rolled at random.
+    /// The own enchantment of one named item; never rolled at random.
     #[serde(default)]
     pub signature: bool,
     #[serde(default)]
@@ -697,7 +697,14 @@ pub struct SeededDef {
     pub material: String,
     /// The stats its bonuses raise, one each; they share its whole budget.
     pub raises: Vec<ItemStat>,
-    pub signature: String,
+    /// Its own enchantment, which no other item has. Most named items have none;
+    /// those of an enchanted rarity must.
+    #[serde(default)]
+    pub signature: Option<String>,
+}
+
+fn even_weight() -> f32 {
+    1.0
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]

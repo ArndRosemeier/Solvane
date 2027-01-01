@@ -70,7 +70,7 @@ impl Rules {
         };
         let lines = self.bonus_lines(&bonuses, budget, tier, rng);
         let aspect = match named {
-            Some(s) => Some(s.signature.clone()),
+            Some(s) => s.signature.clone(),
             None if r.enchanted => self.pick_aspect(b, &biases, rng),
             None => None,
         };
@@ -254,8 +254,8 @@ impl Rules {
             .loot
             .aspects
             .iter()
-            .filter(|a| !a.signature && a.treasure_weight.is_none() && self.aspect_allowed(a, base))
-            .map(|a| (a, a.regional_weight(biases)))
+            .filter(|a| !a.signature && self.aspect_allowed(a, base))
+            .map(|a| (a, a.weight * a.regional_weight(biases)))
             .collect();
         pick(rng, &opts).map(|i| opts[i].0.id.clone())
     }

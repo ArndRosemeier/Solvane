@@ -958,7 +958,7 @@ fn a_magic_item_raises_one_thing_a_bonus_and_only_the_best_are_enchanted() {
     for named in &rules.loot.seeded_items {
         let item = rules.roll_seeded(&named.id, 12).unwrap();
         assert!(item.stats.keys().eq(named.raises.iter().collect::<std::collections::BTreeSet<_>>()), "{}", named.id);
-        assert_eq!(rules.item_aspect(&item).unwrap().id, named.signature);
+        assert_eq!(rules.item_aspect(&item).map(|a| &a.id), named.signature.as_ref());
     }
 }
 

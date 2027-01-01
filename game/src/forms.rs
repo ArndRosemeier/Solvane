@@ -21,14 +21,17 @@ use solvane_rules::fight::{Fight, FightEvent};
 use solvane_rules::{Rules, UnitId};
 use std::collections::BTreeMap;
 
-/// Every creature a status of any class can turn its holder into, to be
+/// Every creature a status of any class or of an enchanted item can turn its holder into, to be
 /// loaded with the other creature models before play.
 pub fn creatures(rules: &Rules) -> Vec<String> {
+    let procs = rules.loot.aspects.iter().flat_map(|a| a.status.procs.iter());
+    let enchantments = procs.flat_map(|p| p.effects.iter()).flat_map(|fx| fx.statuses.iter());
     let mut v: Vec<String> = rules
         .classes
         .keys()
         .flat_map(|c| rules.class_spells(c))
         .flat_map(|a| a.effects.statuses.iter())
+        .chain(enchantments)
         .filter_map(|s| {
             s.form.clone().or_else(|| {
                 s.pastime

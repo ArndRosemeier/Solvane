@@ -211,7 +211,7 @@ fn check_drops(id: &str, level: u32) {
                 .loot(&solvane_rules::LootSource::Seeded { id }, 17)
                 .and_then(|d| d.one())
                 .unwrap();
-            assert!(item.aspect.is_some());
+            assert!(!item.stats.is_empty());
             item.name
         })
         .collect();
