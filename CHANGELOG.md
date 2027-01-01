@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.428 (2027-01-01)
+
+- The changelog has its entries before 1.301 again, which 1.320 had lost by mistake, and 1.322 has its own heading back.
+
 ## 1.427 (2027-01-01)
 
 - Six more tests near 100 ms run with the slow ones now.
