@@ -464,7 +464,9 @@ fn pin_worn_kit_matches_the_gear_model() {
                     .collect();
                 let g = r.worn_gear(class, &worn, false).unwrap();
                 attrs += g.attrs.values().sum::<f32>();
-                body_armor += g.armor;
+                // A cloak's little armour comes on top of the set the model counts, as a shield's does.
+                let cloak = kit.iter().find(|i| i.slot == Slot::Cloak).map_or(0.0, |i| i.armor);
+                body_armor += g.armor - cloak;
                 dps += g.weapon_dps;
             }
             let n = n as f32;
@@ -496,7 +498,7 @@ fn equipping_swaps_the_fighters_sheet() {
     use solvane_rules::{Fight, Side};
     let r = rules();
     let bare = Inventory::new(r, owner("paladin", 10), 0);
-    let dressed = Inventory::starting(r, owner("paladin", 10), 0, Rarity::Common, 7).unwrap();
+    let dressed = Inventory::starting(r, owner("paladin", 10), 0, Rarity::Mythic, 7).unwrap();
     let mut f = Fight::new(r, 1, 0.05);
     let me = f.add_unit(sheet(&bare, false), Side::Players, 0.0);
     let before = f.max_hp(me);

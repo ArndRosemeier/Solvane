@@ -199,13 +199,6 @@ impl ItemStat {
     }
 }
 
-#[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct StatShare {
-    pub stat: ItemStat,
-    pub share: f32,
-}
-
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct StatDef {
@@ -332,6 +325,10 @@ pub struct WeaponBase {
     pub damage_type: DamageType,
     /// Key into `hand`.
     pub hand: String,
+    /// What a caster's weapon is for, as damage is for a blade: the share of a Common item's
+    /// budget in its slot that it gives in spell power ([`crate::Rules::spell_power`]).
+    #[serde(default)]
+    pub spell_power: f32,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -372,14 +369,13 @@ pub struct BaseDef {
     pub classes: Vec<String>,
     /// Stone.
     pub weight: f32,
-    /// What the kind of thing does by itself (a reliquary hurts the undead, a
-    /// quiver's arrows pierce armour): on every item of the base, plain ones
-    /// too, each worth its share of a Common item's budget in its slot, more on
-    /// a better made one, and not taken from the rolled budget, the way armour
-    /// is for armour pieces. All shares together: 1 at most.
-    /// Never an attribute.
+    /// A cloak's armour, as a share of a full plate set's.
     #[serde(default)]
-    pub property: Vec<StatShare>,
+    pub armor: f32,
+    /// What the magic of this kind of thing likes to raise (a quiver's pierces armour, a drum's
+    /// lends spell power): `lean_share` of its magic pieces raise one of these.
+    #[serde(default)]
+    pub leans: Vec<ItemStat>,
     pub material: MaterialKind,
     /// Random drops can be this base (tack comes from vendors and crafting).
     #[serde(default = "yes")]
@@ -445,6 +441,8 @@ pub struct ItemsFile {
     pub required_level: RequiredLevel,
     pub rarities: BTreeMap<Rarity, RarityDef>,
     pub crafts: crate::loot::Crafts,
+    /// How often a magic piece raises what its base `leans` to (where that is worth having yet).
+    pub lean_share: f32,
     pub kits: Kits,
     /// Random item-level spread added to mob level + rarity offset.
     pub ilvl_roll: [i32; 2],
@@ -467,7 +465,7 @@ pub struct ItemsFile {
     pub tack: TackDef,
     pub durability: Durability,
     pub class_use: BTreeMap<String, ClassUse>,
-    /// The plain gear of the first levels: no bonuses, only damage, armour or the base's property.
+    /// The plain gear of the first levels: no bonuses, only damage, armour and the like.
     pub mundane: Mundane,
     pub bases: Vec<BaseDef>,
 }

@@ -159,7 +159,7 @@ impl Rules {
             steps: vec![
                 format!("Coin: the level curve × the rank's coin factor × its purse share, spread {:.2}–{:.2}. Families without coin (beasts) carry none.", self.loot.coin_spread[0], self.loot.coin_spread[1]),
                 format!("Trophy: the mob family's chance (a pelt, a fang), worth {}× its coin curve.", self.loot.trophy_value),
-                format!("Items: what the family carries decides it. Gear carriers drop items with the rank's chance (a Standard mob {} of kills); keepsake carriers drop one small ring or trinket {} of kills; others nothing.", pct(std.item_chance), pct(self.loot.keepsake_chance)),
+                format!("Items: what the family carries decides it. Gear carriers drop items with the rank's chance (a Standard mob {} of kills); keepsake carriers drop one small ring or trinket, always magic, {} of kills (from mob level {}); others nothing.", pct(std.item_chance), pct(self.loot.keepsake_chance), plain.max_mob_level + 1),
                 format!("Rarity from the rank's table (Standard: {}). A plain find is made as the rank's other table says (Standard: {}). Inside a dungeon each item has {} to be one step better: a plain one better made, a magic one of the next rarity.", odds(&std.rarity), craft_odds(&std.craft), pct(self.loot.dungeon.upgrade_chance)),
                 format!("Mobs up to level {} drop only plain things, {}× as often.", plain.max_mob_level, plain.item_mult),
                 format!("Item level: mob level + the rarity's offset + a roll of {:+}..{:+}, kept within 1..{}.", self.items.ilvl_roll[0], self.items.ilvl_roll[1], self.items.ilvl_max),
@@ -372,8 +372,8 @@ impl Rules {
             format!("Budget = ({} + {}·iLvl + {}·iLvl²) × rarity budget × slot share × quality.", b.a, b.b, b.c),
             format!("Quality rolls {:.2}–{:.2} on drops and {:.2}–{:.2} on crafted shells (which also get {} more tempering charges).", q.drop[0], q.drop[1], q.crafted[0], q.crafted[1], q.crafted_extra_tempering),
             "Material: the tier's own name for the base's material, or one of the region's materials of that tier.".to_string(),
-            "Bonuses: each affix raises one stat. Uncommon and Exquisite have one, with the whole budget; Rare and Mythic two, which share it. A plain piece has none.".to_string(),
-            "Affixes: allowed for the slot and item level, big enough to feel and not over the stat's cap, weighted by the region's bias and the looter's class.".to_string(),
+            "Bonuses: each affix raises one stat. Uncommon and Exquisite have one, with the whole budget; Rare and Mythic two, which share it. A plain piece has none, so what has no damage, armour or light of its own (rings, amulets, trinkets, class focus items) is always magic.".to_string(),
+            "Affixes: allowed for the slot and item level, big enough to feel and not over the stat's cap, weighted by the region's bias, the looter's class and what the kind of thing leans to (a quiver to armour penetration).".to_string(),
             "A bonus = budget points ÷ the stat's cost, then the tier's resist and crit bonus, capped and rounded.".to_string(),
             format!("Craft: a fine piece has {} of an ordinary one's damage, armour, block and light, a masterwork {}. Exquisite pieces are finely made, Mythic ones masterworks, the rest ordinary.", pct(self.craft_mult(super::Craft::Fine)), pct(self.craft_mult(super::Craft::Masterwork))),
             "Armour comes from the armour weight's mitigation at that item level × the slot's armour share × the tier bonus. Shields add block.".to_string(),
@@ -381,7 +381,7 @@ impl Rules {
             "Enchantment: always on Exquisite and Mythic, never on the rest (some named items apart), from those that fit the base, weighted by the region's bias.".to_string(),
             "Magic tag: tiers that are magic, or any non-Common or well made piece from item level 15.".to_string(),
             format!("Required level = item level {:+} (at most {}). Name: [Craft or Prefix] [Material] [Base] [of Suffix].", rl.offset, rl.max),
-            "When worn, every base's own property adds its share of a Common's slot budget, × craft.".to_string(),
+            "A staff, wand or scepter also has spell power, as a sword has damage: a Common's slot budget, × craft.".to_string(),
         ])
     }
 
