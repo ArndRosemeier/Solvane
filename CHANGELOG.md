@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.413 (2027-01-01)
+
+- Each action bar holds ten abilities instead of eight. The new slots are on the keys 9 and 0. Everything on your bars stays where it was, and each bar has two empty slots at its right end: fill them in the Action Bars window (N), or let the next abilities you learn go there.
+- If you had put something else on 9 or 0, it stays there and the new slot takes a free key (Settings, Controls).
+- The combat log is a little narrower, so that the longer bar does not cover it.
+- For makers: save format 12 (`bars.slots` has ten places a bar). The example `party_talk` shows the ability bar, and with `TALK_VIEW=bars` the action bars window.
+
 ## 1.412 (2027-01-01)
 
 - In dungeons you can try ordinary things: turn a torch or a lantern, push a barrel or a shelf, turn a statue. Point at one within reach and click. Nearly all of them only give a little. A few, 44 in 32 dungeons, open a secret door in the same room, for anybody and whatever their Cunning. Nothing tells them apart. Leaning on the wall still works.
