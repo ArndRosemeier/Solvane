@@ -45,15 +45,19 @@ fn mythic_list(r: &Rules, v: &[String], ids: &[&str]) -> Vec<String> {
         .collect()
 }
 
-/// Points come only on levels without a new ability (Arnd, 2026-12-27), and
-/// that still leaves every class about 40 of them by level 60.
+/// Keep the level 9 schedule from before the reserves, even on a class
+/// which already learned a different skill there. No old build loses a point.
 #[test]
-fn points_come_only_on_levels_without_a_new_ability() {
+fn reserves_preserve_the_existing_augment_schedule() {
     let r = rules();
     for (id, cl) in &r.classes {
         for l in 2..=60 {
             let gain = r.augment_points(id, l).unwrap() - r.augment_points(id, l - 1).unwrap();
-            let learns = cl.abilities.iter().any(|a| a.level == l);
+            let learns = if l == 9 {
+                matches!(id.as_str(), "cleric" | "enchanter" | "magician" | "rogue")
+            } else {
+                cl.abilities.iter().any(|a| a.level == l)
+            };
             assert_eq!(gain, u32::from(!learns), "{id} at level {l}");
         }
         assert_eq!(r.augment_points(id, 1).unwrap(), 0, "{id}");

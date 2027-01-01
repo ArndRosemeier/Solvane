@@ -224,14 +224,14 @@ fn effect_kind(e: &Effects) -> Option<String> {
 }
 
 /// Every stat's name in the data.
-const STATS: [&str; 37] = [
+const STATS: [&str; 38] = [
     "attr", "max_hp_pct", "armor_pct", "damage_done_pct", "damage_taken_pct",
     "physical_taken_pct", "melee_haste", "spell_haste", "move_speed_pct", "resist",
     "resist_all", "crit_chance", "crit_damage", "attack_power", "spell_power",
     "healing_power", "healing_done_pct", "healing_taken_pct", "regen_pct", "hp_regen_pct",
     "sit_hp_pct", "hp_regen_combat", "dodge", "parry", "block", "threat_pct", "armor_pierce",
     "song_upkeep_pct", "regen", "lifesteal", "periodic_damage_pct", "bane_damage_pct",
-    "pet_power_pct", "block_value", "poise", "stealth", "detection",
+    "pet_power_pct", "block_value", "poise", "stealth", "detection", "primary_regen_pct",
 ];
 
 fn stat_name(s: Stat) -> &'static str {
@@ -273,6 +273,7 @@ fn stat_name(s: Stat) -> &'static str {
         Stat::Poise => 34,
         Stat::Stealth => 35,
         Stat::Detection => 36,
+        Stat::PrimaryRegenPct => 37,
     };
     STATS[i]
 }
@@ -482,7 +483,7 @@ impl FxTable {
     /// Independent visual channels. Identical names share one live handle.
     fn auras(&self, s: &StatusDef) -> impl Iterator<Item = &str> {
         // Worn gear's stats and a class trait are part of the body, not a spell on it.
-        let shown = !s.tags.iter().any(|t| t == solvane_rules::gear::PASSIVE_TAG) && s.outnumbered <= 0.;
+        let shown = !s.tags.iter().any(|t| t == solvane_rules::gear::PASSIVE_TAG);
         let control = s.cc.map(|cc| match cc {
             Cc::Root => "root",
             Cc::Stun => "stun",

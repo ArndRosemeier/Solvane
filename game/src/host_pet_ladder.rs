@@ -29,9 +29,14 @@ pub(super) fn walks(from: Pos, to: [f32; 2], step: f32) -> Pos {
 impl Host {
     /// Where the pet of `p` goes this tick because of a ladder or a wall.
     /// `None`: nothing of that kind, it follows or fights as ever.
-    pub(super) fn pet_climbs(&self, p: &Avatar) -> Option<(UnitId, Pos)> {
+    pub(super) fn pet_climbs(&self, p: &Avatar, id: UnitId, rank: usize) -> Option<Pos> {
         let fight = self.fight();
-        let id = fight.pet_of(p.unit)?;
+        // Short ladders bring the queue closer together. Even the last
+        // follower must be able to get on before the owner steps off.
+        let gap = |length: f32| {
+            let count = fight.pets_of(p.unit).count();
+            GAP_M.min(length / (count + 1) as f32) * (rank + 1) as f32
+        };
         let (pet, at) = (fight.unit(id), fight.unit(id).pos());
         if fight.passages().covers(p.feet) || fight.passages().covers(at) {
             return None;
@@ -43,12 +48,13 @@ impl Host {
             if !holding && flat::dist(p.feet, e.at) > 24.0 {
                 return None;
             }
-            if fight.pet_staying(p.unit) || !fight.can_follow(id) {
-                return Some((id, at));
+            if fight.staying(id) || !fight.can_follow(id) {
+                return Some(at);
             }
             let (top, foot) = (e.at[1], e.landing()[1]);
             let goal = if holding && on_rungs(e, p.feet) {
-                p.feet[1] + if at[1] >= p.feet[1] { GAP_M } else { -GAP_M }
+                let gap = gap(top - foot);
+                p.feet[1] + if at[1] >= p.feet[1] { gap } else { -gap }
             } else if p.feet[1] > (top + foot) * 0.5 {
                 top
             } else {
@@ -59,14 +65,14 @@ impl Host {
             let by = CLIMBS_MPS / TICK_HZ;
             let y = (at[1] + (goal - at[1]).clamp(-by, by)).clamp(foot, highest);
             let [x, z] = rungs_xz(e);
-            return Some((id, [x, y, z]));
+            return Some([x, y, z]);
         }
         let fights = pet.engaged() && pet.target().is_some_and(|t| fight.unit(t).alive());
-        if !holding || fights || fight.pet_staying(p.unit) || !fight.can_follow(id) {
+        if !holding || fights || fight.staying(id) || !fight.can_follow(id) {
             return None;
         }
         let Some(e) = entries.iter().find(|e| on_rungs(e, p.feet)) else {
-            return Some((id, at));
+            return Some(at);
         };
         let (top, foot) = (e.at[1], e.landing()[1]);
         let above = at[1] > (top + foot) * 0.5;
@@ -76,16 +82,16 @@ impl Host {
         }
         // It lets them get a body's length ahead first.
         let ahead = if above { top - p.feet[1] } else { p.feet[1] - foot };
-        if ahead < GAP_M {
-            return Some((id, at));
+        if ahead < gap(top - foot) {
+            return Some(at);
         }
         let to = rungs_xz(e);
         let next = walks(at, to, fight.speed(id) * 1.15 / TICK_HZ);
         if flat::dist(next, to) > 0.05 {
-            return Some((id, next));
+            return Some(next);
         }
         let y = if above { top - GETS_ON_M } else { foot + GETS_ON_M };
-        Some((id, [to[0], y, to[1]]))
+        Some([to[0], y, to[1]])
     }
 }
 
@@ -106,7 +112,7 @@ mod tests {
         let me = h.join_as("Ava", Kit::new("necromancer", "human", 9), crate::dungeon::ladder::exit(e), 0.0).unwrap();
         let unit = h.player(me).unwrap().unit;
         let pet = h.fight.restore_pet(unit, "bone_servant").unwrap();
-        let beside = h.pet_side(h.player(me).unwrap());
+        let beside = h.pet_side(h.player(me).unwrap(), pet);
         h.fight.set_pos(pet, beside);
         (h, me, pet)
     }

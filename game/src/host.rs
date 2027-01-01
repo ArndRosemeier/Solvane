@@ -2447,13 +2447,13 @@ impl Host {
         if p.dead_since.is_some() {
             return Err(Refused::Dead);
         }
-        let pet = self.fight.pet_of(p.unit).ok_or(Refused::NoPet)?;
+        self.fight.pet_of(p.unit).ok_or(Refused::NoPet)?;
         let target = self.fight.unit(p.unit).target().ok_or(Refused::NoTarget)?;
         if !self.fight.pet_can_attack(p.unit) {
             return Err(Refused::NotAFoe);
         }
         if self.fight.distance(p.unit, target) > TAB_RANGE_M
-            || self.fight.distance(p.unit, pet) > TAB_RANGE_M
+            || self.fight.major_pets(p.unit).any(|pet| self.fight.distance(p.unit, pet) > TAB_RANGE_M)
         {
             return Err(Refused::OutOfRange);
         }
@@ -2472,7 +2472,7 @@ impl Host {
             return Err(Refused::Dead);
         }
         let owner = p.unit;
-        if self.fight.pet_of(owner).is_none() {
+        if self.fight.pets_of(owner).next().is_none() {
             return Err(Refused::NoPet);
         }
         self.fight.command_pet(owner, command).then_some(()).ok_or(Refused::CantNow)
@@ -3030,7 +3030,7 @@ impl Host {
         self.room_tick();
         self.pets_chase(pets);
         self.riding_tick();
-        self.follow_pets();
+        self.follow_pets(None);
         self.breath_tick(1.0 / TICK_HZ);
         self.lava_tick(1.0 / TICK_HZ);
         self.hazard_tick(now, 1.0 / TICK_HZ);
@@ -3441,6 +3441,15 @@ impl Host {
         self.journal.recent()
     }
 
+    /// A vanished summon and a dead one both lose their roster entry. Only
+    /// the host's death event warrants a death clip, also on a guest.
+    pub(crate) fn recent_deaths(&self) -> impl Iterator<Item = (u64, UnitId)> + '_ {
+        self.recent_events().iter().rev().filter_map(|s| match &s.event {
+            Event::Fight(FightEvent::Died { unit, .. }) => Some((s.tick, *unit)),
+            _ => None,
+        })
+    }
+
     /// Keep every intent from now on, for a replay. It grows with every step
     /// of every player: for tests and short runs only.
     pub fn keep_log(&mut self) {
@@ -3649,11 +3658,12 @@ mod tests {
         let owner = h.players[&who].unit;
         assert_eq!(h.pet_attack_check(who), Err(Refused::NoPet));
         let pet = h.fight.restore_pet(owner, "earth_elemental").unwrap();
+        let sibling = h.fight.restore_pet(owner, "air_elemental").unwrap();
         let mut publisher = Publisher::new();
         let snap = publisher.snapshot(&h, 0.);
         let mut guest = Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &snap, who).unwrap();
 
-        // No pet id on the wire. An observer cannot move Ava's elemental.
+        // An observer cannot move Ava's elemental.
         h.apply_intent(other, Intent::Pet(PetCommand::Stay));
         assert!(!h.fight.pet_staying(owner));
         assert_eq!(h.pet_attack_check(who), Err(Refused::NoTarget));
@@ -3680,9 +3690,16 @@ mod tests {
         assert!(guest.fight.pet_staying(owner));
         assert_eq!(guest.fight.pet_stance(owner), PetStance::Passive);
 
+        // An older pet beyond command range prevents a partial order.
+        h.fight.set_pos(pet, [-TAB_RANGE_M, 0., 0.]);
+        assert_eq!(h.pet_attack_check(who), Err(Refused::OutOfRange));
+        h.apply_intent(who, Intent::Pet(PetCommand::Attack));
+        assert_eq!(h.fight.unit(sibling).target(), None);
+        h.fight.set_pos(pet, held);
         h.apply_intent(who, Intent::Pet(PetCommand::Attack));
         h.tick();
         assert_eq!(h.fight.unit(pet).target(), Some(foe));
+        assert_eq!(h.fight.unit(sibling).target(), Some(foe));
         assert!(!h.fight.pet_staying(owner));
         h.apply_intent(who, Intent::Pet(PetCommand::Follow));
         h.tick();

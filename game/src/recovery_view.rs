@@ -75,6 +75,7 @@ fn source_name(f: &Fight<'_>, me: UnitId, src: &RecoverySource) -> String {
         }
     };
     match src {
+        RecoverySource::Pets { major, minor } => format!("Upkeep ({major} major, {minor} minor)"),
         RecoverySource::Natural => "Natural recovery".into(),
         RecoverySource::Decay => "Fades out of a fight".into(),
         RecoverySource::Upkeep(s) => format!("Upkeep of {}", status_name(f.unit(me), s)),
@@ -102,10 +103,22 @@ fn pool_word(r: Resource) -> String {
     }
 }
 
-fn rate(v: f32) -> String {
+pub fn pet_preview(f: &Fight<'_>, owner: UnitId, ability: &str) -> Option<(String, &'static str)> {
+    let a = f.unit(owner).ability(ability)?;
+    let (b, spent, net) = f.pet_forecast(owner, a)?;
+    let cost = if spent > 0. { format!("{spent:.0} {:?} now. ", b.resource) } else { String::new() };
+    let text = format!("{cost}After casting, {} major and {} minor. Upkeep {} {:?}. Net {}.",
+        b.major, b.minor, rate(-b.per_second), b.resource, rate(net));
+    Some((text, if net < 0. { "bad" } else { "good" }))
+}
+
+pub(crate) fn rate(v: f32) -> String {
+    if v == 0. { return "0/s".into(); }
     let sign = if v < 0.0 { "\u{2212}" } else { "+" };
     let a = v.abs();
-    if a >= 10.0 {
+    if a < 0.05 {
+        format!("{sign}<0.05/s")
+    } else if a >= 10.0 {
         format!("{sign}{a:.0}/s")
     } else {
         format!("{sign}{a:.1}/s")
@@ -210,6 +223,11 @@ pub fn gauge_view(g: &Gauge, name: &dyn Fn(&RecoverySource) -> String) -> GaugeV
         let n = name(&RecoverySource::Status(b.clone(), SELF));
         lines.push((format!("Boosted by {n}"), "good"));
     }
+    if let Some(seconds) = g.seconds_to_empty.filter(|_| {
+        g.parts.iter().any(|p| matches!(p.source, RecoverySource::Pets { .. }))
+    }) {
+        lines.push((format!("At this rate you lose control in about {}. Newest pet goes first.", duration(seconds)), "bad"));
+    }
     if !full {
         let end = match g.seconds_to_full {
             Some(s) => format!("Full in {}.", duration(s)),
@@ -251,8 +269,23 @@ mod tests {
                 source: RecoverySource::Natural,
                 per_second,
             }],
+            seconds_to_empty: None,
             seconds_to_full: Some(95.0),
         }
+    }
+
+    #[test]
+    fn a_full_but_draining_pool_warns_about_pet_loss() {
+        let mut g = gauge(100., -0.5);
+        g.current = g.max;
+        g.seconds_to_empty = Some(25.);
+        g.parts[0].source = RecoverySource::Pets { major: 1, minor: 2 };
+        let view = gauge_view(&g, &|_| "Followers".into());
+        assert!(!view.idle);
+        assert!(view.lines.iter().any(|(s, tone)| s.contains("Newest pet") && *tone == "bad"));
+        assert_eq!(rate(0.), "0/s");
+        assert_eq!(rate(2.5), "+2.5/s");
+        assert!(rate(-0.02).contains("0.05"));
     }
 
     #[test]

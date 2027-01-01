@@ -31,7 +31,7 @@ impl Scene {
 
     fn pet(&mut self) -> UnitId {
         let pet = self.h.fight.restore_pet(self.me, "earth_elemental").unwrap();
-        let beside = self.h.pet_side(self.h.player(self.who).unwrap());
+        let beside = self.h.pet_side(self.h.player(self.who).unwrap(), pet);
         self.h.fight.set_pos(pet, beside);
         pet
     }

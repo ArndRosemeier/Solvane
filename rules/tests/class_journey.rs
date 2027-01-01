@@ -34,7 +34,12 @@ fn each_calling_keeps_learning_through_the_last_fifty_levels() {
 
 /// Abilities no rotation uses, so the simulator and the companions leave them
 /// to the player, with the reason.
-const LEFT_TO_THE_PLAYER: [(&str, &[&str]); 5] = [
+const LEFT_TO_THE_PLAYER: [(&str, &[&str]); 6] = [
+    ("has a long cooldown that only the player should commit", &[
+        "second_verse", "sacred_spring", "deep_roots", "golden_thread", "elemental_font",
+        "river_of_stone", "grave_tide", "oath_of_iron", "hunters_resolve", "knifes_edge",
+        "midnight_mantle", "ancestral_breath", "iron_resolve", "starfire",
+    ]),
     // `coop_tactics` picks these for an add; a duel has none.
     ("holds a foe still", &["bramble_patch", "threads_of_forgetting", "mirror_shackles", "ashen_shackles", "poachers_knot", "kelins_lullaby"]),
     ("moves somebody or takes the pack on", &[
@@ -226,6 +231,71 @@ fn each_mastery_tier_changes_a_character_as_soon_as_it_opens() {
                     "{class} {} has no effect at {}", path.id, tier.level,
                 );
             }
+        }
+    }
+}
+
+/// Reproducible comparison on Normal with the same hands, room and random seeds.
+/// A throwaway rotation asks for the reserve on engaging. Live companions and
+/// ordinary balance runs leave the decision to the player. Run with --nocapture.
+#[test]
+#[ignore = "slow: paired single and double pulls with and without an opening reserve"]
+fn compare_level_nine_reserves_on_single_and_double_pulls() {
+    use solvane_rules::data::{Condition, RotationStep};
+    use solvane_rules::{skirmish, Foe, FoeKind, Hero, Simulation, Skirmish};
+    let normal = test_rules();
+    let mut spending = normal.clone();
+    let sim = Simulation::load(&solvane_base::repo::data()).unwrap();
+    let level = 9;
+    let foe = Foe {
+        kind: FoeKind::Family { family: "humanoid".into(), trade: None, rank: Rank::Standard },
+        after_s: 0.,
+        level,
+    };
+    for class in ["monk", "ranger", "rogue", "wizard"] {
+        let power = normal.class_spells(class).find(|a| a.effects.persistent_cooldown).unwrap();
+        spending.classes.get_mut(class).unwrap().rotation.insert(0, RotationStep {
+            ability: power.id.clone(),
+            when: vec![Condition::InCombat],
+            aim: Default::default(),
+        });
+        let hero = Hero {
+            class: class.into(),
+            race: "human".into(),
+            level,
+            gear: GearSpec { ilvl: level, rarity: Rarity::Uncommon },
+            aspects: vec![],
+            mastery: None,
+            augments: Default::default(),
+        };
+        for count in [1, 2] {
+            let mut spec = Skirmish {
+                party: vec![hero.clone()],
+                foes: vec![foe.clone(); count],
+                difficulty: "normal".into(),
+                hands: sim.hands(&sim.check.hands).unwrap(),
+                focus: Default::default(),
+                runs_below: None,
+                gap_m: sim.check.gap_m,
+                room_m: Some(sim.check.room_m),
+                seed: 0,
+                log: false,
+            };
+            let mut wins = [0, 0];
+            let mut casts = 0;
+            let fights = 24;
+            for seed in 1..=fights {
+                spec.seed = seed;
+                for (i, rules) in [normal, &spending].into_iter().enumerate() {
+                    let result = skirmish(rules, &spec).unwrap();
+                    let n = result.party[0].metrics.uses.get(&power.id).copied().unwrap_or(0);
+                    assert!(n <= i as u32, "{class}: unexpected reserve use");
+                    casts += n;
+                    wins[i] += usize::from(result.won());
+                }
+            }
+            assert!(casts > 0, "{class}: no reserve casts");
+            println!("{class} vs {count}: wins without/with {wins:?} of {fights}, {casts} casts");
         }
     }
 }

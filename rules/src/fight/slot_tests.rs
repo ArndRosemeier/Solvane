@@ -49,7 +49,6 @@ fn status(id: &str, seconds: Option<f32>, mods: Vec<StatMod>) -> StatusDef {
         unresistable: true,
         form: None,
         pastime: None,
-        outnumbered: 0.0,
     }
 }
 

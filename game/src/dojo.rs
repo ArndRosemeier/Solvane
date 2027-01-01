@@ -570,9 +570,10 @@ fn marks(world: &World, run: &Run, others: &Others, pets: &Pets, (w, h): (f32, f
     let mut out = vec![];
     let cast = run.drill.cast();
     let me = host.player(run.drill.tester()).map(|p| p.unit);
-    let pet = me.and_then(|m| fight.pet_of(m));
-    for u in cast.foes.iter().chain(&cast.friends).chain(me.iter()).chain(pet.iter()) {
-        let at = if Some(*u) == pet {
+    let summoned: Vec<_> = me.into_iter().flat_map(|m| fight.pets_of(m))
+        .filter(|&id| fight.unit(id).pet_kind().is_some()).collect();
+    for u in cast.foes.iter().chain(&cast.friends).chain(me.iter()).chain(&summoned) {
+        let at = if summoned.contains(u) {
             let p = Vec3::from_array(fight.unit(*u).pos());
             pets.model(*u).map(|_| p + Vec3::Y * 1.8)
         } else {

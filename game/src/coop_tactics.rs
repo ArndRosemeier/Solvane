@@ -66,7 +66,7 @@ fn already_hit(h: &Host, t: UnitId) -> bool {
         .statuses(f.time())
         .any(|(s, _, _, _)| matches!(s.periodic, Some(Periodic::Damage { .. })))
         || h.players()
-            .any(|(_, p)| striking(p.unit) || f.pet_of(p.unit).is_some_and(striking))
+            .any(|(_, p)| striking(p.unit) || f.pets_of(p.unit).any(striking))
 }
 
 fn healing_song(a: &Ability) -> bool {
@@ -159,7 +159,7 @@ pub(super) fn choose(h: &Host, me: UnitId, leader: UnitId, travel: &Travel) -> P
         return aid;
     }
     if !h.players().any(|(_, p)| {
-        f.unit(p.unit).engaged() || f.pet_of(p.unit).is_some_and(|pet| f.unit(pet).engaged())
+        f.unit(p.unit).engaged() || f.pets_of(p.unit).any(|pet| f.unit(pet).engaged())
     }) {
         return Plan::Follow;
     }
@@ -336,11 +336,9 @@ impl Plan {
     fn pet_order(self, h: &Host, me: UnitId) -> Option<Intent> {
         let foe = self.foe()?;
         let f = h.fight();
-        let pet = f.pet_of(me)?;
         let (seat, _) = h.players().find(|(_, p)| p.unit == me)?;
-        (f.unit(pet).alive()
-            && f.unit(pet).target() != Some(foe)
-            && !f.pet_staying(me)
+        (f.major_pets(me).any(|pet| f.unit(pet).target() != Some(foe))
+            && !f.major_pets(me).any(|pet| f.staying(pet))
             && h.pet_attack_check(seat).is_ok())
         .then_some(Intent::Pet(PetCommand::Attack))
     }

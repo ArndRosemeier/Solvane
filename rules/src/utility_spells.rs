@@ -48,6 +48,7 @@ pub fn utility_ability(class: &ClassDef, ut: &UtilityDef) -> Option<Ability> {
         id: ut.id.clone(),
         name: ut.name.clone(),
         level: ut.level,
+        keeps_augment_point: true,
         mana_cost_level: None,
         costs: vec![],
         cast: ut.cast,

@@ -255,7 +255,7 @@ impl Doors {
         self.walkers.clear();
         for (_, a) in host.players() {
             self.walkers.push(Vec3::from_array(a.feet));
-            if let Some(pet) = host.fight().pet_of(a.unit) {
+            for pet in host.fight().pets_of(a.unit) {
                 self.walkers
                     .push(Vec3::from_array(host.fight().unit(pet).pos()));
             }

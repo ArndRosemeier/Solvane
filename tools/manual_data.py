@@ -261,6 +261,8 @@ def manual_data(root: Path) -> dict:
         "version": (root / "VERSION").read_text(encoding="utf-8").strip(),
         "start_level": character["start"]["level"],
         "level_cap": progression["level_cap"],
+        "pet_upkeep": combat["pet_upkeep"],
+        "minion_level_pct": read("mobs")["pet_rules"]["minion_level_pct"],
         "races": [
             _race(r, character["races"][r["id"]], starts["peoples"][starts.get("default_from") or r["id"]], places)
             for r in read("races")

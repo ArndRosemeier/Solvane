@@ -1828,6 +1828,10 @@ impl Cast for HostCast<'_> {
             );
         }
         if let Some(kind) = self.host.fight().units().get(unit)?.pet_kind() {
+            if let Some((creature, _)) = rules.minion(kind) {
+                let family = rules.creature(creature).map_or("", |c| c.family.as_str());
+                return self.book.creature_voice(creature, family);
+            }
             return self.book.creature_voice(kind, "");
         }
         let mob = self.host.mob(unit)?;

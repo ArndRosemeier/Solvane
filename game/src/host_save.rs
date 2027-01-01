@@ -96,7 +96,8 @@ impl Host {
                     .map(|a| a.id.clone()),
             );
         }
-        let rest = save.home_stone_rest_at(solvane_rules::save::now_s());
+        let now = solvane_rules::save::now_s();
+        let rest = save.home_stone_rest_at(now);
         if rest > 0.0 {
             kit.home_stone_ready_s = self.time_s() + rest;
         }
@@ -138,21 +139,23 @@ impl Host {
         // A stone left in another world is recalled; one here keeps the echo.
         self.recall_foreign_stone(who);
         self.refit(who);
+        self.fight.restore_cooldowns(self.players[&who].unit, &save.cooldowns_until, now);
         // Validate after refit: a guest can only bring a summon they have
         // actually learned. A stale pet id must not strand the character.
-        if let Some(kind) = &save.pet {
-            let p = &self.players[&who];
+        let p = &self.players[&who];
+        // Bound work on guest-provided lists even if every entry is invalid.
+        let spells = self.fight.unit(p.unit).sheet().abilities.iter().filter(|a| a.effects.summon.is_some()).count();
+        for kind in save.earlier_pets.iter().take(spells).chain(&save.pet) {
             match self.fight.restore_pet(p.unit, kind) {
                 Ok(id) => {
-                    let place = self.pet_side(p);
+                    let place = self.pet_side(p, id);
                     self.fight.set_pos(id, place);
-                    if let Some(stance) = save.pet_stance {
-                        self.fight
-                            .command_pet(p.unit, solvane_rules::fight::PetCommand::Stance(stance));
-                    }
                 }
                 Err(e) => crate::glog!("solvane: cannot restore summon for {}: {e}", p.name),
             }
+        }
+        if let Some(stance) = save.pet_stance {
+            self.fight.command_pet(p.unit, solvane_rules::fight::PetCommand::Stance(stance));
         }
         Ok(who)
     }
@@ -194,12 +197,12 @@ impl Host {
         out.untrained = p.kit.untrained.clone();
         out.utility_lessons = true;
         out.buyback = p.buyback.clone();
+        out.cooldowns_until = self.fight.saved_cooldowns(p.unit, now);
         out.home_stone_rest_s = (p.kit.home_stone_ready_s - self.time_s()).max(0.0);
-        out.pet = self
-            .fight
-            .pet_of(p.unit)
-            .and_then(|id| self.fight.unit(id).pet_kind())
-            .map(str::to_owned);
+        out.earlier_pets = self.fight.major_pets(p.unit)
+            .filter_map(|id| self.fight.unit(id).pet_kind().map(str::to_owned))
+            .collect();
+        out.pet = out.earlier_pets.pop();
         out.pet_stance = out.pet.as_ref().map(|_| self.fight.pet_stance(p.unit));
         // A guest's mirror contains the host's coordinates, even if both maps
         // have the same name. Keep the cloned home locations through every save.
@@ -419,7 +422,7 @@ impl Host {
     pub fn party_calm(&self) -> bool {
         self.players.values().all(|p| {
             let engaged = |u| self.fight.unit(u).engaged();
-            !engaged(p.unit) && self.fight.pet_of(p.unit).is_none_or(|pet| !engaged(pet))
+            !engaged(p.unit) && !self.fight.pets_of(p.unit).any(engaged)
         })
     }
 }
@@ -776,6 +779,103 @@ mod tests {
     }
 
     #[test]
+    fn reserve_expiry_round_trips_with_the_guest_character() {
+        let r = rules();
+        let base = magician(12);
+        let mut h = Host::new(r, OpenGround, "Downs", vec![]);
+        let who = h.join_saved(&base, [0.; 3], 0.).unwrap();
+        let power = "elemental_font";
+        h.apply_intent(who, crate::intent::Intent::UseAbility(power.into()));
+        let mut publisher = Publisher::new();
+        let snap = publisher.snapshot(&h, 0.);
+        let guest = Host::from_snapshot(r, OpenGround, "Downs", vec![], None, &snap, who).unwrap();
+        let now = solvane_rules::save::now_s();
+        let saved = guest.character_save(who, &base, "Veridia", "veridia", 0., now, "test").unwrap();
+        assert_eq!(saved.cooldowns_until[power], now + 600);
+        let saved = CharacterSave::from_json(&saved.to_json(), "test").unwrap();
+        let mut back = Host::new(r, OpenGround, "Downs", vec![]);
+        let id = back.join_saved(&saved, [0.; 3], 0.).unwrap();
+        let me = back.player(id).unwrap().unit;
+        assert!(back.fight.unit(me).cooldown_left(power, back.fight.time()) > 590.);
+    }
+
+    #[test]
+    fn guest_controls_and_saves_the_living_group_in_cast_order() {
+        use crate::intent::Intent;
+        use solvane_rules::fight::{PetCommand, PetStance};
+
+        let r = rules();
+        let mut h = Host::new(r, OpenGround, "Downs", vec![]);
+        let mut base = magician(12);
+        base.pet = Some("fire_elemental".into());
+        // A guest cannot restore duplicates, a spell of another class or a temporary minion.
+        base.earlier_pets = ["earth_elemental", "earth_elemental", "bone_servant", "minion:pebble_parade"]
+            .map(str::to_owned).into();
+        let other = h.join_saved(&base, [8., 0., 0.], 0.).unwrap();
+        let who = h.join_saved(&base, [0.; 3], 0.).unwrap();
+        let owner = h.player(who).unwrap().unit;
+        let all = |host: &Host| host.fight.pets_of(owner).collect::<Vec<_>>();
+        let [earth, fire] = all(&h)[..] else { panic!("unexpected summons") };
+        assert_eq!(h.fight.unit(earth).pet_kind(), Some("earth_elemental"));
+        assert_eq!(h.fight.unit(fire).pet_kind(), Some("fire_elemental"));
+        h.apply_intent(who, Intent::Pet(PetCommand::Stance(PetStance::Passive)));
+        let mut publisher = Publisher::new();
+        let snap = publisher.snapshot(&h, 0.);
+        let mut guest = Host::from_snapshot(r, OpenGround, "Downs", vec![], None, &snap, who).unwrap();
+        assert_eq!(all(&guest), [earth, fire]);
+
+        h.apply_intent(who, Intent::UseAbility("pebble_parade".into()));
+        h.fight.set_time(2.);
+        h.tick();
+        let [_, _, first, second] = all(&h)[..] else { panic!("two minions should join both elementals") };
+        assert!(h.fight.unit(first).minion());
+        h.put_player(who, [80., 0., 5.], 90.);
+        h.tick();
+        let wire = serde_json::to_vec(&publisher.tick(&h, &[], 0.)).unwrap();
+        guest.apply_tick(&serde_json::from_slice(&wire).unwrap(), who).unwrap();
+        assert_eq!(all(&guest), all(&h));
+        for id in all(&h) {
+            let at = h.fight.unit(id).pos();
+            assert!(h.fight.distance(id, owner) < 4.);
+            assert_eq!(guest.fight.unit(id).pos(), h.fight.mirror(id).pos);
+            assert!(all(&h).iter().all(|&other| id == other || at != h.fight.unit(other).pos()));
+        }
+
+        let order = Intent::Pet(PetCommand::DismissOne(first));
+        h.apply_intent(other, order.clone());
+        assert_eq!(all(&h), [earth, fire, first, second]);
+        let wire = serde_json::to_vec(&order).unwrap();
+        for _ in 0..2 {
+            h.apply_intent(who, serde_json::from_slice(&wire).unwrap());
+        }
+        guest.apply_tick(&publisher.tick(&h, &[], 0.), who).unwrap();
+        assert_eq!(all(&guest), [earth, fire, second]);
+        let saved = guest.character_save(who, &base, "Veridia", "veridia", 0., 1, "test").unwrap();
+        let saved = CharacterSave::from_json(&saved.to_json(), "test").unwrap();
+        assert_eq!(saved.earlier_pets, ["earth_elemental"]);
+        assert_eq!(saved.pet.as_deref(), Some("fire_elemental"));
+        // A minion still has its own dismissal when there is no major pet.
+        for id in [earth, fire] {
+            h.apply_intent(who, Intent::Pet(PetCommand::DismissOne(id)));
+        }
+        assert_eq!(all(&h), [second]);
+        assert!(h.fight.status_remaining(owner, "pebble_parade").is_some());
+        h.apply_intent(who, Intent::Pet(PetCommand::DismissOne(second)));
+        guest.apply_tick(&publisher.tick(&h, &[], 0.), who).unwrap();
+        assert!(all(&guest).is_empty());
+        assert!(guest.fight.status_remaining(owner, "pebble_parade").is_none());
+        let empty = guest.character_save(who, &saved, "Veridia", "veridia", 0., 2, "test").unwrap();
+        assert!(empty.earlier_pets.is_empty() && empty.pet.is_none() && empty.pet_stance.is_none());
+
+        let mut back = Host::new(r, OpenGround, "Downs", vec![]);
+        let me = back.join_saved(&saved, [0.; 3], 0.).unwrap();
+        let id = back.player(me).unwrap().unit;
+        assert_eq!(back.fight.pets_of(id).count(), 2);
+        assert_eq!(back.fight.pet_stance(id), PetStance::Passive);
+        assert_eq!(back.fight.unit(back.fight.pet_of(id).unwrap()).pet_kind(), Some("fire_elemental"));
+    }
+
+    #[test]
     fn pet_save_restores_only_the_current_living_summon() {
         use crate::intent::Intent;
         use solvane_rules::fight::Cause;
@@ -850,7 +950,7 @@ mod tests {
         let who = back.join_saved(&saved, [80.0, 3.0, 5.0], 90.0).unwrap();
         let p = back.player(who).unwrap();
         let wolf = back.fight.pet_of(p.unit).unwrap();
-        assert_eq!(back.fight.unit(wolf).pos(), back.pet_side(p));
+        assert_eq!(back.fight.unit(wolf).pos(), back.pet_side(p, wolf));
         assert_eq!(back.fight.pet_stance(p.unit), PetStance::Passive);
         assert!(!back.fight.pet_staying(p.unit));
         assert_eq!(back.fight.unit(wolf).hp(), back.fight.max_hp(wolf));

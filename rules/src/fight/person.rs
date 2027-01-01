@@ -352,7 +352,7 @@ impl Fight<'_> {
     /// The pet goes for whoever its owner fights.
     fn send_pet(&mut self, id: UnitId) {
         let Some(t) = self.selected_foe(id).filter(|&t| !self.has_cc(t, Cc::Mez)) else { return };
-        if self.pet_of(id).is_some_and(|pet| self.units[pet].target != Some(t)) {
+        if self.major_pets(id).any(|pet| self.units[pet].target != Some(t)) {
             self.command_pet(id, PetCommand::Attack);
         }
     }

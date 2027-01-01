@@ -289,6 +289,34 @@
       }
     },
     {
+      "id": "sacred_spring",
+      "name": "Sacred Spring",
+      "description": "Draw mana from the sacred spring while you tend the wounded.",
+      "level": 9,
+      "keeps_augment_point": true,
+      "cooldown": 600,
+      "target": "self",
+      "effects": {
+        "persistent_cooldown": true,
+        "statuses": [
+          {
+            "id": "sacred_spring",
+            "on": "self",
+            "duration": 15,
+            "tags": [
+              "buff"
+            ],
+            "mods": [
+              {
+                "stat": "primary_regen_pct",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "aegis_ward",
       "name": "Aegis Ward",
       "level": 14,

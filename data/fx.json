@@ -295,6 +295,7 @@
     {"stat": "armor_pct", "above": 0, "look": "aura_brace"},
     {"stat": "max_hp_pct", "above": 0, "look": "aura_brace"},
     {"stat": "block", "above": 0, "look": "aura_brace"},
+    {"stat": "primary_regen_pct", "above": 0, "look": "aura_clarity"},
     {"stat": "regen_pct", "above": 0, "look": "aura_clarity"},
     {"stat": "hp_regen_pct", "above": 0, "look": "aura_clarity"},
     {"stat": "resist_all", "above": 0, "look": "aura_resist"},

@@ -9,7 +9,7 @@
 use super::pet_ladder::walks;
 use super::{Avatar, Host, PlayerId, TAB_RANGE_M, TICK_HZ};
 use solvane_base::flat::{self, Frame};
-use solvane_rules::fight::{PetCommand, Pos};
+use solvane_rules::fight::Pos;
 use solvane_rules::UnitId;
 use std::collections::BTreeMap;
 use thirteenth_hour::ArchSite;
@@ -59,28 +59,38 @@ impl Tries {
 impl Host {
     /// Where a pet stands beside `p`: on the floor they are on, never past the edge of it. When
     /// they walk up a wall it waits at the foot of it, whichever way they turn up there.
-    pub(super) fn pet_side(&self, p: &Avatar) -> Pos {
+    pub(super) fn pet_side(&self, p: &Avatar, pet: UnitId) -> Pos {
         let floor = |at: Pos| self.fight.pet_water(at).float;
         let (feet, yaw_deg) = self.fight.foot_of_the_walls(p.feet).map_or((p.feet, p.yaw_deg), |foot| (foot, ArchSite::WAY_IN_DEG));
         let own = floor(feet);
         let frame = Frame::new(feet, yaw_deg);
-        let sides = SIDES.map(|side| {
+        // Two files flank the owner. The little followers walk in a line
+        // down the middle, so calling a procession never displaces a tank.
+        let small = self.fight.unit(pet).minion();
+        let rank = self.fight.pets_of(p.unit).take_while(|&id| id != pet)
+            .filter(|&id| self.fight.unit(id).minion() == small).count();
+        let preferred = if small {
+            [0.0, -1.3 - rank as f32 * 1.15]
+        } else {
+            [SIDES[rank % 2][0], SIDES[0][1] - (rank / 2) as f32 * 1.65]
+        };
+        let mut sides = std::iter::once(preferred).chain(SIDES).map(|side| {
             let [x, z] = frame.to_world(side);
             [x, feet[1], z]
         });
-        sides.into_iter().find(|at| (floor(*at) - own).abs() < BESIDE_M && !self.into_gate(feet, *at)).unwrap_or(feet)
+        sides.find(|at| (floor(*at) - own).abs() < BESIDE_M && !self.into_gate(feet, *at)).unwrap_or(feet)
     }
 
     /// The place beside its charmer for a charmed mob that fights nobody.
     pub(super) fn charmer_side(&self, unit: UnitId) -> Option<Pos> {
         let owner = self.fight.unit(unit).owner()?;
         let p = self.players.values().find(|p| p.unit == owner)?;
-        self.fight.can_follow(unit).then(|| self.pet_side(p))
+        self.fight.can_follow(unit).then(|| self.pet_side(p, unit))
     }
 
     /// Every summoned pet and where it stands. (A charmed mob has a body of its own.)
     pub(super) fn pet_feet(&self) -> Vec<(UnitId, Pos)> {
-        let pets = self.players.values().filter_map(|p| self.fight.pet_of(p.unit));
+        let pets = self.players.values().flat_map(|p| self.fight.pets_of(p.unit));
         pets.filter(|id| !self.mobs.contains_key(id)).map(|id| (id, self.fight.unit(id).pos())).collect()
     }
 
@@ -167,7 +177,7 @@ impl Host {
         self.routes.clear(id);
         self.pet_tries.content(id);
         if let Some(owner) = self.fight.unit(id).owner() {
-            self.fight.command_pet(owner, PetCommand::Follow);
+            self.fight.recall_one(owner, id);
         }
     }
 
@@ -189,38 +199,41 @@ impl Host {
 
     /// The fight steers a pet in pursuit. Otherwise it walks beside the
     /// owner, or rejoins them after travel instead of fighting across the map.
-    pub(super) fn follow_pets(&mut self) {
-        let owners: Vec<_> = self.players.iter().map(|(who, p)| (*who, self.pet_climbs(p))).collect();
-        for (who, climbs) in owners {
-            match climbs {
-                Some((pet, to)) => self.fight.set_pos(pet, to),
-                None => self.follow_pet(who),
-            }
+    pub(super) fn follow_pets(&mut self, only: Option<PlayerId>) {
+        let owners = self.players.iter().filter(|(who, _)| only.is_none_or(|id| id == **who));
+        let pets: Vec<_> = owners.flat_map(|(&who, p)| {
+            self.fight.pets_of(p.unit).enumerate().map(move |(rank, id)| (who, id, rank))
+        }).collect();
+        for (who, id, rank) in pets {
+            self.follow_pet(who, id, rank);
         }
     }
 
-    pub(super) fn follow_pet(&mut self, who: PlayerId) {
+    fn follow_pet(&mut self, who: PlayerId, id: UnitId, rank: usize) {
         let Some(p) = self.players.get(&who) else { return };
         let (owner, feet) = (p.unit, p.feet);
-        let Some(id) = self.fight.pet_of(owner) else { return };
+        if let Some(to) = self.pet_climbs(p, id, rank) {
+            self.fight.set_pos(id, to);
+            return;
+        }
         let from = self.fight.unit(id).pos();
         if self.fight.passages().covers(feet) {
             self.fight.set_pos(id, feet);
             return;
         }
         let pet = self.fight.unit(id);
-        if self.fight.pet_staying(owner) || (pet.engaged() && pet.target().is_some_and(|t| self.fight.unit(t).alive())) {
+        if self.fight.staying(id) || (pet.engaged() && pet.target().is_some_and(|t| self.fight.unit(t).alive())) {
             // Stay lasts across ordinary movement. Don't abandon the
             // pet on a different map or fight from outside command range.
             if self.fight.distance(owner, id) <= TAB_RANGE_M {
                 return;
             }
-            self.fight.command_pet(owner, PetCommand::Follow);
+            self.fight.recall_one(owner, id);
         }
         if !self.fight.can_follow(id) {
             return;
         }
-        let place = self.pet_side(&self.players[&who]);
+        let place = self.pet_side(&self.players[&who], id);
         let left = flat::dist(from, place);
         // On a stair behind them it may be a whole storey higher.
         if left > 24.0 || ((from[1] - place[1]).abs() > 5.0 && !self.routes.active(id)) {

@@ -34,10 +34,11 @@ pub fn creatures(rules: &Rules) -> Vec<String> {
         .chain(enchantments)
         .filter_map(|s| {
             s.form.clone().or_else(|| {
-                s.pastime
-                    .as_deref()
-                    .and_then(parade::cast)
-                    .map(|p| p.0.to_owned())
+                // Train bodies are drawn as pets but loaded with the same class art.
+                match s.pastime.as_deref()? {
+                    Pastime::Train { creature, .. } | Pastime::Orbit { creature, .. } => Some(creature.clone()),
+                    Pastime::Costume { .. } => None,
+                }
             })
         })
         .collect();
@@ -74,7 +75,7 @@ struct Worn {
     body: Figure,
 }
 
-/// One presentation path for a borrowed body and every figure in a procession.
+/// One presentation path for a borrowed body and every orbiting figure.
 /// The animated mesh alone is a placeholder for wisps and living elements.
 struct Figure {
     creature: String,

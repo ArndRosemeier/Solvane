@@ -231,6 +231,34 @@
       }
     },
     {
+      "id": "ancestral_breath",
+      "name": "Ancestral Breath",
+      "description": "Breathe with your ancestors to recover mana faster.",
+      "level": 9,
+      "keeps_augment_point": true,
+      "cooldown": 600,
+      "target": "self",
+      "effects": {
+        "persistent_cooldown": true,
+        "statuses": [
+          {
+            "id": "ancestral_breath",
+            "on": "self",
+            "duration": 15,
+            "tags": [
+              "buff"
+            ],
+            "mods": [
+              {
+                "stat": "primary_regen_pct",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "thunder_totem_slam",
       "name": "Thunder-Totem Slam",
       "level": 10,
@@ -1485,32 +1513,6 @@
       },
       "cast": 0.8,
       "description": "Lead two white bears in your footsteps. Recover health faster while sitting."
-    }
-  ],
-  "passives": [
-    {
-      "level": 9,
-      "name": "Gathering of Spirits",
-      "text": "For every foe a spirit comes to help. While two or more enemies fight you, and for 15 seconds after, you take 25% less damage, deal 25% more and Mana comes back twice as fast.",
-      "status": {
-        "id": "gathering_of_spirits",
-        "toggle": true,
-        "mods": [
-          {
-            "stat": "damage_taken_pct",
-            "value": -0.25
-          },
-          {
-            "stat": "regen_pct",
-            "value": 1.0
-          },
-          {
-            "stat": "damage_done_pct",
-            "value": 0.25
-          }
-        ],
-        "outnumbered": 15
-      }
     }
   ]
 }
