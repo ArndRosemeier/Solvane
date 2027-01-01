@@ -28,7 +28,7 @@ pub(super) fn of_built(
     warren: &Warren,
     land: &(dyn Fn(f32, f32) -> f32 + Sync),
     (stone, timber, wheels): (&[(PreparedMesh, Vec<Place>)], &[(PreparedMesh, Place)], &[Wheel]),
-    solids: &[(Place, Vec3)],
+    (solids, seen_m): (&[(Place, Vec3)], f32),
 ) -> EngineResult<Vec<Solid>> {
     // (Over the land the carve says nothing.)
     let ground = |p: Vec3, deep: f32| warren.drawn_open(p.to_array()) <= -deep && p.y <= land(p.x, p.z) - deep;
@@ -43,7 +43,7 @@ pub(super) fn of_built(
     let timber = timber.iter().map(|(mesh, at)| (mesh, std::slice::from_ref(at)));
     let built: Vec<_> = stone.chain(timber).collect();
     let mut all = build_all(&built, |(mesh, places)| {
-        near_its_place(warren, mesh.built())?;
+        near_its_place(warren, mesh.built(), seen_m)?;
         if warren.realm().is_some() {
             return Ok(near_ways(warren, mesh.built(), places));
         }
@@ -59,11 +59,12 @@ pub(super) fn of_built(
 
 /// How far a mesh is drawn is measured from its PLACE. One made in the world's metres and laid at
 /// the world's middle stops walkers and is never seen: the facing of three towers in 1.273.
-fn near_its_place(warren: &Warren, mesh: &BuiltMesh) -> EngineResult<()> {
-    const FAR_M: f32 = 150.;
+/// `seen_m`: how far this place draws what is built (a realm a mile, a cave a hundred metres).
+fn near_its_place(warren: &Warren, mesh: &BuiltMesh, seen_m: f32) -> EngineResult<()> {
+    let far_m = 150_f32.max(seen_m * 0.5);
     let (lo, hi) = mesh.positions.iter().fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| (lo.min(*p), hi.max(*p)));
     let off = if mesh.positions.is_empty() { 0. } else { Vec3::ZERO.clamp(lo, hi).length() };
-    if off > FAR_M {
+    if off > far_m {
         let id = warren.id();
         return Err(super::bad(format!("{id}: a set piece {off:.0} m from its own place is never drawn (Works::lay_round)")));
     }
