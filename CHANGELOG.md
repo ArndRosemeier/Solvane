@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.420 (2027-01-01)
+
+- The engine film can now follow a player up the inverted arch and around all six sides of Ada’s room in the Palace of the Thirteenth Hour. Both camera angles use the same route as the palace walking tests.
+
 ## 1.419 (2027-01-01)
 
 - The level 9 powers help most when you are nearly out. For 15 seconds they add 80% of your full natural recovery, however little power is left, where they used to double the slow trickle of an empty bar. In a fight that returns a caster 8 to 15% of the whole pool.
