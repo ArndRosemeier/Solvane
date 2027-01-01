@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- For makers: the fast tests measure how much slower the machine is than an agent's cloud machine (`base/tests/yardstick.rs`) and judge each test's time by that, so Arnd's server names only tests that are slow everywhere. Timing slow ones again takes 20 seconds at most, so it no longer pushes the run over its 2 minutes.
+
 ## 1.412 (2027-01-01)
 
 - In dungeons you can try ordinary things: turn a torch or a lantern, push a barrel or a shelf, turn a statue. Point at one within reach and click. Nearly all of them only give a little. A few, 44 in 32 dungeons, open a secret door in the same room, for anybody and whatever their Cunning. Nothing tells them apart. Leaning on the wall still works.

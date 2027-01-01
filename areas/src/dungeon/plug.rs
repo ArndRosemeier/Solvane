@@ -226,6 +226,8 @@ mod tests {
                         faults.push(format!("{} {} at {x}, {up}: rock to {rock}, a hole after {through:?}", w.id(), s.id));
                     }
                 }
+                let measured = super::super::secrets::ROCK_AT_M.map(|x| w.rock_before(s, x, 0.8).max(w.rock_before(s, x, 1.4)));
+                assert_eq!(s.rock_m, measured, "{} {}", w.id(), s.id);
                 // Somebody in the hidden way would be buried, somebody in the room is not.
                 let room = spot(0., 0., s.rock_m.into_iter().fold(0.3, f32::max) + 1.);
                 let buries = [room, spot(0., 0., -0.5)].map(|feet| w.plug_buries(&s.id, feet));

@@ -52,6 +52,11 @@ FAST_BUILD = [
     # binaries 1 GB, slow to link and enough to fill a cloud container's disk.
     "profile.dev.debug=\"line-tables-only\"",
 ]
+# What base/tests/yardstick.rs takes on an agent's cloud machine. Arnd's server takes several times as
+# long for the same test, so a test's stages are judged by this; the 2 minutes are real ones.
+YARDSTICK = "a_piece_of_work_that_never_changes"
+YARDSTICK_S = 0.010
+AGAIN_S = 20.0  # no longer than this to time slow tests again: it counts into the 2 minutes
 BUDGET_S = 120.0
 FLAGGED = Path("target/fast_tests_flagged.txt")
 LINE = re.compile(r"^test (\S+) \.\.\. (\w+)(?: <([\d.]+)s>)?")
@@ -86,14 +91,20 @@ def run(name: str, exe: str, cwd: str):
     return name, p.returncode, p.stdout, time.monotonic() - start
 
 
-def alone(exe: str, cwd: str, test: str, reason: str | None) -> float:
+def slowness(bins: list[tuple[str, str, str]]) -> float:
+    """How many times as long as an agent's cloud machine this one takes, now."""
+    [(exe, cwd)] = [(exe, cwd) for name, exe, cwd in bins if name.startswith("yardstick (")]
+    return max(1.0, min(alone_once(exe, cwd, YARDSTICK) for _ in range(5)) / YARDSTICK_S)
+
+
+def alone(exe: str, cwd: str, test: str, slow: float) -> float:
     """The best of up to three runs of a test on its own: what the test costs, not what
-    another program on the machine or a cold disk cache added to it. One with a reason stays
-    either way: once."""
+    another program on the machine or a cold disk cache added to it. In seconds of an
+    agent's cloud machine (`slowness`)."""
     best = float("inf")
     for _ in range(3):
-        best = min(best, alone_once(exe, cwd, test))
-        if reason or best <= LIMIT_S:
+        best = min(best, alone_once(exe, cwd, test) / slow)
+        if best <= LIMIT_S:
             break
     return best
 
@@ -209,6 +220,7 @@ def main() -> int:
     if "--build-only" in sys.argv[1:]:
         print(f"built {len(bins)} test binaries")
         return 0
+    slow = slowness(bins)
     start = time.monotonic()
     failed, broken, over, count, times = [], [], [], 0, []
     with ThreadPoolExecutor(1) as pool:
@@ -218,18 +230,24 @@ def main() -> int:
                 if not m or m.group(2) == "ignored":
                     continue
                 count += 1
-                if m.group(3):
-                    times.append((float(m.group(3)), m.group(1)))
-                if m.group(3) and float(m.group(3)) > LIMIT_S:
-                    over.append((float(m.group(3)), m.group(1), name, exe, cwd))
+                if not m.group(3):
+                    continue
+                took = float(m.group(3)) / slow
+                times.append((took, m.group(1)))
+                if took > LIMIT_S:
+                    over.append((took, m.group(1), name, exe, cwd))
             if code != 0:
                 failed.append(name)
                 broken += what_failed(out)
                 print(f"--- {name} failed:\n{out}")
     tests_s = time.monotonic() - start
     # Over the limit in the full run: judged by a run on its own (as Engine's tools/test.py does).
-    reasons = [reason_over_budget(test, cwd) for _, test, _, _, cwd in over]
-    alone_s = [(alone(exe, cwd, test, why), test, name, why) for (_, test, name, exe, cwd), why in zip(over, reasons)]
+    alone_s = []
+    for took, test, name, exe, cwd in sorted(over, reverse=True):
+        reason = reason_over_budget(test, cwd)  # one with a reason stays either way
+        if not reason and time.monotonic() - start - tests_s < AGAIN_S:
+            took = alone(exe, cwd, test, slow)
+        alone_s.append((took, test, name, reason))
     over, allowed = [], []
     for secs, test, name, reason in alone_s:
         if secs <= LIMIT_S:
@@ -240,6 +258,7 @@ def main() -> int:
             over.append((secs, test, name))
     total = time.monotonic() - start
     print(f"fast tests: {count} in {len(bins)} binaries, {total:.1f} s (budget {BUDGET_S:.0f} s), {total - tests_s:.0f} s of it to time slow ones again")
+    print(f"this machine takes {slow:.1f} times as long as an agent's cloud machine; the times below are that machine's")
     for secs, test in sorted(times, reverse=True)[:3]:
         print(f"  slowest: {test} {secs * 1000:.0f} ms")
     flag([(secs, test) for secs, test in times if FINE_S < secs <= LIMIT_S])
