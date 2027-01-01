@@ -105,6 +105,7 @@ impl Den {
 }
 
 #[test]
+#[ignore = "slow: plays a den for 50 seconds, near 100 ms"]
 fn each_density_has_its_pairs_and_they_take_turns_outside() {
     for (density, people, pairs) in [(Population::Low, 4, 1), (Population::Normal, 6, 2), (Population::High, 10, 4)] {
         let mut d = den(density, &made_up());

@@ -100,6 +100,7 @@ mod tests {
     }
 
     /// The game stops where one lies that has no such clip.
+    // Over budget: without it the game can stop where a kill lies.
     #[test]
     fn every_kill_has_its_model_and_its_clip() {
         let mut seen = std::collections::BTreeSet::new();
