@@ -195,11 +195,15 @@ impl Host {
         let fx = &ab.effects;
         let me = &self.players[&by];
         let (feet, yaw) = (me.feet, me.yaw_deg);
-        // A new pet comes into being where a following pet stands, beside
-        // its owner, not inside the owner's body.
-        if fx.summon.is_some() {
-            if let Some(pet) = self.fight.pet_of(*unit) {
-                let place = self.pet_side(me);
+        // Only place the new arrivals. Older summons may already be in combat.
+        let train = matches!(fx.appearance(), Some(solvane_rules::data::Pastime::Train { .. }));
+        if fx.summon.is_some() || train {
+            let arrivals: Vec<_> = self.fight.pets_of(*unit).filter(|&id| {
+                let pet = self.fight.unit(id);
+                (train && pet.minion()) || (fx.summon.is_some() && pet.pet_kind() == fx.summon.as_deref())
+            }).collect();
+            for pet in arrivals {
+                let place = self.pet_side(me, pet);
                 self.fight.set_pos(pet, place);
             }
         }
@@ -325,9 +329,9 @@ impl Host {
         let unit = match e {
             FightEvent::Swing { unit, .. } | FightEvent::Engaged { unit } => *unit,
             FightEvent::CastStarted { unit, ability, .. } | FightEvent::Used { unit, ability, .. } => {
-                let gives = self.fight.unit(*unit).ability(ability)
-                    .is_some_and(|a| hides(&a.effects));
-                if gives {
+                let keeps_hidden = self.fight.unit(*unit).ability(ability)
+                    .is_some_and(|a| a.effects.preserve_stealth || hides(&a.effects));
+                if keeps_hidden {
                     return;
                 }
                 *unit
@@ -466,6 +470,18 @@ mod tests {
             assert_ne!(refused(&mut h, Refused::NoLock), opens, "{id}");
         }
         assert!(!h.mechanism_open("signet"), "the key is still there to be found");
+    }
+
+    #[test]
+    fn a_rogue_can_prepare_knifes_edge_without_showing() {
+        let mut h = host();
+        let rogue = h.join_as("Ava", Kit::new("rogue", "human", 9), [0.; 3], 0.).unwrap();
+        let unit = h.player(rogue).unwrap().unit;
+        cast(&mut h, rogue, "hide");
+        assert!(h.hidden(unit));
+        cast(&mut h, rogue, "knifes_edge");
+        assert!(h.fight().has_tag(unit, "knifes_edge"));
+        assert!(h.hidden(unit));
     }
 
     #[test]

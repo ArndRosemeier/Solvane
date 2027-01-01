@@ -192,6 +192,34 @@
       }
     },
     {
+      "id": "grave_tide",
+      "name": "Grave Tide",
+      "description": "Draw on the ebb of life to quicken mana recovery.",
+      "level": 9,
+      "keeps_augment_point": true,
+      "cooldown": 600,
+      "target": "self",
+      "effects": {
+        "persistent_cooldown": true,
+        "statuses": [
+          {
+            "id": "grave_tide",
+            "on": "self",
+            "duration": 15,
+            "tags": [
+              "buff"
+            ],
+            "mods": [
+              {
+                "stat": "primary_regen_pct",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "invoke_terror",
       "name": "Invoke Terror",
       "level": 10,
@@ -283,7 +311,7 @@
             "mods": [
               {
                 "stat": "regen_pct",
-                "value": 0.85
+                "value": 0.35
               },
               {
                 "stat": "damage_done_pct",
@@ -1407,28 +1435,6 @@
       },
       "cast": 0.8,
       "description": "Surround yourself with three little highland spirits circling in the air. Breathe underwater."
-    }
-  ],
-  "passives": [
-    {
-      "level": 9,
-      "name": "Among the Dead",
-      "text": "The dead take blows meant for their master. While two or more enemies fight you, and for 15 seconds after, you take 25% less damage and Mana comes back half again as fast.",
-      "status": {
-        "id": "among_the_dead",
-        "toggle": true,
-        "mods": [
-          {
-            "stat": "damage_taken_pct",
-            "value": -0.25
-          },
-          {
-            "stat": "regen_pct",
-            "value": 0.5
-          }
-        ],
-        "outnumbered": 15
-      }
     }
   ]
 }

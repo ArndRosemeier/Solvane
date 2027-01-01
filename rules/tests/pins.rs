@@ -1019,15 +1019,19 @@ fn pin_players_have_an_edge() {
     }
 }
 
-/// Arnd (2026-12-10): every class ability costs something, even with action pacing.
+/// Every class ability spends power or commits a long, persistent cooldown.
+/// The exact cost and availability of each reserve are pinned in crowd_tests.
 #[test]
-fn pin_no_class_ability_is_free() {
+fn pin_each_class_ability_spends_power_or_commits_a_long_cooldown() {
     let r = rules();
     let free: Vec<String> = r
         .classes
         .values()
         .flat_map(|c| c.abilities.iter().map(move |a| (c, a)))
-        .filter(|(_, a)| a.costs.is_empty())
+        .filter(|(_, a)| {
+            a.costs.is_empty()
+                && !(a.effects.persistent_cooldown && a.cooldown >= solvane_rules::load::LONG_COOLDOWN_S)
+        })
         .map(|(c, a)| format!("{}/{}", c.id, a.id))
         .collect();
     assert!(free.is_empty(), "free abilities: {free:?}");

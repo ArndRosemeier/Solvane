@@ -122,17 +122,16 @@ impl Host {
         stands.extend(awake.filter(|m| !m.aloft && !m.hangs_up() && self.fight.unit(m.unit).alive()).map(|m| self.stand(m)));
         // A player goes where they please: everybody else steps aside.
         stands.extend(self.players.values().map(|p| Stand { unit: p.unit, feet: p.feet, girth_m: PERSON_M, fights: false }));
-        for p in self.players.values() {
-            // (A charmed mob has a body of its own, noted above: `elbow_room` finds its place. As a pet
-            // it would step aside from itself, round and round its foe.)
-            let Some(id) = self.fight.pet_of(p.unit).filter(|id| self.mobs.get(id).is_none()) else { continue };
+        // Charmed mobs already have bodies and make room via elbow_room.
+        for (id, feet) in self.pet_feet() {
             let pet = self.fight.unit(id);
-            let mut me = Stand { unit: id, feet: pet.pos(), girth_m: PET_M, fights: pet.engaged() };
+            let girth_m = if pet.minion() { PERSON_M } else { PET_M };
+            let mut me = Stand { unit: id, feet, girth_m, fights: pet.engaged() };
             if let Some(foe) = pet.target().filter(|t| pet.engaged() && self.fight.unit(*t).alive()) {
                 let to = self.fight.unit(foe).pos();
                 let others: Vec<&Stand> = stands.iter().filter(|s| s.unit != foe && s.near(me.feet)).collect();
                 if !me.fits(me.feet, &others, PUT_UP_WITH) {
-                    let ring = flat::dist(me.feet, to).max(self.arms_length(PET_M, foe));
+                    let ring = flat::dist(me.feet, to).max(self.arms_length(girth_m, foe));
                     let place = round(to, ring, bearing(to, &me), me.feet[1], &me, &others).unwrap_or(me.feet);
                     let step = (PET_MPS / TICK_HZ / flat::dist(me.feet, place).max(1e-3)).min(1.0);
                     me.feet[0] += (place[0] - me.feet[0]) * step;

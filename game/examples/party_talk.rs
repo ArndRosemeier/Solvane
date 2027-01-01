@@ -117,6 +117,7 @@ fn main() -> EngineResult<()> {
                 return Ok(());
             }
             let input = HudInput {
+                pet_preview: &|_| None,
                 combat: &v, cue: None, walk: walk.as_ref(), party: &party, away: &[], companion_open: None, class_id: "paladin",
                 held: &[], bar: &bar, keys: &keys, bar_no: 0, switch_key: "Z", sit_key: "X", walk_key: "Shift", auto_key: "`",
                 target_model: None, target_people: None,

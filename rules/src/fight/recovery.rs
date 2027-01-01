@@ -46,6 +46,8 @@ pub struct Gauge {
     pub parts: Vec<Part>,
     /// Seconds to full at these rates; None when it never fills.
     pub seconds_to_full: Option<f32>,
+    /// Estimate at current modifiers. Stops at the first unpaid tick.
+    pub seconds_to_empty: Option<f32>,
 }
 
 /// One reason the pool changes, in points per second.
@@ -63,6 +65,7 @@ pub enum Source {
     Decay,
     /// A song or power of the unit's own paying its upkeep (status id).
     Upkeep(String),
+    Pets { major: usize, minor: usize },
     /// A heal or pool status on the unit (status id, who put it there).
     Status(String, UnitId),
     /// A song or aura pulse that reaches the unit (status id, its holder).
@@ -138,6 +141,7 @@ impl Fight<'_> {
             boosts: boosts_for(&[Stat::HpRegenPct, Stat::SitHpPct, Stat::HpRegenCombat]),
             parts: Vec::new(),
             seconds_to_full: None,
+            seconds_to_empty: None,
         };
         if alive {
             let natural = if combat {
@@ -159,8 +163,7 @@ impl Fight<'_> {
                 let r = p.resource;
                 let max = self.pool_max(id, r);
                 let cur = u.pool(r);
-                let rp =
-                    (1.0 + u.sheet.regen_pct + self.stat(id, Stat::RegenPct)).max(0.0) * recovery;
+                let rp = self.regen_factor(id, true);
                 let rate = Recovery::new(p, max, rp, c, combat.then_some(u.sheet.level), med);
                 let plain = (1.0 + u.sheet.regen_pct).max(0.0) * recovery;
                 let normal = Recovery::new(p, max, plain, c, None, false).per_second(max, max);
@@ -180,9 +183,10 @@ impl Fight<'_> {
                     in_combat: combat,
                     sitting: med && !combat && p.starts_full,
                     sit_mult: c.flow.meditation_mult,
-                    boosts: boosts_for(&[Stat::RegenPct]),
+                    boosts: boosts_for(&[Stat::RegenPct, Stat::PrimaryRegenPct]),
                     parts: Vec::new(),
                     seconds_to_full: None,
+                    seconds_to_empty: None,
                 };
                 if alive {
                     g.add(Source::Natural, rate.per_second(cur, max));
@@ -247,24 +251,7 @@ impl Fight<'_> {
         hp.peak = hp.per_second;
         hp.seconds_to_full = linear_to_full(&hp);
         if let Some(g) = pool.as_mut() {
-            let natural: f32 = g
-                .parts
-                .iter()
-                .filter(|p| p.source == Source::Natural)
-                .map(|p| p.per_second)
-                .sum();
-            let at_full = curve
-                .as_ref()
-                .map_or(natural, |r| r.per_second(g.max, g.max));
-            g.peak = g.per_second - natural + at_full;
-            g.seconds_to_full = match &curve {
-                // The curve integrated, with the constant parts on its base.
-                Some(rate) if g.current < g.max => {
-                    let s = rate.seconds_left_with(g.per_second - natural, g.current, g.max);
-                    s.is_finite().then_some(s)
-                }
-                _ => linear_to_full(g),
-            };
+            finish_pool(g, curve.as_ref());
         }
         RecoveryRates { hp, pool }
     }
@@ -281,6 +268,9 @@ impl Fight<'_> {
             }
         };
         add(Resource::Hp, Source::Steady, self.stat(id, Stat::Regen(Resource::Hp)).max(0.0));
+        if let Some(b) = self.pet_bill(id) {
+            add(b.resource, Source::Pets { major: b.major, minor: b.minor }, -b.per_second);
+        }
         if let Some(r) = main {
             add(r, Source::Steady, self.stat(id, Stat::Regen(r)));
         }
@@ -363,4 +353,35 @@ impl Recovery {
             })
             .sum()
     }
+}
+
+fn finish_pool(g: &mut Gauge, curve: Option<&Recovery>) {
+    let natural: f32 = g
+        .parts
+        .iter()
+        .filter(|p| p.source == Source::Natural)
+        .map(|p| p.per_second)
+        .sum();
+    let at_full = curve
+        .map_or(natural, |r| r.per_second(g.max, g.max));
+    g.peak = g.per_second - natural + at_full;
+    if let Some(rate) = curve.filter(|_| g.per_second < 0. && g.max > 0.) {
+        // Integrate the accelerating drain, max/(loss - gain*x*x).
+        let x = g.fraction();
+        let loss = rate.gain * x * x - g.per_second;
+        let seconds = if rate.gain > 0. {
+            g.max * (x * (rate.gain / loss).sqrt()).atanh() / (loss * rate.gain).sqrt()
+        } else {
+            g.current / loss
+        };
+        g.seconds_to_empty = seconds.is_finite().then_some(seconds);
+    }
+    g.seconds_to_full = match curve {
+        // The curve integrated, with the constant parts on its base.
+        Some(rate) if g.current < g.max => {
+            let s = rate.seconds_left_with(g.per_second - natural, g.current, g.max);
+            s.is_finite().then_some(s)
+        }
+        _ => linear_to_full(g),
+    };
 }

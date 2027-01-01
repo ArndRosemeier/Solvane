@@ -316,7 +316,6 @@ pub fn target_debuffs(host: &Host, viewer: UnitId, target: UnitId) -> Vec<Target
     let rules = host.rules();
     let cfg = &rules.ui.target_debuffs;
     let u = f.unit(target);
-    let pet = f.pet_of(viewer);
     let mut out: Vec<TargetStatus> = u
         .statuses(f.time())
         .filter(|(def, ..)| def.shows_on_buff_bar())
@@ -329,7 +328,7 @@ pub fn target_debuffs(host: &Host, viewer: UnitId, target: UnitId) -> Vec<Target
                 status_icon: cfg.icon_for(&def.tags).to_string(),
                 name,
                 caster: f.unit(src).sheet().name.clone(),
-                mine: src == viewer || Some(src) == pet,
+                mine: src == viewer || f.pets_of(viewer).any(|id| id == src),
                 dot: matches!(def.periodic, Some(Periodic::Damage { .. })),
                 stacks,
                 left: left.is_finite().then_some(left.max(0.0)),
@@ -452,16 +451,9 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
     let buffs = me
         .statuses(now)
         .filter(|(def, ..)| def.shows_on_buff_bar())
-        .filter_map(|(def, left, _, src)| {
-            // A trait against a crowd shows only while it works.
-            let (left, total) = match def.outnumbered {
-                s if s > 0. => (f.outnumbered(p.unit, s)?, s),
-                _ => (left, def.duration),
-            };
+        .map(|(def, left, _, src)| {
             let (name, ability) = given_by(host, src, &def.id);
-            Some((def, left, total, src, name, ability))
-        })
-        .map(|(def, left, total, src, name, ability)| {
+            let total = def.duration;
             BuffView {
                 status: def.id.clone(),
                 name,
@@ -523,7 +515,7 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
         health: (me.hp() / max).clamp(0.0, 1.0),
         hp: (me.hp().max(0.0), max),
         meditation: me.uses_reserves().then(|| me.meditating()),
-        pet: f.pet_of(p.unit).map(|id| {
+        pet: f.pets_of(p.unit).next_back().map(|id| {
             let pet = f.unit(id);
             (
                 pet.sheet().name.clone(),
@@ -1660,10 +1652,10 @@ mod tests {
     }
 
     #[test]
-    fn a_trait_against_a_crowd_shows_only_while_it_works() {
+    fn the_monk_chooses_when_the_reserve_appears_even_under_attack() {
         let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
         let monk = h.join_as("Ava", crate::host::Kit::new("monk", "human", 20), [0.; 3], 0.).unwrap();
-        let shown = |h: &Host| combat(h, monk).unwrap().buffs.into_iter().find(|b| b.status == "river_around_stones");
+        let shown = |h: &Host| combat(h, monk).unwrap().buffs.into_iter().find(|b| b.status == "river_of_stone");
         assert!(shown(&h).is_none(), "nobody fights the monk");
         let me = h.player(monk).unwrap().unit;
         for x in [2., -2.] {
@@ -1671,8 +1663,11 @@ mod tests {
             h.fight_mut_for_test().aggro(mob, me);
         }
         h.tick();
-        let b = shown(&h).expect("two enemies fight the monk");
-        assert!(b.good && !b.can_end && b.left.is_some());
+        assert!(shown(&h).is_none(), "even a double pull never activates it");
+        h.apply_intent(monk, crate::intent::Intent::UseAbility("river_of_stone".into()));
+        let b = shown(&h).expect("using the skill puts the timer on the HUD");
+        assert!(b.good && b.left.is_some());
+        assert_eq!(b.total, 15.);
     }
 
     #[test]

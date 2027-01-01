@@ -44,11 +44,8 @@ struct PetBody {
     size: f32,
     /// Its height at that size (labels, numbers).
     height_m: f32,
-    /// The name over it ("Ava · Earth Elemental L6"): set again when the
-    /// pet levels with its caster.
-    label: String,
-    /// Sent away by its owner here: it vanishes instead of dying.
-    dismissed: bool,
+    /// Keep a copy to rebuild its label only on level changes.
+    name: String,
 }
 
 /// How high its feet are drawn, and whether it swims. Every pet counts as
@@ -74,6 +71,23 @@ fn pet_label(world: &mut World, entity: EntityId, text: &str, height_m: f32) -> 
 }
 
 impl PetBody {
+    /// Smooth the host's twenty steps a second. Measure speed from the
+    /// rendered displacement so a stride does not switch clips every tick.
+    fn approach(&mut self, at: Vec3, swims: bool, dt: f32) -> (Vec3, f32) {
+        let (delta, was) = (at - self.feet, self.feet);
+        if delta.length_squared() > 25.0 {
+            self.feet = at;
+            self.speed = 0.;
+        } else if dt > 0. {
+            let step = delta * (1.0 - (-18.0 * dt).exp());
+            self.feet += step;
+            let measured = self.afloat.follow(step / dt, swims, dt);
+            self.speed += (measured - self.speed) * (1.0 - (-12.0 * dt).exp());
+        }
+        let rise = if dt > 0.0 { (self.feet.y - was.y) / dt } else { 0.0 };
+        (delta, rise)
+    }
+
     /// Tells its clips what it is doing.
     fn show_moves(&self, world: &mut World, models: &CreatureModels, fights: bool, swims: bool) -> EngineResult<()> {
         // A bigger body takes longer strides for the same speed.
@@ -147,17 +161,17 @@ impl Pets {
     ) -> EngineResult<()> {
         let fight = host.fight();
         for (&id, body) in &mut self.0 {
-            let owner = host.players().find(|(_, p)| p.unit == body.owner);
-            let current = owner.and_then(|(_, p)| fight.pet_of(p.unit));
-            if current == Some(id) {
+            let present = host.players().any(|(_, p)| p.unit == body.owner);
+            if present && fight.pets_of(body.owner).any(|p| p == id) {
                 continue;
             }
-            // Departure and replacement have no corpse. Play a death only
-            // while this seat's summon is actually gone.
-            if current.is_some() || owner.is_none() || body.dismissed {
+            if !present {
                 body.fading = Some(0.);
             } else if let Some(left) = &mut body.fading {
                 *left -= dt;
+            } else if !host.recent_deaths().any(|(_, unit)| unit == id) {
+                // A dismissal, replacement or unaffordable follower vanishes.
+                body.fading = Some(0.);
             } else if body.figure.is_some() {
                 // A body of its element falls apart (ElementBody::update).
                 world.remove_label(body.entity);
@@ -197,21 +211,26 @@ impl Pets {
         self.retire(world, host, models, dt, spells)?;
         let fight = host.fight();
         let mut arrival = None;
-        for (_, owner) in host.players() {
-            let Some(id) = fight.pet_of(owner.unit) else {
-                continue;
-            };
+        let all = host.players().flat_map(|(_, owner)| {
+            fight.pets_of(owner.unit).map(move |id| (owner, id))
+        });
+        for (owner, id) in all {
             let pet = fight.unit(id);
-            let Some(kind) = pet.pet_kind() else { continue };
-            let model = &models.looks.models_of(kind).map_err(|e| EngineError::InvalidValue(e.to_string()))?[0];
+            let Some(template) = pet.pet_kind() else { continue }; // A charm keeps its mob body.
+            let minion = host.rules().minion(template);
+            let kind = minion.map_or(template, |(creature, _)| creature);
+            let model = models.looks.model_for(kind, 0).map_err(|e| EngineError::InvalidValue(e.to_string()))?;
             let cm = &models.models[model];
-            let figure = models.looks.models[model].figure.clone();
-            let reference_m = match &figure {
+            let figure = models.looks.models[model].figure.as_ref();
+            let reference_m = match figure {
                 Some(f) => self.1.bodies[f].height_m,
                 None => cm.height_m,
             };
             let elemental = pet.sheet().tags.iter().any(|tag| tag == "elemental");
-            let size = self.1.scale_at(pet.sheet().level, elemental, reference_m);
+            let size = minion.map_or_else(
+                || self.1.scale_at(pet.sheet().level, elemental, reference_m),
+                |(_, scale)| scale,
+            );
             let height_m = reference_m * size;
             let [x, y, z] = pet.pos();
             let ladder = crate::dungeon::ladder::pet_rungs(host.town_entries(), [x, y, z]);
@@ -225,6 +244,7 @@ impl Pets {
                     .with_yaw_deg(yaw)
                     .with_scale(cm.scale * size)
             };
+            let name = &pet.sheet().name;
             let entry = self.0.entry(id);
             let b = match entry {
                 std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),
@@ -240,7 +260,6 @@ impl Pets {
                     if elemental {
                         spells.arrival(world, kind, at, height_m, id as u32);
                     }
-                    let name = &pet.sheet().name;
                     let label = format!("{} · {name}", owner.name);
                     pet_label(world, entity, &label, height_m)?;
                     if owner.unit == me {
@@ -248,7 +267,7 @@ impl Pets {
                     }
                     e.insert(PetBody {
                         entity,
-                        model: model.clone(),
+                        model: model.to_owned(),
                         kind: kind.to_owned(),
                         hit_s: cm.hit_s,
                         strike_left: 0.,
@@ -262,47 +281,34 @@ impl Pets {
                         earth: EarthFx::default(),
                         afloat: Default::default(),
                         rungs: Default::default(),
-                        figure: figure.map(|f| (f, ElementBody::default())),
+                        figure: figure.map(|f| (f.clone(), ElementBody::default())),
                         strike_age: None,
                         figure_time: 0.,
                         size,
                         height_m,
-                        label,
-                        dismissed: false,
+                        name: name.clone(),
                     })
                 }
             };
             // A pet levels with its caster: its name carries the level.
-            let label = format!("{} · {}", owner.name, pet.sheet().name);
-            if b.label != label || b.size != size {
+            if &b.name != name || b.size != size {
+                let label = format!("{} · {name}", owner.name);
                 pet_label(world, b.entity, &label, height_m)?;
-                b.label = label;
+                b.name.clone_from(name);
                 b.size = size;
                 b.height_m = height_m;
                 b.heading = b.heading.tall(height_m);
             }
-            // Interpolate the host's twenty ticks per second between frames.
-            let (delta, was) = (at - b.feet, b.feet);
-            if delta.length_squared() > 25.0 {
-                b.feet = at;
-                b.speed = 0.;
-            } else if dt > 0. {
-                // Use rendered displacement, smoothing the 20 Hz steps so a
-                // single stride doesn't repeatedly switch between walk and run.
-                let step = delta * (1.0 - (-18.0 * dt).exp());
-                b.feet += step;
-                let measured = b.afloat.follow(step / dt, swims, dt);
-                b.speed += (measured - b.speed) * (1.0 - (-12.0 * dt).exp());
-            }
+            let (delta, rise) = b.approach(at, swims, dt);
             let face = pet
                 .target()
-                .filter(|&t| pet.engaged() && fight.unit(t).alive())
-                .map(|t| Vec3::from_array(fight.unit(t).pos()) - at)
+                .and_then(|id| fight.units().get(id))
+                .filter(|t| pet.engaged() && t.alive())
+                .map(|t| Vec3::from_array(t.pos()) - at)
                 .unwrap_or(delta);
             if face.x.hypot(face.z) > 0.03 {
                 b.faces = flat::yaw_of(face);
             }
-            let rise = if dt > 0.0 { (b.feet.y - was.y) / dt } else { 0.0 };
             if let Some(yaw) = b.rungs.follow(ladder, b.feet.y, rise, &cm.climbs, dt) {
                 b.faces = yaw;
             }
@@ -386,13 +392,6 @@ impl Pets {
                 body.remove(world);
             }
             world.despawn(b.entity);
-        }
-    }
-
-    /// The owner sent `id` away on this screen: it vanishes, no death clip.
-    pub fn dismiss(&mut self, id: UnitId) {
-        if let Some(b) = self.0.get_mut(&id) {
-            b.dismissed = true;
         }
     }
 

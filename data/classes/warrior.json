@@ -232,6 +232,42 @@
       }
     },
     {
+      "id": "iron_resolve",
+      "name": "Iron Resolve",
+      "description": "Dig in to regain endurance faster, harden your armor and mend wounds in combat.",
+      "level": 9,
+      "keeps_augment_point": true,
+      "cooldown": 600,
+      "target": "self",
+      "effects": {
+        "persistent_cooldown": true,
+        "statuses": [
+          {
+            "id": "iron_resolve",
+            "on": "self",
+            "duration": 15,
+            "tags": [
+              "buff"
+            ],
+            "mods": [
+              {
+                "stat": "primary_regen_pct",
+                "value": 1
+              },
+              {
+                "stat": "armor_pct",
+                "value": 0.25
+              },
+              {
+                "stat": "hp_regen_combat",
+                "value": 0.015
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "vanguard_riposte",
       "name": "Vanguard Riposte",
       "level": 10,
@@ -1442,11 +1478,11 @@
           "kind": "train",
           "scale": 0.36,
           "creature": "bone_vanguard",
-          "count": 4
+          "count": 2
         }
       },
       "cast": 0.8,
-      "description": "Lead four little skeletal guards in your footsteps."
+      "description": "Lead two little skeletal guards in your footsteps."
     },
     {
       "id": "marching_lantern",
@@ -1519,22 +1555,6 @@
             "value": 0.004
           }
         ]
-      }
-    },
-    {
-      "level": 9,
-      "name": "Against the Odds",
-      "text": "The more of them, the steadier the warrior. While two or more enemies fight you, and for 15 seconds after, your Endurance comes back half again as fast.",
-      "status": {
-        "id": "against_the_odds",
-        "toggle": true,
-        "mods": [
-          {
-            "stat": "regen_pct",
-            "value": 0.5
-          }
-        ],
-        "outnumbered": 15
       }
     }
   ]

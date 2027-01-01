@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Magicians can call Earth, Fire, Air and Water together from level 1. Each costs 25 mana at the start. Give orders to the group, or use the pet panel to cycle through followers and dismiss one. A freed charm attacks its former master.
+- Summons and charms cost power each second. Minor followers defend you and can die. Each costs 40% of full natural recovery, so losing one eases the drain. Watch the signed rates above your portrait, hover over the gauge for a breakdown, or check a power on the bar before casting. If you run out, your newest follower goes first.
+- Every class gets a level 9 power you activate yourself. It doubles natural primary recovery for 15 seconds and rests for ten minutes, even through death and logout. Some classes also get armor, health recovery or damage. These replace automatic crowd bonuses. Sustained recovery buffs have been rebalanced.
+
 ## 1.415 (2027-01-01)
 
 - For makers: the last four tests over 100 ms are lighter or run with the slow tests.

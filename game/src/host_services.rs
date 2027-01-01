@@ -823,6 +823,24 @@ mod tests {
     }
 
     #[test]
+    fn level_nine_offers_the_reserve_as_an_ordinary_trainer_lesson() {
+        use crate::host::{Kit, XpFrom};
+        let (mut h, _) = host_at_inn();
+        let me = h.join_as("Vey", Kit::new("necromancer", "human", 8), [0.; 3], 0.).unwrap();
+        let unit = h.player(me).unwrap().unit;
+        h.set_quest_person("sen_soot", [1., 0., 0.]);
+        h.grant_coin(me, 10_000_000);
+        h.grant_xp(me, rules().xp_to_next(8), XpFrom::Quest { id: "test".into() });
+        assert!(h.player(me).unwrap().kit.untrained.contains("grave_tide"));
+        assert!(h.fight().unit(unit).ability("grave_tide").is_none());
+        h.apply_intent(me, Intent::Service(ServiceOp {
+            person: "sen_soot".into(), offer: Offer::Train, ability: Some("grave_tide".into()),
+        }));
+        h.apply_intent(me, Intent::UseAbility("grave_tide".into()));
+        assert!(h.fight().has_tag(unit, "grave_tide"));
+    }
+
+    #[test]
     fn the_augment_book_waits_for_the_necromancer_to_buy_bone_spike() {
         use crate::host::{Kit, XpFrom};
         let (mut h, _) = host_at_inn();

@@ -4524,6 +4524,7 @@ impl PlayLoop {
                 frame,
                 &HudInput {
                     combat: &v,
+                    pet_preview: &|id| solvane_game::recovery_view::pet_preview(host.fight(), v.unit, id),
                     cue: self.character.as_mut().filter(|_| guiding && !paused && !chatting
                         && !ability_dialog.is_open() && frame.ui.windows_open() == 0
                         && !self.field_guide.reviewing() && self.prefs.borrow().opts.interface.onboarding_tips)
@@ -4605,12 +4606,6 @@ impl PlayLoop {
         if v.pet.is_some() && !paused {
             let mut ui = frame.ui.skin(&menu_skin, frame.time).design_height(900.0);
             for intent in pet_ui.draw(&mut ui, &host, who) {
-                if intent == Intent::Pet(solvane_rules::fight::PetCommand::Dismiss) {
-                    // It vanishes here rather than playing its death.
-                    if let Some(pet) = host.player(who).and_then(|p| host.fight().pet_of(p.unit)) {
-                        pets.dismiss(pet);
-                    }
-                }
                 session.act(host, who, intent);
             }
         }

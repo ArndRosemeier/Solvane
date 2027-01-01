@@ -272,6 +272,38 @@
       "note": "Spend 2 Zeal to cast Hearth-Light Mend instantly."
     },
     {
+      "id": "oath_of_iron",
+      "name": "Oath of Iron",
+      "description": "Renew your vow to strengthen your armor and recover mana faster.",
+      "level": 9,
+      "keeps_augment_point": true,
+      "cooldown": 600,
+      "target": "self",
+      "effects": {
+        "persistent_cooldown": true,
+        "statuses": [
+          {
+            "id": "oath_of_iron",
+            "on": "self",
+            "duration": 15,
+            "tags": [
+              "buff"
+            ],
+            "mods": [
+              {
+                "stat": "primary_regen_pct",
+                "value": 1
+              },
+              {
+                "stat": "armor_pct",
+                "value": 0.25
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "lay_on_hands",
       "name": "Lay on Hands",
       "note": "Arnd, 2026-12-27: no cooldown, 60% of the full pool instead, so little else is affordable in the same fight. Costs are normally flat numbers; this one may be a share because the heal grows with the target's health.",
@@ -1631,32 +1663,6 @@
       },
       "cast": 0.8,
       "description": "Tower over your companions. Your reach and footing stay the same. Light the way."
-    }
-  ],
-  "passives": [
-    {
-      "level": 9,
-      "name": "Oath Against Many",
-      "text": "The oath burns brightest against the odds. While two or more enemies fight you, and for 15 seconds after, you take 25% less damage, deal 25% more and Mana comes back two and a half times as fast.",
-      "status": {
-        "id": "oath_against_many",
-        "toggle": true,
-        "mods": [
-          {
-            "stat": "damage_taken_pct",
-            "value": -0.25
-          },
-          {
-            "stat": "regen_pct",
-            "value": 1.5
-          },
-          {
-            "stat": "damage_done_pct",
-            "value": 0.25
-          }
-        ],
-        "outnumbered": 15
-      }
     }
   ]
 }

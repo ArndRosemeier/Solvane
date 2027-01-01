@@ -16,7 +16,7 @@ pub(super) fn blows(
     now: f32,
 ) -> Vec<(UnitId, f32)> {
     struck.retain(|(_, at)| (0. ..SPARED_S).contains(&(now - at)));
-    let pets: Vec<UnitId> = live.iter().filter_map(|&(_, unit, _)| fight.pet_of(unit)).collect();
+    let pets: Vec<UnitId> = live.iter().flat_map(|&(_, unit, _)| fight.pets_of(unit)).collect();
     let beside = pets.iter().copied().map(|p| (p, fight.unit(p).pos(), zone.damage_per_tick));
     let foes = mobs.filter(|m| zone.foes_per_tick.is_some() && !pets.contains(m) && fight.unit(*m).engaged());
     let foes = foes.map(|m| (m, fight.unit(m).pos(), zone.foes_per_tick.unwrap_or_default()));

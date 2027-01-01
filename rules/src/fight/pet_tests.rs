@@ -167,7 +167,7 @@ fn aggression_prioritizes_danger_to_the_owner_and_defense_stays_committed() {
 }
 
 #[test]
-fn pet_mirror_defaults_are_cheap_and_recasting_starts_fresh() {
+fn pet_mirror_defaults_are_cheap_and_each_pet_has_its_own_orders() {
     use PetCommand::*;
     let (mut host, owner, pet, first, _) = orders_fixture();
     let (mut guest, ..) = orders_fixture();
@@ -201,9 +201,11 @@ fn pet_mirror_defaults_are_cheap_and_recasting_starts_fresh() {
     assert!(host.command_pet(owner, Stay));
     let next = host.summon(owner, "fire_elemental").unwrap();
     assert_ne!(pet, next);
-    assert!(!host.unit(pet).alive());
-    assert_eq!(host.pet_stance(owner), PetStance::Defensive);
-    assert!(!host.pet_staying(owner));
+    assert!(host.unit(pet).alive() && host.staying(pet));
+    assert_eq!(host.pet_stance(owner), PetStance::Passive);
+    assert!(!host.staying(next));
+    assert!(host.command_pet(owner, Follow));
+    assert!(!host.staying(pet));
 }
 
 #[test]
@@ -223,7 +225,7 @@ fn simulated_pull_still_assists_the_rotations_target() {
 }
 
 #[test]
-fn switching_elementals_needs_mana_and_a_finished_cast() {
+fn adding_elementals_needs_mana_and_a_finished_cast() {
     let mut f = Fight::new(rules(), 7, 0.05);
     let owner = f.add_unit(player("magician", "elf", 1), Side::Players, 0.);
     cast(&mut f, owner, "summon_elemental");
@@ -243,7 +245,8 @@ fn switching_elementals_needs_mana_and_a_finished_cast() {
     assert_eq!(f.pet_of(owner), Some(earth));
 
     cast(&mut f, owner, air);
-    assert!(!f.unit(earth).alive());
+    assert!(f.unit(earth).alive());
+    assert_eq!(f.pets_of(owner).count(), 2);
     assert_eq!(
         f.unit(f.pet_of(owner).unwrap()).pet_kind(),
         Some("air_elemental")
@@ -308,7 +311,7 @@ fn every_summon_casts_and_restores_only_for_its_owner() {
         assert_eq!(f.unit(pet).owner(), Some(owner));
         if class == "magician" {
             assert_eq!(f.unit(owner).sheet().abilities[0].id, "summon_elemental");
-            assert_eq!(f.unit(owner).metrics.spent["Mana"], 65.);
+            assert_eq!(f.unit(owner).metrics.spent["Mana"], 25.);
             f.refill(owner);
             for &(_, _, _, other, _) in &spells[..4] {
                 assert_eq!(f.unit(owner).cooldown_left(other, f.time()), 0.);

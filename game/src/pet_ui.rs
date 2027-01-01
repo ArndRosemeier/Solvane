@@ -14,6 +14,7 @@ pub struct PetUi {
     position: Option<Pos2>,
     grab: Option<Vec2>,
     folded: bool,
+    selected: Option<solvane_rules::UnitId>,
 }
 
 const WIDTH: f32 = 364.0;
@@ -107,20 +108,34 @@ impl PetUi {
         BUTTONS.into_iter().map(|(_, image, ..)| image)
     }
 
+    fn selector(&mut self, ui: &SkinUi<'_>, at: Pos2, pets: &[solvane_rules::UnitId], index: usize) -> bool {
+        if pets.len() < 2 { return false; }
+        let label = format!("{}/{} >", index + 1, pets.len());
+        let next = ui.button("pet-next", Rect::from_min_size(at + vec2(5., 3.), vec2(74., 27.)),
+            &label, ButtonKind::Normal, true);
+        if next.clicked {
+            self.selected = Some(pets[(index + 1) % pets.len()]);
+        }
+        next.hovered
+    }
+
     pub fn draw(&mut self, ui: &mut SkinUi<'_>, host: &Host, who: PlayerId) -> Vec<Intent> {
         let fight = host.fight();
-        let Some((owner, id)) = host
-            .player(who)
-            .and_then(|p| fight.pet_of(p.unit).map(|id| (p.unit, id)))
-        else {
+        let owner = match host.player(who) { Some(p) => p.unit, None => return Vec::new() };
+        let pets: Vec<_> = fight.pets_of(owner).collect();
+        let Some(last) = pets.len().checked_sub(1) else {
             self.grab = None;
+            self.selected = None;
             return Vec::new();
         };
+        let index = pets.iter().position(|&id| Some(id) == self.selected).unwrap_or(last);
+        let id = pets[index];
         let pet = fight.unit(id);
         let target = pet.target().map(|t| fight.unit(t)).filter(|u| u.alive());
         let staying = fight.pet_staying(owner);
         let stance = fight.pet_stance(owner);
-        let rect = bounds(ui.size(), self.position, self.folded);
+        let folded = self.folded || pet.minion();
+        let rect = bounds(ui.size(), self.position, folded);
         let at = rect.min;
         // The entire pane takes wheel and pointer input. Buttons are registered
         // afterwards, so a press on a command cannot also drag the pane.
@@ -133,40 +148,33 @@ impl PetUi {
             self.grab = None;
         }
         ui.glass_panel(rect, [12.0; 4]);
-        let fold = ui.round_button(
-            "pet-fold",
-            at + vec2(WIDTH - 21.0, 19.0),
-            12.0,
-            Glyph::Text(if self.folded { "+" } else { "-" }),
-            "",
-        );
+        let next = self.selector(ui, at, &pets, index);
+        let fold = (!pet.minion()).then(|| ui.round_button(
+            "pet-fold", at + vec2(WIDTH - 21.0, 19.0), 12.0,
+            Glyph::Text(if folded { "+" } else { "-" }), "",
+        ));
         let button = dismiss_rect(rect);
         let dismiss = ui.button(("pet-dismiss", id), button, "Dismiss", ButtonKind::Danger, true);
         let charm = fight.charm_remaining(id).map(charm_clock);
         ui.label(
             pos2(at.x + 15., button.center().y),
             Align2::LEFT_CENTER,
-            charm.as_deref().unwrap_or_else(|| command_name(Stance(stance))),
+            charm.as_deref().unwrap_or_else(|| if pet.minion() { "Minion - defends you" } else { command_name(Stance(stance)) }),
             "number",
         );
         let (hp, max) = (pet.hp(), fight.max_hp(id));
         let health = format!("{:.0} / {:.0} HP", hp.ceil(), max.ceil());
-        let room = WIDTH - 69. - ui.text_width(&health, "number");
+        let offset = if pets.len() > 1 { 68. } else { 0. };
+        let room = WIDTH - offset - 69. - ui.text_width(&health, "number");
         let name = crate::combat_hud::hud_name(ui, &pet.sheet().name, room);
-        ui.label(at + vec2(15., 18.), Align2::LEFT_CENTER, &name, "name");
+        ui.label(at + vec2(15. + offset, 18.), Align2::LEFT_CENTER, &name, "name");
         ui.label(at + vec2(WIDTH - 43., 18.), Align2::RIGHT_CENTER, &health, "number");
         ui.notched_bar(
             Rect::from_min_size(at + vec2(14.0, 31.0), vec2(WIDTH - 28.0, 7.0)),
             (hp / max.max(1.0)).clamp(0.0, 1.0),
             10,
         );
-        let activity = if target.is_some() {
-            Attack
-        } else if staying {
-            Stay
-        } else {
-            Follow
-        };
+        let activity = if target.is_some() { Attack } else if staying { Stay } else { Follow };
         let mut out = Vec::new();
         let mut tip = None;
         let status;
@@ -179,7 +187,10 @@ impl PetUi {
             );
             tip = Some((pet.sheet().name.as_str(), status.as_str()));
         }
-        if fold.hovered {
+        if next {
+            tip = Some(("Next follower", "Cycle followers. Orders apply to all major pets. Dismiss affects only this one."));
+        }
+        if fold.as_ref().is_some_and(|hit| hit.hovered) {
             tip = Some((
                 "Pet controls",
                 if self.folded {
@@ -189,7 +200,7 @@ impl PetUi {
                 },
             ));
         }
-        if !self.folded {
+        if !folded {
             // Reuse the host's targeting, range and sight check, including the
             // precise refusal. Never order an attack merely by changing targets.
             let blocked = host.pet_attack_check(who).err().map(|e| e.message());
@@ -234,9 +245,9 @@ impl PetUi {
             ));
         }
         if dismiss.clicked {
-            out.push(Intent::Pet(PetCommand::Dismiss));
+            out.push(Intent::Pet(PetCommand::DismissOne(id)));
         }
-        if fold.clicked {
+        if fold.is_some_and(|hit| hit.clicked) {
             self.folded = !self.folded;
         }
         if let (Some((title, text)), Some(p)) = (tip, ui.pointer()) {

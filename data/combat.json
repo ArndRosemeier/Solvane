@@ -1,5 +1,12 @@
 {
   "tick": 0.05,
+  "pet_upkeep": {
+    "first": { "magician": 0.20, "necromancer": 0.25, "shaman": 0.30, "shadowknight": 0.30, "enchanter": 0.35 },
+    "default_first": 0.40,
+    "additional": 0.80,
+    "minor": 0.40,
+    "geared_level": 30
+  },
   "flow": {
     "floor": 0.05,
     "instant_s": 0.4,
@@ -481,8 +488,8 @@
       "note": "Sundered Armor, Armor Fracture: the deepest cut holds."
     },
     "mana_regen": {
-      "stat": "regen_pct",
-      "note": "Clarity and Cassindra's Mana Chorus: the stronger holds."
+      "stat": "primary_regen_pct",
+      "note": "Clarity and Cassindra's Mana Chorus share one slot. Equal strength favours the longer remaining duration."
     },
     "pastime": {
       "note": "One harmless procession, orbit or costume per player. A new performance replaces the previous one."
@@ -510,7 +517,7 @@
   "songs": {
     "max_songs": 5,
     "range": 30.0,
-    "note": "No song slots: a song costs a little mana to start and `upkeep` mana every second while it is up (bard.json), so the pool is the limit. Out of a fight the Bard's regeneration pays for about three songs; in a fight for about one, so more songs drain the pool and the Bard chooses. When the pool cannot pay, the newest song ends. Using a song again turns it off. At most `max_songs` at once (the music is made for that many); past it the oldest gives way. Each song is a toggle on the Bard that pulses every 3 s: its buffs go to allies within `range` (`allies`/`party` effects), its harm only to a foe already in the fight within `range`, so a song never pulls. The War-Chanter mastery and the Lute of the Singing Crown make songs cheaper (`song_upkeep_pct`). Songs stack with other classes' buffs except inside a stacking group (haste_song stacks with haste_spell; run_speed does not)."
+    "note": "Songs cost a little mana to start. All but Mana Chorus cost `upkeep` mana every second while up (bard.json), so the pool is the limit. Out of a fight the Bard's regeneration pays for about three songs; in a fight for about one, so more songs drain the pool and the Bard chooses. When the pool cannot pay, the newest song ends. Using a song again turns it off. At most `max_songs` at once (the music is made for that many); past it the oldest gives way. Each song is a toggle on the Bard that pulses every 3 s: its buffs go to allies within `range` (`allies`/`party` effects), its harm only to a foe already in the fight within `range`, so a song never pulls. The War-Chanter mastery and the Lute of the Singing Crown make songs cheaper (`song_upkeep_pct`). Songs stack with other classes' buffs except inside a stacking group (haste_song stacks with haste_spell; run_speed does not)."
   },
   "forms": {
     "gear_applies": true,

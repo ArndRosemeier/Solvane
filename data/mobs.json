@@ -3127,6 +3127,16 @@
     }
   ],
   "pet_rules": {
+    "collective_owner_tag": "class_magician",
+    "collective_pet_tag": "elemental",
+    "minion_level_pct": 70,
+    "minion": {
+      "id": "minion",
+      "name": "Minion",
+      "power": 0.4,
+      "damage": 0.65,
+      "damage_type": "blunt"
+    },
     "melee_reach_m": 1.25,
     "power": "A pet of power 1.0 has the health of curves.pet_hp (a Standard mob's at level 5, 1.5 times that at 20, 3.5 times at 60: a level 60 Mirror-Thrall lasts 15 s against a Standard mob by itself, Arnd, 2026-12-29) and the damage of curves.pet_dps (pets follow player damage). 06's 100% / 80% / 70% are the pet's `power`.",
     "commands": [
@@ -3141,9 +3151,9 @@
     "default_stance": "follow",
     "persistence": {
       "zoning": "there are no zone lines; a pet follows its owner across the world, through Way-Spires and onto galleons",
-      "owner_death": "the pet dies",
-      "pet_death": "resummon (its cooldown and mana)",
-      "logout": "saved: the pet returns with the owner at full health",
+      "owner_death": "summons disappear and charms break",
+      "pet_death": "summon again to replace a lost pet. A procession loses its bonus when the last minion goes",
+      "logout": "living major summons return at full health. Charms and processions end",
       "rest": "pets heal at the owner's resting rate"
     },
     "charmed": {

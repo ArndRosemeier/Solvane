@@ -51,7 +51,7 @@ impl Host {
             return;
         }
         if let Some(owner) = self.fight.unit(unit).owner() {
-            self.fight.release_pet(owner);
+            self.fight.release_one(owner, unit);
         }
         let fell = !self.fight.unit(unit).alive();
         if fell {
@@ -91,7 +91,8 @@ impl Host {
         self.shut_timed_doors();
     }
 
-    /// `who`'s pet, if any, is told to stay and stands at `at`.
+    /// Keep a single target for the next pet spell in the ability sweep.
+    /// Earlier trials' summons must not crowd the picture or drain its caster.
     pub fn bench_park_pet(&mut self, who: PlayerId, at: [f32; 3]) {
         let Some(unit) = self.players.get(&who).map(|p| p.unit) else {
             return;
@@ -99,6 +100,10 @@ impl Host {
         let Some(pet) = self.fight.pet_of(unit) else {
             return;
         };
+        let earlier: Vec<_> = self.fight.major_pets(unit).filter(|&p| p != pet).collect();
+        for id in earlier {
+            self.fight.release_one(unit, id);
+        }
         self.fight
             .command_pet(unit, solvane_rules::fight::PetCommand::Stay);
         self.fight.set_pos(pet, at);
@@ -242,7 +247,6 @@ impl Host {
             unresistable: true,
             form: None,
             pastime: None,
-            outnumbered: 0.0,
         };
         self.fight.give_status(unit, &def);
         self.drain_fight();

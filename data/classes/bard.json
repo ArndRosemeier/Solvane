@@ -281,6 +281,35 @@
       ]
     },
     {
+      "id": "second_verse",
+      "name": "Second Verse",
+      "description": "Catch your breath between verses to recover mana faster.",
+      "level": 9,
+      "keeps_augment_point": true,
+      "cooldown": 600,
+      "target": "self",
+      "effects": {
+        "persistent_cooldown": true,
+        "statuses": [
+          {
+            "id": "second_verse",
+            "on": "self",
+            "duration": 15,
+            "tags": [
+              "buff"
+            ],
+            "mods": [
+              {
+                "stat": "primary_regen_pct",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "sung": true
+    },
+    {
       "id": "vexing_chord",
       "name": "Vexing Chord",
       "level": 10,
@@ -413,8 +442,8 @@
     },
     {
       "id": "cassindras_mana_chorus",
-      "description": "Restore mana and endurance to yourself and nearby allies as you sing.",
-      "note": "Continuously pulses Mana & Endurance regeneration to the Bard and all allies within range (eliminates group downtime). The Bard gets its share too, so the song pays for itself (Arnd 2026-12-14: the mana song must not drain mana).",
+      "description": "Sing to speed up natural power recovery for yourself and nearby allies. Once begun, this song costs no further mana.",
+      "note": "A short buff renewed by each verse. Shares a stacking group with Clarity.",
       "name": "Cassindra's Mana Chorus",
       "level": 20,
       "costs": [
@@ -436,29 +465,29 @@
             "periodic": {
               "kind": "pulse",
               "effects": {
-                "resources": [
+                "statuses": [
                   {
-                    "resource": "mana",
+                    "id": "mana_chorus_song",
                     "on": "party",
-                    "pct_of_max": 0.02
-                  },
-                  {
-                    "resource": "endurance",
-                    "on": "party",
-                    "pct_of_max": 0.02
+                    "duration": 4.5,
+                    "tags": [
+                      "buff"
+                    ],
+                    "mods": [
+                      {
+                        "stat": "primary_regen_pct",
+                        "value": 0.2
+                      }
+                    ],
+                    "group": "mana_regen"
                   }
                 ]
               }
-            },
-            "upkeep": {
-              "resource": "mana",
-              "pct_of_base": 0.0042
             }
           }
         ],
         "switch": true
-      },
-      "sim_unsupported": "restores allies' mana; the 1v1 simulator has no allies"
+      }
     },
     {
       "id": "kelins_lullaby",
@@ -1356,7 +1385,7 @@
         },
         {
           "level": 35,
-          "text": "Mana Chorus and Anthem of Alacrity +25%.",
+          "text": "Starting Anthem of Alacrity also increases your damage.",
           "augments": [
             {
               "ability": "anthem_of_alacrity",
@@ -1670,32 +1699,6 @@
       },
       "cast": 0.8,
       "description": "Wear the shape of a shore crab. You keep your own skills. Breathe underwater."
-    }
-  ],
-  "passives": [
-    {
-      "level": 9,
-      "name": "Full House",
-      "text": "A bard plays best before a crowd. While two or more enemies fight you, and for 15 seconds after, you take 25% less damage, deal 25% more and Mana comes back twice as fast.",
-      "status": {
-        "id": "full_house",
-        "toggle": true,
-        "mods": [
-          {
-            "stat": "damage_taken_pct",
-            "value": -0.25
-          },
-          {
-            "stat": "regen_pct",
-            "value": 1.0
-          },
-          {
-            "stat": "damage_done_pct",
-            "value": 0.25
-          }
-        ],
-        "outnumbered": 15
-      }
     }
   ]
 }

@@ -42,8 +42,9 @@ pub struct UnitMirror {
     pub close: bool,
     #[serde(rename = "o", default, skip_serializing_if = "Option::is_none")]
     pub owner: Option<UnitId>,
-    #[serde(rename = "pet", default, skip_serializing_if = "Option::is_none")]
-    pub pet: Option<UnitId>,
+    /// The ordered active links. The pet's owner alone survives its death.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pets: Vec<UnitId>,
     /// A mob charmed by its owner: it fights on the owner's side.
     #[serde(rename = "ch", default, skip_serializing_if = "is_false")]
     pub charmed: bool,
@@ -185,7 +186,7 @@ impl Fight<'_> {
             meditating: u.meditating,
             close: u.close,
             owner: u.owner,
-            pet: u.pet,
+            pets: self.pets_of(id).collect(),
             charmed: u.charmed.is_some(),
             pet_stance: u.orders.stance(),
             pet_staying: u.orders.staying(),
@@ -359,7 +360,7 @@ impl Fight<'_> {
         u.meditating = m.meditating;
         u.close = m.close;
         u.owner = m.owner;
-        u.pet = m.pet;
+        u.mirror_roster(&m.pets);
         let owner_side = m
             .owner
             .and_then(|o| self.units.get(o))
@@ -396,7 +397,6 @@ impl Fight<'_> {
         } else {
             self.alive_units.insert(id);
         }
-        self.count_foes(id);
         Ok(())
     }
 }

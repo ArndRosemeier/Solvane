@@ -226,6 +226,8 @@ pub enum Stat {
     HealingTakenPct,
     /// Multiplies regeneration of every pool.
     RegenPct,
+    /// Adds to RegenPct for the primary mana, endurance or Ki pool only.
+    PrimaryRegenPct,
     /// Added to the out-of-combat health recovery rate (1.0 doubles it).
     HpRegenPct,
     /// Added to the health recovery rate while sitting (Zen Meditation).
@@ -583,8 +585,8 @@ fn effect_sequence<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<Effects
     }
 }
 
-/// Harmless company or an illusion worn between fights. The size is visual only.
-/// A train follows the path taken by the wearer. An orbit floats around them.
+/// A train summons mortal defenders. Orbits and costumes are illusions.
+/// Scale affects only appearance. Combat numbers live in PetRules.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Pastime {
@@ -666,11 +668,6 @@ pub struct StatusDef {
     pub form: Option<String>,
     #[serde(default)]
     pub pastime: Option<Box<Pastime>>,
-    /// Above 0: its `mods` count only while two or more enemies fight the
-    /// holder, and this many seconds after ([`crate::fight::Fight::outnumbered`]).
-    /// A class trait for a crowd, that makes no single enemy easier.
-    #[serde(default)]
-    pub outnumbered: f32,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -743,6 +740,10 @@ pub struct CooldownFx {
 #[derive(Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(deny_unknown_fields, default)]
 pub struct Effects {
+    /// A cooldown that survives death and time away from the character.
+    pub persistent_cooldown: bool,
+    /// Using this power does not reveal the caster.
+    pub preserve_stealth: bool,
     pub damage: Option<Damage>,
     pub heal: Option<Heal>,
     pub statuses: Vec<StatusDef>,
@@ -1046,6 +1047,10 @@ pub struct Ability {
     pub name: String,
     /// Level the ability unlocks at.
     pub level: u32,
+    /// An extra lesson leaves the existing point schedule intact. Count
+    /// points only through `Rules::augment_levels`, even when lessons coincide.
+    #[serde(default)]
+    pub(crate) keeps_augment_point: bool,
     /// Reference level of the listed mana cost when taught earlier than before.
     #[serde(default)]
     pub mana_cost_level: Option<u32>,
@@ -1217,6 +1222,9 @@ pub struct CloseArmsDef {
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct PoolDef {
+    /// Mutate only via Rules::bind_base_pools. Independent of worn gear.
+    #[serde(skip)]
+    pub(crate) upkeep: Option<(BasePool, f32)>,
     pub resource: Resource,
     /// Fixed maximum (Endurance 100, Zeal 3...). For mana this is the class
     /// base at level 1 before attributes.
@@ -1243,6 +1251,17 @@ pub struct PoolDef {
     /// are saved for the next pull (Arnd, 2026-12-16). Checked at load.
     #[serde(default)]
     pub decay_rest: f32,
+}
+
+/// Fractions of full, unboosted recovery. Mutate only via rules loading.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct PetUpkeep {
+    pub first: BTreeMap<String, f32>,
+    pub default_first: f32,
+    pub additional: f32,
+    pub minor: f32,
+    pub geared_level: u32,
 }
 
 /// Full reserves regenerate at the pool rate. Empty reserves retain a
@@ -1839,6 +1858,11 @@ impl Fledgling {
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct PetRules {
+    /// A matching owner can keep one of each different matching summon.
+    pub collective_owner_tag: String,
+    pub collective_pet_tag: String,
+    pub minion_level_pct: u32,
+    pub minion: PetDef,
     /// Melee contact distance and stopping distance for a pursuing summon.
     pub melee_reach_m: f32,
     pub power: String,
@@ -2039,6 +2063,7 @@ impl Challenge {
 pub struct Combat {
     pub tick: f32,
     pub(crate) flow: ResourceFlow,
+    pub(crate) pet_upkeep: PetUpkeep,
     pub melee_reach: f32,
     pub run_speed: f32,
     pub haste_cap: f32,

@@ -93,15 +93,20 @@ fn songs_reach_the_group_and_their_upkeep_shows_on_the_singer() {
             .map(|p| p.per_second)
             .sum::<f32>()
     };
+    let before = f.recovery_rates(wiz).pool.unwrap().peak;
+    // The next verse gives a short, renewable boost instead of a flat mana pulse.
+    for _ in 0..(3.1 / r.combat.tick).ceil() as usize {
+        f.step();
+    }
     let near = f.recovery_rates(wiz);
     assert!(pulses(&near.hp) > 0.);
     let mana = near.pool.as_ref().unwrap();
-    assert!(pulses(mana) > 0.);
-    // The chorus gives 2 % of the pool every 3 s.
-    let expected = 0.02 * f.pool_max(wiz, Resource::Mana) / 3.;
-    assert!((pulses(mana) - expected).abs() < 0.01 * expected);
+    assert_eq!(pulses(mana), 0.);
+    assert!(mana.peak > before && mana.boosts.iter().any(|id| id == "mana_chorus_song"));
     let away = f.recovery_rates(far);
     assert_eq!(pulses(&away.hp), 0.);
+    assert_eq!(away.pool.unwrap().peak, before);
+    assert!(f.has_tag(bard, "mana_chorus_song"));
     let own = f.recovery_rates(bard);
     let upkeep: Vec<_> = own
         .pool
@@ -110,7 +115,7 @@ fn songs_reach_the_group_and_their_upkeep_shows_on_the_singer() {
         .into_iter()
         .filter(|p| matches!(p.source, Source::Upkeep(_)))
         .collect();
-    assert_eq!(upkeep.len(), 2);
+    assert_eq!(upkeep.len(), 1, "only the hymn costs upkeep");
     assert!(upkeep.iter().all(|p| p.per_second < 0.));
 }
 

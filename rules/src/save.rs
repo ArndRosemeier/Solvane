@@ -266,9 +266,13 @@ pub struct CharacterSave {
     pub place: Option<Whereabouts>,
     /// Where it gets up after dying.
     pub bind: Option<Whereabouts>,
-    /// Template of the living summon to restore at full health on login.
+    /// Latest living summon, also the only one in older saves.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pet: Option<String>,
+    /// Other living summons in cast order, oldest first. Charms and
+    /// temporary processions end with the session.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub earlier_pets: Vec<String>,
     /// Stance belongs to the living summon. Never carry targets or stay
     /// coordinates into another world.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -326,6 +330,9 @@ pub struct CharacterSave {
     /// character is away, counted from `saved_at`).
     #[serde(default, skip_serializing_if = "is_zero")]
     pub home_stone_rest_s: f32,
+    /// Unix expiry seconds. Mutate only via Fight::saved_cooldowns.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub cooldowns_until: BTreeMap<String, u64>,
 }
 
 fn is_zero(v: &f32) -> bool {
@@ -567,6 +574,7 @@ impl Rules {
             place: None,
             bind: None,
             pet: None,
+            earlier_pets: vec![],
             pet_stance: None,
             gravestone: None,
             gate_debts: Default::default(),
@@ -584,6 +592,7 @@ impl Rules {
             bars: Default::default(),
             buyback: vec![],
             home_stone_rest_s: 0.0,
+            cooldowns_until: BTreeMap::new(),
         })
     }
 }
