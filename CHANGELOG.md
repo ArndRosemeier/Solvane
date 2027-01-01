@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Nothing new to play: one of the quick checks took too long on the server and held back 1.406. It reads the dungeon files as written now.
-
 ## 1.406 (2027-01-01)
 
 - Secret doors look like the wall they are in. Until your character has noticed one there is nothing to see: no outline, no footprints, no cobweb and no other piece of wall, and a click there finds nothing. Ordinary Cunning notices it from about 3.5 metres, low Cunning from less than 2 and high Cunning from 7. Only then do the signs appear, finer than before. Whoever leans on the right spot still goes through.
