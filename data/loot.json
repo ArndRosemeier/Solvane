@@ -698,7 +698,7 @@
     {"id": "of_keen_sight", "family": "tactical_edge", "name": "of Keen Sight", "stat": "light_radius_m", "min_ilvl": 5, "weight": 3, "slots": ["armor", "jewelry", "light"]},
     {"id": "of_silent_steps", "family": "tactical_edge", "name": "of Silent Steps", "stat": "stealth_rating", "min_ilvl": 8, "weight": 3, "tags": ["umbral"], "slots": ["armor", "cloak", "jewelry"]},
     {"id": "of_the_tracker", "family": "tactical_edge", "name": "of the Tracker", "stat": "detection_rating", "min_ilvl": 8, "weight": 3, "tags": ["sylvan"]},
-    {"id": "of_haste", "family": "tactical_edge", "name": "of Haste", "stat": "move_speed_pct", "min_ilvl": 10, "weight": 3, "slots": ["armor", "jewelry", "cloak"]}
+    {"id": "of_haste", "family": "tactical_edge", "name": "of Haste", "stat": "move_speed_pct", "min_ilvl": 10, "weight": 3, "slots": ["armor", "jewelry", "cloak", "class_focus"]}
   ],
   "treasure": {
     "note": "What lies in a chest (Arnd, 2027-01-01), for each kind of chest: `common` is a plain masterwork here; from Exquisite up it is enchanted. `great`: the reliquary at a dungeon's end.",

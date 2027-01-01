@@ -303,9 +303,10 @@ pub fn item_lines(
     if item.armor > 0.0 {
         out.push((format!("{:.0} armour", item.armor), "tip"));
     }
-    // What the kind of thing does by itself (items.json `property`), plain items too.
-    for (s, v) in &rules.item_property(item) {
-        out.push((stat_line(rules, *s, *v), "tip"));
+    // A staff's spell power is what it is made for, like damage: no bonus, so no plus.
+    let power = rules.spell_power(item);
+    if power > 0.0 {
+        out.push((format!("{power:.0} spell power"), "tip"));
     }
     // A shield's size: how often it blocks next to a kite shield (said only when it differs).
     let size = item.block / 0.18 - 1.0;
@@ -451,13 +452,11 @@ fn compare(rules: &Rules, item: &Item, pieces: [Option<&Item>; 2], out: &mut Vec
     }
 }
 
-/// An item's rolled stats and its base's property together: everything it adds when worn.
+/// An item's bonuses with its armour and a staff's spell power: everything it adds when worn.
 fn all_stats(rules: &Rules, item: &Item) -> std::collections::BTreeMap<ItemStat, f32> {
     let mut all = item.stats.clone();
     *all.entry(ItemStat::Armor).or_default() += item.armor;
-    for (s, v) in rules.item_property(item) {
-        *all.entry(s).or_insert(0.0) += v;
-    }
+    *all.entry(ItemStat::SpellPower).or_default() += rules.spell_power(item);
     all
 }
 

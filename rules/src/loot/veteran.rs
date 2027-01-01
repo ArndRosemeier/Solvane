@@ -47,7 +47,7 @@ impl Rules {
         let (rarity, craft) = super::pick_good(&mut rng, &self.loot.good_finds.rarity);
         let spec = ItemSpec {
             base: base.id.clone(),
-            rarity: self.good_on(base, rarity),
+            rarity: self.plain_on(base, rarity),
             ilvl: level.max(1),
             region: None,
             lineage: None,

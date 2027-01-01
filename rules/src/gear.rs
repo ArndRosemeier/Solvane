@@ -115,32 +115,19 @@ pub fn gear_status(stats: &BTreeMap<ItemStat, f32>) -> Option<crate::data::Statu
 }
 
 impl Rules {
-    /// What an item does by being the kind of thing it is (its base's
-    /// `property` in `items.json`): plain items too. Worked out from the data
-    /// when worn, so every item of the base has it, old ones included.
-    pub fn item_property(&self, item: &Item) -> BTreeMap<ItemStat, f32> {
-        let mut out = BTreeMap::new();
-        let Ok(b) = self.base(&item.base) else {
-            return out;
-        };
-        if b.property.is_empty() {
-            return out;
+    /// The spell power of a caster's weapon (`items.json` base `spell_power`), 0 for any other
+    /// thing. It is to a staff what damage is to a sword: on plain ones too, more on a better
+    /// made one, and no bonus. Worked out when worn.
+    pub fn spell_power(&self, item: &Item) -> f32 {
+        let weapon = self.base(&item.base).ok().and_then(|b| b.weapon.as_ref());
+        let share = weapon.map_or(0.0, |w| w.spell_power);
+        if share <= 0.0 {
+            return 0.0;
         }
-        let points = self.item_budget(item.ilvl, Rarity::Common, self.items.slots[&b.slot].budget)
+        let points = self.item_budget(item.ilvl, Rarity::Common, self.items.slots[&item.slot].budget)
             * item.quality
             * self.craft_mult(item.craft);
-        for s in &b.property {
-            let def = &self.items.stats[&s.stat];
-            let mut v = points * s.share / def.cost;
-            if def.cap > 0.0 {
-                v = v.min(def.cap);
-            }
-            let m = 10f32.powi(def.decimals as i32);
-            // At least the smallest step it shows: a property never reads 0.
-            v = ((v * m).round() / m).max(1.0 / m);
-            out.insert(s.stat, v);
-        }
-        out
+        (points * share / self.items.stats[&ItemStat::SpellPower].cost).round().max(1.0)
     }
 
     /// Resolve once through the same eligibility check used at generation.
@@ -197,8 +184,11 @@ impl Rules {
         let mut passives = vec![];
         for it in &live {
             armor += it.armor * mult;
-            let property = self.item_property(it);
-            for (s, v) in it.stats.iter().chain(&property) {
+            let power = self.spell_power(it);
+            if power > 0.0 {
+                *stats.entry(ItemStat::SpellPower).or_insert(0.0) += power * mult;
+            }
+            for (s, v) in &it.stats {
                 match (attr_of(*s), s) {
                     (Some(a), _) => *attrs.get_mut(&a).expect("all attrs") += v * mult,
                     (None, ItemStat::Armor) => armor += v * mult,

@@ -12,7 +12,7 @@ pub(super) const LOOM_FORGED_REGION: &str = "veridia";
 
 impl Rules {
     /// A base of the trade's wares, any equally. A plain ware is Common, made as
-    /// `vendors.ware_craft` says; a Loom-Forged piece rolls its rarity by the trade's
+    /// `vendors.ware_craft` says (a ring, which is never plain, is Uncommon); a Loom-Forged piece rolls its rarity by the trade's
     /// own odds, or else from `vendors.procedural_rarity` (a plain one is a masterwork),
     /// and takes the Veridian bias.
     pub(super) fn ware_item(
@@ -41,7 +41,7 @@ impl Rules {
         let base = bases[(rng.next_u64() % bases.len() as u64) as usize];
         let spec = ItemSpec {
             base: base.to_string(),
-            rarity: if loom_forged { self.good_on(self.base(base)?, rarity) } else { rarity },
+            rarity: self.plain_on(self.base(base)?, rarity),
             ilvl: ilvl.clamp(1, self.items.ilvl_max),
             region: loom_forged.then(|| LOOM_FORGED_REGION.to_string()),
             lineage: None,

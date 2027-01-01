@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.429 (2027-01-01)
+
+- Plain things have no bonuses any more, of any kind (Arnd: "Mundane items still have boni. I think that should not be the case"). Plain robes gave mana, plain cloaks stealth or resistance, plain rings, amulets, charms and class items a little of this or that. That is gone, also from things you already have.
+- A plain cloak has a little armour instead. A staff, wand or scepter keeps its spell power, which is to a caster what damage is to a fighter; the card shows it beside the damage, without a plus.
+- Rings, amulets, charms, reliquaries, instruments, quivers and the other class items do nothing without magic, so they are always magic now and never a plain find. The curio dealer and the bowyer sell them as Uncommon. Foes up to level 5 leave none.
+- A magic piece now raises only what its card promises: the small extra its kind had is gone from it too. What a class item is for shows in its magic: from about level 15 half of all quivers pierce armour, and half of all drums lend spell power.
+
 ## 1.428 (2027-01-01)
 
 - The changelog has its entries before 1.301 again, which 1.320 had lost by mistake, and 1.322 has its own heading back.

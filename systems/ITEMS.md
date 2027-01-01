@@ -71,20 +71,19 @@ See the [treasure and enchanted equipment plan](TREASURE_PLAN.md) for current an
   value (flat off a blocked blow), poise (chance to shrug off a stun or a knockback, at most
   90 %), stealth (mobs notice the wearer nearer, `ai.json` stealth, no sneaking needed) and
   detection (metres added to how far round the wearer the map is charted). A stat no rule reads
-  is `Unread` (potions, song potency) and the loader refuses it on any affix, implicit,
-  property or seeded item. Guards: `rules/src/fight/gear_stat_tests.rs`,
+  is `Unread` (potions, song potency) and the loader refuses it on any affix or named item. Guards: `rules/src/fight/gear_stat_tests.rs`,
   `rules/tests/worn_effects.rs`.
-- **What a kind of thing does by itself** (`items.json` base `property`, 2026-12-20): jewellery,
-  cloaks and class focus items have no armour or damage, so a plain one would do nothing. Their
-  property is on every item of the base, plain ones too, worth its share of a Common item's budget
-  in its slot, more on a better made one (`Rules::craft_mult`), not taken from the rolled budget, and
-  worked out when worn (`Rules::item_property`), so old items have it too and the tooltip shows it.
-  Casters' weapons give spell power and cloth a little mana in the same way, as a blade has its edge
-  and plate its armour. Never an
-  attribute. Reliquary: bane on the undead and disease resist; charm: luck (crit); amulet: arcane
-  and shadow resist; torc: health; band: healing received; signet: poise; woven mantle: stealth;
-  pelt cloak: cold resist and health over time; the focus items one each for their classes
-  (instruments are the bard's to tune). Guard: `everything_that_drops_does_something_even_when_plain`.
+- **A plain piece has no bonus, of any kind** (Arnd, 2027-01-01: "Mundane items still have boni. I
+  think that should not be the case"; until then a base `property` gave every ring, cloak, robe and
+  focus item a little something). It has what it is made for: damage, armour, block, light, and
+  for a staff, wand or scepter spell power (`weapon.spell_power`, `Rules::spell_power`), which grows
+  with craft as damage does and shows without a plus. A cloak has a little armour (base `armor`,
+  a share of a plate set's). Rings, amulets, trinkets and class focus items have none of these, so
+  there are no plain ones: `Rules::plain_on` makes such a find Uncommon, a plain find is never one,
+  and `assemble` refuses to build it. What a class focus item is for
+  shows in its magic instead: half of them (`lean_share`) raise what their base `leans` to (a quiver
+  armour penetration, a drum spell power), where that is worth having at their level.
+  Guards: `rules/tests/worn_effects.rs`.
 - **Pin:** `rules/tests/inventory.rs` rolls 24 kits per class at levels 20 and 40 and checks that
   real items give the modelled sheet (attributes within 8 %, body armour within 10 %, weapon damage
   within 6 %).
