@@ -1,7 +1,7 @@
 //! Veterans (`data/veterans.json`): generated names and keepsakes, the same
 //! for the same seed, for every family that has veterans.
 
-use solvane_rules::data::{Rank, Rarity};
+use solvane_rules::data::Rank;
 use solvane_rules::{DropContext, LootSource, Rules};
 use std::collections::BTreeSet;
 
@@ -55,7 +55,7 @@ fn a_veteran_is_a_veteran_ranked_sheet_under_its_own_name() {
 }
 
 #[test]
-fn a_keepsake_is_magic_named_for_its_owner_and_fits_the_looter() {
+fn a_keepsake_is_good_named_for_its_owner_and_fits_the_looter() {
     let r = rules();
     // The keepsake comes last in a veteran's kill loot.
     let keepsake = |family: &str, owner: &str, level: u32, class: &str, seed: u64| {
@@ -68,7 +68,7 @@ fn a_keepsake_is_magic_named_for_its_owner_and_fits_the_looter() {
     for seed in 0..12u64 {
         let item = keepsake("humanoid", "Brask", 14, "warrior", seed);
         assert!(item.name.starts_with("Brask's "), "{}", item.name);
-        assert!(item.rarity >= Rarity::Uncommon);
+        assert!(item.good(), "{item:?}");
         assert_eq!(item.ilvl, 14);
         let base = r.base(&item.base).unwrap();
         assert!(r.can_use("warrior", base).unwrap(), "{}", item.base);
@@ -83,10 +83,10 @@ fn a_keepsake_is_magic_named_for_its_owner_and_fits_the_looter() {
     }
 }
 
-/// Arnd, 2026-12-28: a veteran always leaves an item that is at least a bit magical, whether it
+/// Arnd, 2027-01-01: a veteran always leaves something good (magic, or a plain masterwork), whether it
 /// was made one or stands in the bestiary as one, for every class and from the first level on.
 #[test]
-fn every_veteran_leaves_something_magic() {
+fn every_veteran_leaves_something_good() {
     let r = rules();
     let classes: Vec<_> = r.classes.keys().cloned().collect();
     let kinds = (r.bestiary.creatures.iter().map(|c| (&c.id, c.rank, c.levels)))
@@ -97,7 +97,7 @@ fn every_veteran_leaves_something_magic() {
         for seed in 0..4u64 {
             let mut ctx = r.drop_context(id, levels[seed as usize % 2], seed > 1).unwrap();
             ctx.looter_class = Some(classes[(veterans + seed as usize) % classes.len()].clone());
-            leaves_magic(r, &ctx, seed);
+            leaves_good(r, &ctx, seed);
         }
     }
     assert!(veterans > 100, "{veterans}");
@@ -106,13 +106,12 @@ fn every_veteran_leaves_something_magic() {
             let mut ctx = DropContext::new(level, Rank::Standard, family);
             ctx.looter_class = Some(classes[i % classes.len()].clone());
             ctx.veteran(family, "Brask");
-            leaves_magic(r, &ctx, u64::from(level));
+            leaves_good(r, &ctx, u64::from(level));
         }
     }
 }
 
-fn leaves_magic(r: &Rules, ctx: &DropContext, seed: u64) {
+fn leaves_good(r: &Rules, ctx: &DropContext, seed: u64) {
     let drop = r.loot(&LootSource::Kill(ctx), seed).unwrap();
-    let magic = |i: &solvane_rules::Item| i.rarity >= Rarity::Uncommon && !i.stats.is_empty();
-    assert!(drop.items.iter().any(magic), "{} at {}: {:?}", ctx.family, ctx.mob_level, drop.items);
+    assert!(drop.items.iter().any(solvane_rules::Item::good), "{} at {}: {:?}", ctx.family, ctx.mob_level, drop.items);
 }

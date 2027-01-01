@@ -11,7 +11,7 @@
 //!
 //! Options: --data DIR, --level, --rank, --mob FAMILY, --region, --lineage,
 //! --dungeon, --class, --kills, --show N, --seed, --json, --item BASE
-//! --rarity R --ilvl N, --seeded ID, --wage.
+//! --rarity R --craft C --ilvl N, --seeded ID, --wage.
 
 use solvane_rules::data::Rank;
 use solvane_rules::items::ItemStat;
@@ -97,11 +97,15 @@ fn print_wage(rules: &Rules) {
     }
 }
 
+fn make(rules: &Rules, source: &solvane_rules::LootSource, seed: u64) -> Result<Item, String> {
+    rules.loot(source, seed).and_then(|d| d.one()).map_err(|e| e.to_string())
+}
+
 fn run() -> Result<(), String> {
     let mut data = solvane_base::repo::data().to_path_buf();
     let mut ctx = DropContext::new(20, Rank::Standard, "humanoid");
     let (mut kills, mut show, mut seed, mut json, mut wage) = (2000u32, 0usize, 1u64, false, false);
-    let (mut item, mut rarity, mut ilvl, mut seeded) = (None, None, None, None);
+    let (mut item, mut rarity, mut craft, mut ilvl, mut seeded) = (None, None, None, None, None);
     let mut level_set = false;
     let mut it = std::env::args().skip(1);
     while let Some(a) = it.next() {
@@ -128,6 +132,7 @@ fn run() -> Result<(), String> {
             "--json" => json = true,
             "--item" => item = Some(val()?),
             "--rarity" => rarity = Some(parse_rarity(&val()?).map_err(|e| e.to_string())?),
+            "--craft" => craft = Some(serde_json::from_value(val()?.into()).map_err(|e| e.to_string())?),
             "--ilvl" => ilvl = Some(num(val()?)? as u32),
             "--seeded" => seeded = Some(val()?),
             "--wage" => wage = true,
@@ -148,15 +153,13 @@ fn run() -> Result<(), String> {
         }
     };
     if let Some(id) = seeded {
-        one(rules
-            .loot(&solvane_rules::LootSource::Seeded { id: &id }, seed)
-            .and_then(|d| d.one())
-            .map_err(|e| e.to_string())?);
+        one(make(&rules, &solvane_rules::LootSource::Seeded { id: &id }, seed)?);
         return Ok(());
     }
     if let Some(base) = item {
         let spec = ItemSpec {
             base,
+            craft,
             rarity: rarity.unwrap_or(solvane_rules::data::Rarity::Uncommon),
             ilvl: ilvl.unwrap_or(if level_set { ctx.mob_level } else { 20 }),
             region: ctx.region.clone(),
@@ -165,10 +168,7 @@ fn run() -> Result<(), String> {
             crafted: false,
             class: ctx.looter_class.clone(),
         };
-        one(rules
-            .loot(&solvane_rules::LootSource::Exact(&spec), seed)
-            .and_then(|d| d.one())
-            .map_err(|e| e.to_string())?);
+        one(make(&rules, &solvane_rules::LootSource::Exact(&spec), seed)?);
         return Ok(());
     }
     if wage {

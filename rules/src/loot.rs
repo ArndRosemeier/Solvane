@@ -3,8 +3,8 @@
 //! Every item is built from one seed: the same seed and source give the same
 //! item. [`Rules::loot`] (source.rs) is the one function that makes loot, for
 //! every [`LootSource`]: kills here, the others in this folder. `build_item`
-//! (through one private `assemble`) is the only place an item's numbers are
-//! computed, and it is private to this module.
+//! (build.rs) is the only place an item's numbers are computed, and it is
+//! private to this module.
 
 use crate::data::{ArmorWeight, Rank, Rarity};
 use crate::items::*;
@@ -14,7 +14,9 @@ use crate::sheet::rarity_key;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+mod build;
 mod carried;
+mod craft;
 mod digest;
 mod kits;
 mod source;
@@ -23,6 +25,8 @@ mod vendor;
 mod veteran;
 
 pub(crate) use carried::Arms;
+pub use craft::{Craft, Crafts, CraftOdds};
+use craft::{pick_craft, pick_good};
 pub use source::LootSource;
 
 /// Components eligible for this player. In-range party members receive both.
@@ -136,7 +140,7 @@ impl DropContext {
 /// One line of an item's stats and where it came from.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, engine_shelf::Keep)]
 pub struct Line {
-    /// `implicit`, `minor`, `locked`, or an affix id.
+    /// An affix id, or `named` on a named item.
     pub source: String,
     /// Budget points the line spent.
     pub points: f32,
@@ -159,6 +163,9 @@ pub struct Item {
     pub base: String,
     pub slot: Slot,
     pub rarity: Rarity,
+    /// How well it is made: part of its damage, armour and block already.
+    #[serde(default, skip_serializing_if = "Craft::is_ordinary")]
+    pub craft: Craft,
     pub ilvl: u32,
     pub required_level: u32,
     pub material: String,
@@ -170,7 +177,7 @@ pub struct Item {
     pub block: f32,
     pub light_radius: f32,
     pub weapon: Option<WeaponStats>,
-    /// Sum of all lines, rounded, capped.
+    /// What its magic raises: one stat a line.
     pub stats: BTreeMap<ItemStat, f32>,
     pub lines: Vec<Line>,
     pub affixes: Vec<String>,
@@ -204,7 +211,7 @@ pub struct Drop {
 }
 
 /// What `build_item` needs; everything random is already decided except the
-/// item's own seed-driven parts (implicit option, affixes, aspect, spreads).
+/// item's own seed-driven parts (affixes, enchantment, spreads).
 #[derive(Debug, Clone)]
 pub struct ItemSpec {
     pub base: String,
@@ -215,6 +222,8 @@ pub struct ItemSpec {
     /// `None` rolls the drop range.
     pub quality: Option<f32>,
     pub crafted: bool,
+    /// How a plain (Common) piece is made; `None` and every magic one: as its rarity is (`items.json`).
+    pub craft: Option<Craft>,
     /// Personal loot for this class: its affixes lean to the stats the class
     /// uses (`loot.json` `class_affix_floor`). `None` rolls them evenly.
     pub class: Option<String>,
@@ -264,14 +273,25 @@ pub(crate) const RARITIES: [Rarity; 5] = [
     Rarity::Mythic,
 ];
 
+/// The next kind of magic above `r`; a plain thing stays plain.
 fn next_rarity(r: Rarity) -> Rarity {
     match r {
-        Rarity::Worn => Rarity::Common,
-        Rarity::Common => Rarity::Uncommon,
+        Rarity::Worn | Rarity::Common => r,
         Rarity::Uncommon => Rarity::Rare,
         Rarity::Rare | Rarity::Exquisite => Rarity::Exquisite,
         Rarity::Mythic => Rarity::Mythic,
     }
+}
+
+/// What a random find is sure to be.
+#[derive(Clone, Copy, PartialEq)]
+enum Find {
+    /// Whatever the rank's tables say.
+    Any,
+    /// Something good (`loot.json` → `good_finds`): magic, or a plain masterwork.
+    Good,
+    /// A plain masterwork.
+    Masterwork,
 }
 
 /// Construct only via Rules::equipment_roll for both kills and the wage estimate.
@@ -400,24 +420,6 @@ impl Rules {
         })
     }
 
-    /// Weight factor of affix `a` on an item rolled for `spec.class`: from
-    /// `class_affix_floor` (no use to the class) to 1 (all its stats used).
-    fn class_lean(&self, spec: &ItemSpec, a: &AffixDef) -> f32 {
-        let Some(class) = &spec.class else { return 1.0 };
-        let total: f32 = a.stats.iter().map(|s| s.share).sum();
-        if total <= 0.0 {
-            return 1.0;
-        }
-        let used: f32 = a
-            .stats
-            .iter()
-            .map(|s| s.share * self.stat_use(class, s.stat).unwrap_or(0.5))
-            .sum::<f32>()
-            / total;
-        let floor = self.loot.class_affix_floor;
-        floor + (1.0 - floor) * used
-    }
-
     /// May `class` equip `base`? Armour of its own weight or lighter, its weapon
     /// skills, its focus, anything else.
     pub fn can_use(&self, class: &str, base: &BaseDef) -> Result<bool, LoadError> {
@@ -497,7 +499,7 @@ impl Rules {
         if ordinary && rng.chance(chance) {
             let n = int_in(&mut rng, roll.count[0] as i32, roll.count[1] as i32);
             for _ in 0..n {
-                items.push(self.roll_item(ctx, roll.carry, Rarity::Common, rng.next_u64())?);
+                items.push(self.roll_item(ctx, roll.carry, Find::Any, rng.next_u64())?);
             }
         }
         if gear && ctx.gear_chance > 0.0 {
@@ -506,6 +508,11 @@ impl Rules {
             if g.chance(ctx.gear_chance) {
                 items.push(self.roll_armour(ctx, g.next_u64())?);
             }
+        }
+        // What a boss wears that is simply very well made, on its own stream.
+        for n in 0..if gear { u64::from(rl.masterworks) } else { 0 } {
+            let m_seed = crate::rng::mix64(seed ^ 0x4352_4146_5400 ^ n);
+            items.push(self.roll_item(ctx, roll.carry, Find::Masterwork, m_seed)?);
         }
         if ctx.share != DropShare::OrdinaryOnly && !ctx.seeded_pool.is_empty() {
             let s = &self.loot.seeded;
@@ -524,12 +531,11 @@ impl Rules {
         if gear && ctx.guarantee_gear && items.len() == usize::from(ctx.carried.is_some()) {
             items.push(self.roll_armour(ctx, seed ^ 0x6775_6172_6469_616e)?);
         }
-        // Every veteran leaves something magic: its keepsake, a find it rolled
+        // Every veteran leaves something good: its keepsake, a find it rolled
         // anyway, or one more on its own stream (the rest stays what it was).
-        let magic = ctx.veteran.is_some() || items.iter().any(|i| i.rarity > Rarity::Common);
-        if ordinary && ctx.rank == Rank::Veteran && !magic {
+        if ordinary && ctx.rank == Rank::Veteran && ctx.veteran.is_none() && !items.iter().any(Item::good) {
             let m_seed = crate::rng::mix64(seed ^ 0x4D_4147_4943);
-            items.push(self.roll_item(ctx, roll.carry, Rarity::Uncommon, m_seed)?);
+            items.push(self.roll_item(ctx, roll.carry, Find::Good, m_seed)?);
         }
         // A veteran's keepsake, on its own stream, for this looter's class.
         if let Some(v) = &ctx.veteran {
@@ -556,7 +562,7 @@ impl Rules {
     }
 
     /// The bag a gear carrier leaves, if any: its own stream of `seed`, so the rest of
-    /// the drop is the same with or without bags. Rarity from the rank's table,
+    /// the drop is the same with or without bags. Rarity from the rank's own odds,
     /// cells from `economy.json` → `inventory.bag_sizes`.
     fn roll_bag(
         &self,
@@ -571,7 +577,7 @@ impl Rules {
         }
         let odds: Vec<(Rarity, f32)> = RARITIES
             .iter()
-            .map(|r| (*r, self.loot.ranks[&rank].rarity[r]))
+            .map(|r| (*r, b.rarity[&rank].get(r).copied().unwrap_or(0.0)))
             .collect();
         let rarity = odds[pick(&mut rng, &odds).unwrap_or(0)].0;
         self.loot_bag(rarity, level).map(Some)
@@ -600,25 +606,32 @@ impl Rules {
         })
     }
 
-    /// The odds of a find of `rank` that is `least` or better: the rank's own table from there up.
-    fn find_odds(&self, rank: Rank, least: Rarity) -> Vec<(Rarity, f32)> {
-        let table = &self.loot.ranks[&rank].rarity;
-        RARITIES.iter().filter(|r| **r >= least).map(|r| (*r, table[r])).collect()
+    /// The rarity of a find, and how well it is made if it is plain.
+    fn find_grade(&self, ctx: &DropContext, find: Find, rng: &mut Rng) -> (Rarity, Craft) {
+        let rl = &self.loot.ranks[&ctx.rank];
+        match find {
+            Find::Good => return pick_good(rng, &self.loot.good_finds.rarity),
+            Find::Masterwork => return (Rarity::Common, Craft::Masterwork),
+            Find::Any => {}
+        }
+        let odds: Vec<(Rarity, f32)> = RARITIES.iter().map(|r| (*r, rl.rarity[r])).collect();
+        let mut rarity = odds[pick(rng, &odds).unwrap_or(0)].0;
+        let mut craft = pick_craft(rng, &rl.craft);
+        // The first levels drop plain gear only (items.json `mundane`).
+        if ctx.mob_level <= self.items.mundane.max_mob_level {
+            rarity = Rarity::Common;
+        }
+        if ctx.dungeon && rng.chance(self.loot.dungeon.upgrade_chance) {
+            (rarity, craft) = (next_rarity(rarity), craft.better());
+        }
+        (rarity, craft)
     }
 
-    /// One random item from a kill: rarity from the rank table (`least` or better), item level
+    /// One random item from a kill: its rarity and craft (`find_grade`), item level
     /// from the mob, a base (biased to the looter's class), then `build_item`.
-    fn roll_item(&self, ctx: &DropContext, carry: Carry, least: Rarity, seed: u64) -> Result<Item, LoadError> {
+    fn roll_item(&self, ctx: &DropContext, carry: Carry, find: Find, seed: u64) -> Result<Item, LoadError> {
         let mut rng = Rng::new(seed);
-        let odds = self.find_odds(ctx.rank, least);
-        let mut rarity = odds[pick(&mut rng, &odds).unwrap_or(0)].0;
-        if ctx.dungeon && rng.chance(self.loot.dungeon.upgrade_chance) {
-            rarity = next_rarity(rarity);
-        }
-        // The first levels drop plain gear only (items.json `mundane`), or the least asked for.
-        if ctx.mob_level <= self.items.mundane.max_mob_level {
-            rarity = least;
-        }
+        let (rarity, craft) = self.find_grade(ctx, find, &mut rng);
         let r = &self.items.rarities[&rarity];
         let spread = int_in(&mut rng, self.items.ilvl_roll[0], self.items.ilvl_roll[1]);
         let ilvl = (ctx.mob_level as i32 + r.ilvl_offset + spread)
@@ -629,6 +642,9 @@ impl Rules {
         };
         let mut bases = vec![];
         for b in &self.items.bases {
+            if find == Find::Masterwork && !self.craft_counts(b) {
+                continue;
+            }
             if !b.drops || (carry != Carry::Gear && !matches!(b.slot, Slot::Ring | Slot::Trinket)) {
                 continue;
             }
@@ -670,12 +686,13 @@ impl Rules {
         };
         let spec = ItemSpec {
             base: base.to_string(),
-            rarity,
+            rarity: if find == Find::Good { self.good_on(self.base(base)?, rarity) } else { rarity },
             ilvl,
             region: ctx.region.clone(),
             lineage: ctx.lineage.clone(),
             quality: None,
             crafted: false,
+            craft: Some(craft),
             class: usable.map(str::to_string),
         };
         self.build_item(&spec, item_seed)
@@ -719,41 +736,10 @@ impl Rules {
             lineage: ctx.lineage.clone(),
             quality: None,
             crafted: false,
+            craft: Some(pick_craft(&mut rng, &self.loot.ranks[&ctx.rank].craft)),
             class: None,
         };
         self.build_item(&spec, rng.next_u64())
-    }
-
-    /// A seeded archetype (named boss drop or relic stage): locked identity,
-    /// procedural secondary affixes.
-    fn roll_seeded(&self, id: &str, seed: u64) -> Result<Item, LoadError> {
-        let sd = self
-            .loot
-            .seeded_items
-            .iter()
-            .find(|s| s.id == id)
-            .ok_or_else(|| LoadError(format!("unknown seeded item `{id}`")))?;
-        let spec = ItemSpec {
-            base: sd.base.clone(),
-            rarity: sd.rarity,
-            ilvl: sd.ilvl,
-            region: None,
-            lineage: None,
-            quality: Some(1.0),
-            crafted: false,
-            class: None,
-        };
-        let mut rng = Rng::new(seed);
-        let mut item = self.assemble(&spec, &mut rng, seed, Some(sd))?;
-        item.seeded = Some(sd.id.clone());
-        Ok(item)
-    }
-
-    /// Builds the item `spec` describes. The only place item numbers are made;
-    /// private to the loot module, so every item comes through [`Rules::loot`].
-    fn build_item(&self, spec: &ItemSpec, seed: u64) -> Result<Item, LoadError> {
-        let mut rng = Rng::new(seed);
-        self.assemble(spec, &mut rng, seed, None)
     }
 
     /// Budget points of an item before quality.
@@ -770,351 +756,6 @@ impl Rules {
             .max(1.0) as u64
     }
 
-    fn assemble(
-        &self,
-        spec: &ItemSpec,
-        rng: &mut Rng,
-        seed: u64,
-        seeded: Option<&SeededDef>,
-    ) -> Result<Item, LoadError> {
-        let b = self.base(&spec.base)?;
-        let sd = &self.items.slots[&b.slot];
-        let r = &self.items.rarities[&spec.rarity];
-        let tier = self.tier_for(spec.ilvl);
-        let region = self.region(&spec.region)?;
-        let lineage = self.region(&spec.lineage)?;
-        let biases: Vec<&RegionDef> = region.into_iter().chain(lineage).collect();
-        let q = &self.items.quality;
-        let quality = match spec.quality {
-            Some(v) => v,
-            None if spec.crafted => uniform(rng, q.crafted),
-            None => uniform(rng, q.drop),
-        };
-        let budget = self.item_budget(spec.ilvl, spec.rarity, sd.budget) * quality;
-
-        // Material name: the tier's, or a regional material of that tier.
-        let material = match seeded {
-            Some(s) => s.material.clone(),
-            None => material_of(b.material, tier, spec.rarity, &biases, rng),
-        };
-
-        // Lines: the base's own stats, then affixes (or locked + affixes when seeded).
-        let mut lines: Vec<(String, f32, Vec<StatShare>)> = vec![];
-        let (n_pre, n_suf) = match seeded {
-            Some(s) => (s.prefixes, s.suffixes),
-            None => {
-                let opts = &r.affixes;
-                let o = opts[(rng.next_u64() % opts.len() as u64) as usize];
-                (o[0], o[1])
-            }
-        };
-        let affix_ids =
-            self.pick_affixes(spec, b.slot, sd.group, n_pre, n_suf, &biases, seeded, rng)?;
-        // Plain low-level gear (items.json `mundane`): damage or armour, no lines.
-        let plain = seeded.is_none()
-            && (spec.rarity == Rarity::Worn
-                || spec.rarity == Rarity::Common && spec.ilvl <= self.items.mundane.max_ilvl);
-        let minor =
-            seeded.is_none() && !plain && !b.implicit.is_empty() && rng.chance(r.minor_chance);
-        // Budget shares: implicit (or locked), an optional minor, the rest to affixes.
-        let (fixed_share, minor_share) = match seeded {
-            Some(_) => {
-                // Locked lines take the implicit share plus the affix slots the seeded item does not roll.
-                let normal = r.affixes.first().map(|o| o[0] + o[1]).unwrap_or(0).max(1) as f32;
-                let rolled = (n_pre + n_suf) as f32;
-                (
-                    r.implicit_share + (1.0 - r.implicit_share) * (1.0 - rolled / normal).max(0.0),
-                    0.0,
-                )
-            }
-            None if plain || b.implicit.is_empty() => (0.0, 0.0),
-            None if minor => (r.implicit_share - r.minor_share, r.minor_share),
-            None => (r.implicit_share, 0.0),
-        };
-        if let Some(s) = seeded {
-            lines.push(("locked".into(), budget * fixed_share, s.locked.clone()));
-        } else if fixed_share > 0.0 {
-            let opt = &b.implicit[(rng.next_u64() % b.implicit.len() as u64) as usize];
-            lines.push(("implicit".into(), budget * fixed_share, opt.clone()));
-        }
-        if minor {
-            if let Some(a) = self.pick_minor(spec, b.slot, sd.group, rng) {
-                lines.push(("minor".into(), budget * minor_share, a.stats.clone()));
-            }
-        }
-        let rest = budget * (1.0 - fixed_share - minor_share);
-        let weights: Vec<f32> = affix_ids.iter().map(|_| 0.85 + 0.3 * rng.f32()).collect();
-        let wsum: f32 = weights.iter().sum();
-        for (id, w) in affix_ids.iter().zip(&weights) {
-            let a = self.affix(id)?;
-            lines.push((id.clone(), rest * w / wsum, a.stats.clone()));
-        }
-
-        // Stat values.
-        let mut out_lines = vec![];
-        let mut stats: BTreeMap<ItemStat, f32> = BTreeMap::new();
-        for (src, points, shares) in &lines {
-            let mut ls = BTreeMap::new();
-            for s in shares {
-                let def = &self.items.stats[&s.stat];
-                let mut v = points * s.share / def.cost;
-                if s.stat.is_resist() {
-                    v *= 1.0 + tier.bonus.resist_pct;
-                }
-                if matches!(s.stat, ItemStat::CritPct | ItemStat::SpellCritPct) {
-                    v *= 1.0 + tier.bonus.crit_pct;
-                }
-                *ls.entry(s.stat).or_insert(0.0) += v;
-                *stats.entry(s.stat).or_insert(0.0) += v;
-            }
-            out_lines.push(Line {
-                source: src.clone(),
-                points: *points,
-                stats: ls,
-            });
-        }
-        for (k, v) in stats.iter_mut() {
-            let def = &self.items.stats[k];
-            if def.cap > 0.0 {
-                *v = v.min(def.cap);
-            }
-            let m = 10f32.powi(def.decimals as i32);
-            *v = (*v * m).round() / m;
-        }
-        stats.retain(|_, v| *v > 0.0);
-
-        // Armour, block, light, weapon.
-        let mut armor = 0.0;
-        if let Some(w) = b.armor_weight {
-            let mit = self.combat.armor_weights[w.key()];
-            armor = self.armor_for(mit, spec.ilvl as f32) * sd.armor * (1.0 + tier.bonus.armor_pct);
-        }
-        let mut block = 0.0;
-        if let Some(sh) = &b.shield {
-            let mit = self.combat.armor_weights["plate"];
-            armor = self.armor_for(mit, spec.ilvl as f32) * sh.armor * (1.0 + tier.bonus.armor_pct);
-            block = sh.block;
-        }
-        let light_radius = b.light.as_ref().map(|l| l.radius).unwrap_or(0.0)
-            + stats.get(&ItemStat::LightRadiusM).copied().unwrap_or(0.0);
-        let weapon = match &b.weapon {
-            None => None,
-            Some(w) => {
-                let hand =
-                    self.items.hand.get(&w.hand).ok_or_else(|| {
-                        LoadError(format!("items.json: hand has no `{}`", w.hand))
-                    })?;
-                let dps = self.items.weapon_dps.at(spec.ilvl as f32)
-                    * r.weapon
-                    * hand
-                    * (1.0 + tier.bonus.weapon_pct)
-                    * quality;
-                let avg = dps * w.delay;
-                let s = self.items.hit_spread;
-                Some(WeaponStats {
-                    dps: (dps * 10.0).round() / 10.0,
-                    delay: w.delay,
-                    min: (avg * (1.0 - s)).round(),
-                    max: (avg * (1.0 + s)).round(),
-                    damage_type: w.damage_type,
-                })
-            }
-        };
-
-        // Aspect.
-        let aspect = match seeded {
-            Some(s) => Some(s.signature.clone()),
-            None if rng.chance(r.aspect_chance(spec.ilvl)) => self.pick_aspect(b, &biases, rng),
-            None => None,
-        };
-
-        let magic = tier.magic || (spec.ilvl >= 15 && spec.rarity > Rarity::Common);
-        let name = match seeded {
-            Some(s) => {
-                let suf = affix_ids
-                    .iter()
-                    .filter_map(|id| self.affix(id).ok())
-                    .find(|a| self.affix_kind(a) == AffixKind::Suffix);
-                match suf {
-                    Some(a) => format!("{} {}", s.name, a.name),
-                    None => s.name.clone(),
-                }
-            }
-            None => self.item_name(b, &material, &affix_ids),
-        };
-        let required_level = self.required_level(spec.ilvl);
-        Ok(Item {
-            seed,
-            name,
-            base: b.id.clone(),
-            slot: b.slot,
-            rarity: spec.rarity,
-            ilvl: spec.ilvl,
-            required_level,
-            material,
-            magic,
-            quality: (quality * 1000.0).round() / 1000.0,
-            budget,
-            armor: armor.round(),
-            block,
-            light_radius,
-            weapon,
-            stats,
-            lines: out_lines,
-            affixes: affix_ids,
-            aspect,
-            socket: r.socket,
-            tempering: r.tempering
-                + if spec.crafted {
-                    q.crafted_extra_tempering
-                } else {
-                    0
-                },
-            weight: b.weight,
-            value: self.item_value(spec.ilvl, spec.rarity),
-            seeded: None,
-            conjured: false,
-        })
-    }
-
-    pub fn affix(&self, id: &str) -> Result<&AffixDef, LoadError> {
-        self.loot
-            .affixes
-            .iter()
-            .find(|a| a.id == id)
-            .ok_or_else(|| LoadError(format!("unknown affix `{id}`")))
-    }
-
-    fn affix_family(&self, a: &AffixDef) -> &AffixFamily {
-        self.loot
-            .affix_families
-            .iter()
-            .find(|f| f.id == a.family)
-            // Load validation: every affix names a known family.
-            .unwrap_or_else(|| panic!("affix `{}` has unknown family", a.id))
-    }
-
-    fn affix_kind(&self, a: &AffixDef) -> AffixKind {
-        self.affix_family(a).kind
-    }
-
-    fn affix_allowed(&self, a: &AffixDef, slot: Slot, group: SlotGroup, ilvl: u32) -> bool {
-        let slots = a
-            .slots
-            .as_ref()
-            .unwrap_or_else(|| &self.affix_family(a).slots);
-        a.min_ilvl <= ilvl
-            && slots.contains(&group)
-            && a.only.as_ref().is_none_or(|o| o.contains(&slot))
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    fn pick_affixes(
-        &self,
-        spec: &ItemSpec,
-        slot: Slot,
-        group: SlotGroup,
-        n_pre: u32,
-        n_suf: u32,
-        biases: &[&RegionDef],
-        seeded: Option<&SeededDef>,
-        rng: &mut Rng,
-    ) -> Result<Vec<String>, LoadError> {
-        let mut chosen: Vec<String> = vec![];
-        let mut families: Vec<String> = vec![];
-        for (kind, n) in [(AffixKind::Prefix, n_pre), (AffixKind::Suffix, n_suf)] {
-            for _ in 0..n {
-                let mut opts = vec![];
-                for a in &self.loot.affixes {
-                    let fam = self.affix_family(a);
-                    if fam.kind != kind
-                        || families.contains(&fam.id)
-                        || !self.affix_allowed(a, slot, group, spec.ilvl)
-                    {
-                        continue;
-                    }
-                    if let Some(s) = seeded {
-                        if !fam.tags.iter().any(|t| s.pool_tags.contains(t)) {
-                            continue;
-                        }
-                    }
-                    let mut w = a.weight * self.class_lean(spec, a);
-                    for bias in biases {
-                        w *= bias.affix_mult.get(&fam.id).copied().unwrap_or(1.0);
-                        w *= bias.affix_mult.get(&a.id).copied().unwrap_or(1.0);
-                    }
-                    opts.push((a, w));
-                }
-                let Some(i) = pick(rng, &opts) else { break };
-                families.push(opts[i].0.family.clone());
-                chosen.push(opts[i].0.id.clone());
-            }
-        }
-        Ok(chosen)
-    }
-
-    /// A Common's unnamed minor affix: any affix that fits the slot.
-    fn pick_minor(
-        &self,
-        spec: &ItemSpec,
-        slot: Slot,
-        group: SlotGroup,
-        rng: &mut Rng,
-    ) -> Option<&AffixDef> {
-        let opts: Vec<(&AffixDef, f32)> = self
-            .loot
-            .affixes
-            .iter()
-            .filter(|a| self.affix_allowed(a, slot, group, spec.ilvl))
-            .map(|a| (a, a.weight * self.class_lean(spec, a)))
-            .collect();
-        pick(rng, &opts).map(|i| opts[i].0)
-    }
-
-    fn pick_aspect(
-        &self,
-        base: &BaseDef,
-        biases: &[&RegionDef],
-        rng: &mut Rng,
-    ) -> Option<String> {
-        let opts: Vec<(&AspectDef, f32)> = self
-            .loot
-            .aspects
-            .iter()
-            .filter(|a| !a.signature && a.treasure_weight.is_none() && self.aspect_allowed(a, base))
-            .map(|a| (a, a.regional_weight(biases)))
-            .collect();
-        pick(rng, &opts).map(|i| opts[i].0.id.clone())
-    }
-
-    /// 06 §3.6 grammar (as settled in systems/LOOT.md): `[Prefix] [Material] [Base] [of Suffix]`,
-    /// Commons `[Material] [Base]`. Exquisite and Mythic show their aspect as a badge, not in the name.
-    fn item_name(&self, b: &BaseDef, material: &str, affixes: &[String]) -> String {
-        let mut pre = None;
-        let mut suf = None;
-        for id in affixes {
-            if let Ok(a) = self.affix(id) {
-                match self.affix_kind(a) {
-                    AffixKind::Prefix if pre.is_none() => pre = Some(a.name.as_str()),
-                    AffixKind::Suffix if suf.is_none() => suf = Some(a.name.as_str()),
-                    _ => {}
-                }
-            }
-        }
-        let mut parts = vec![];
-        if let Some(p) = pre {
-            parts.push(p);
-        }
-        if !material.is_empty() {
-            parts.push(material);
-        }
-        parts.push(&b.name);
-        if let Some(s) = suf {
-            parts.push(s);
-        }
-        parts.join(" ")
-    }
-
     /// Expected copper per kill from coin, trophies and selling the items
     /// (at `economy.sell_ratio`), for the wage check. Analytic, no rolling.
     pub fn expected_income_per_kill(&self, level: u32, rank: Rank, family: &str) -> f64 {
@@ -1129,26 +770,33 @@ impl Rules {
             .map_or(0.0, |purse| (f64::from(purse) * spread).max(1.0));
         let trophy =
             fam.trophy_chance as f64 * f64::from(coin_base * self.loot.trophy_value).max(1.0);
-        // The first levels drop Common only, more often (items.json `mundane`).
-        let mundane = level <= self.items.mundane.max_mob_level;
         let roll = self.equipment_roll(fam, rl, level, false);
         let n_items = f64::from(roll.chance) * f64::from(roll.count[0] + roll.count[1]) / 2.0;
-        // What one find of `least` or better is worth on average.
-        let find_value = |least: Rarity| {
-            let odds = if mundane { vec![(least, 1.0)] } else { self.find_odds(rank, least) };
-            let total: f64 = odds.iter().map(|(_, w)| f64::from(*w)).sum();
+        // What one find is worth on average by these odds, its plain ones worth `plain` Commons.
+        let find_value = |odds: &BTreeMap<Rarity, f32>, plain: f32| {
+            let total: f64 = odds.values().map(|w| f64::from(*w)).sum();
             odds.iter()
                 .map(|(r, w)| {
-                    let il = (level as i32 + self.items.rarities[r].ilvl_offset).clamp(1, 65) as u32;
-                    f64::from(*w) / total.max(1e-9) * self.item_value(il, *r) as f64
+                    let il = (level as i32 + self.items.rarities[r].ilvl_offset).clamp(1, self.items.ilvl_max as i32) as u32;
+                    let made = if *r == Rarity::Common { plain } else { 1.0 };
+                    f64::from(*w) / total.max(1e-9) * self.item_value(il, *r) as f64 * f64::from(made)
                 })
                 .sum::<f64>()
         };
-        let mut finds = n_items * find_value(Rarity::Common);
+        let plain: BTreeMap<Rarity, f32> = [(Rarity::Common, 1.0)].into();
+        // The first levels drop Common only, more often (items.json `mundane`).
+        let any = if level <= self.items.mundane.max_mob_level { &plain } else { &rl.rarity };
+        let masterwork = self.items.crafts.of(Craft::Masterwork).value;
+        let mut finds = n_items * find_value(any, self.craft_mean(&rl.craft, |c| c.value));
+        if roll.carry == Carry::Gear {
+            finds += f64::from(rl.masterworks) * find_value(&plain, masterwork);
+        }
         if rank == Rank::Veteran {
-            // One more, magic, when nothing it rolled was (`kill_drop`).
-            let common = if mundane { 1.0 } else { f64::from(rl.rarity[&Rarity::Common]) };
-            finds += (1.0 - n_items.min(1.0) * (1.0 - common)) * find_value(Rarity::Uncommon);
+            // One more, a good one, when nothing it rolled was (`kill_drop`).
+            let odds = &rl.craft;
+            let made = odds.get(&Craft::Masterwork).copied().unwrap_or(0.0) / odds.values().sum::<f32>();
+            let common = any[&Rarity::Common] * (1.0 - made);
+            finds += (1.0 - n_items.min(1.0) * f64::from(1.0 - common)) * find_value(&self.loot.good_finds.rarity, masterwork);
         }
         coin + (trophy + finds) * self.economy.sell_ratio as f64
     }
@@ -1199,20 +847,12 @@ fn class_loot_leans_its_affixes_to_the_class_but_still_rolls_others() {
                 lineage: None,
                 quality: None,
                 crafted: false,
+                craft: None,
                 class: class.map(str::to_string),
             };
             let item = rules.build_item(&spec, seed).unwrap();
             for id in &item.affixes {
-                let a = rules.affix(id).unwrap();
-                let w = &spec;
-                let lean = rules.class_lean(
-                    &ItemSpec {
-                        class: Some("warrior".into()),
-                        ..w.clone()
-                    },
-                    a,
-                );
-                sum += lean;
+                sum += rules.class_lean(Some("warrior"), rules.affix(id).unwrap());
                 n += 1.0;
             }
         }
@@ -1291,44 +931,77 @@ fn only_carriers_roll_full_gear_even_when_bonus_armour_and_bags_are_certain() {
     assert!(personal.items.is_empty() && personal.bags.is_empty());
 }
 
+/// Arnd, 2027-01-01: a simple magic item raises one thing, a plain one none, and an
+/// enchantment is never on an Uncommon and always there from Exquisite up. Every kind of
+/// thing that drops can be each of them at every level it may be found at.
+/// Watched red: `least` of the attributes 2 (a lantern of level 1 has nothing it can raise).
 #[test]
-fn ordinary_enchantments_grow_with_item_level_and_named_gear_keeps_its_signature() {
+fn a_magic_item_raises_one_thing_a_bonus_and_only_the_best_are_enchanted() {
     let rules = crate::test_rules();
-    let chance = |rarity: Rarity, level| rules.items.rarities[&rarity].aspect_chance(level);
-    for level in 1..=rules.items.ilvl_max {
-        for rarity in [Rarity::Worn, Rarity::Common, Rarity::Uncommon] {
-            assert_eq!(chance(rarity, level), 0.);
-        }
-        let rare = chance(Rarity::Rare, level);
-        let exquisite = chance(Rarity::Exquisite, level);
-        assert!(0. < rare && rare < exquisite && exquisite < 1.);
-        assert_eq!(chance(Rarity::Mythic, level), 1.);
-        if level > 1 {
-            assert!(rare > chance(Rarity::Rare, level - 1));
-            assert!(exquisite > chance(Rarity::Exquisite, level - 1));
-        }
-    }
-    for (level, rare, exquisite) in [(10, 0.05, 0.25), (60, 0.20, 0.75)] {
-        assert!((chance(Rarity::Rare, level) - rare).abs() < 0.0001);
-        assert!((chance(Rarity::Exquisite, level) - exquisite).abs() < 0.0001);
-    }
-    // Exercise the public assembler as well as the curve. A fixed recipe and
-    // fixed seeds catch a caller using the same chance at both ends.
-    let count = |ilvl| {
-        let spec = ItemSpec {
-            base: "staff".into(), rarity: Rarity::Exquisite, ilvl, region: None,
-            lineage: None, quality: None, crafted: false, class: None,
-        };
-        (0..64).filter(|&seed| {
-            let item = rules.loot(&LootSource::Exact(&spec), seed).unwrap().one().unwrap();
-            rules.item_aspect(&item).is_some()
-        }).count()
+    let bonuses = |r| match r {
+        Rarity::Worn | Rarity::Common => 0,
+        Rarity::Uncommon | Rarity::Exquisite => 1,
+        Rarity::Rare | Rarity::Mythic => 2,
     };
-    assert!(count(10) < 28 && count(60) > 36);
-    let id = "sailcloth_keepsake";
-    let item = rules.loot(&LootSource::Seeded { id }, 12).unwrap().one().unwrap();
-    let named = rules.loot.seeded_items.iter().find(|s| s.id == id).unwrap();
-    assert_eq!(rules.item_aspect(&item).unwrap().id, named.signature);
+    for (i, base) in rules.items.bases.iter().filter(|b| b.drops).enumerate() {
+        for (rarity, ilvl) in RARITIES.iter().flat_map(|r| [1, 2, 4, 9, 17, 33, 48, 65].map(|l| (*r, l))) {
+            let spec = ItemSpec {
+                base: base.id.clone(), rarity, ilvl, region: None, lineage: None,
+                quality: None, crafted: false, craft: None, class: None,
+            };
+            let item = rules.build_item(&spec, i as u64 * 31 + u64::from(ilvl)).unwrap();
+            assert_eq!(item.stats.len(), bonuses(rarity), "{item:?}");
+            assert!(item.lines.iter().all(|l| l.stats.len() == 1));
+            assert_eq!(rules.item_aspect(&item).is_some(), rarity >= Rarity::Exquisite, "{item:?}");
+        }
+    }
+    for named in &rules.loot.seeded_items {
+        let item = rules.roll_seeded(&named.id, 12).unwrap();
+        assert!(item.stats.keys().eq(named.raises.iter().collect::<std::collections::BTreeSet<_>>()), "{}", named.id);
+        assert_eq!(rules.item_aspect(&item).unwrap().id, named.signature);
+    }
+}
+
+/// The best damage and armour come from craft, not from magic.
+#[test]
+fn a_plain_masterwork_outdoes_a_magic_piece_in_damage_and_armour() {
+    let rules = crate::test_rules();
+    let made = |base: &str, rarity, craft| {
+        let spec = ItemSpec {
+            base: base.into(), rarity, ilvl: 20, region: None, lineage: None,
+            quality: Some(1.0), crafted: false, craft, class: None,
+        };
+        rules.build_item(&spec, 3).unwrap()
+    };
+    let plain = made("plate_chest", Rarity::Common, None);
+    let master = made("plate_chest", Rarity::Common, Some(Craft::Masterwork));
+    let exquisite = made("plate_chest", Rarity::Exquisite, Some(Craft::Crude));
+    assert!(plain.armor < exquisite.armor && exquisite.armor < master.armor);
+    assert!(master.name.starts_with("Masterwork ") && master.stats.is_empty());
+    assert!(master.value > plain.value && rules.item_worth(&master) > rules.item_worth(&plain));
+    let dps = |r, c| made("longsword_1h", r, c).weapon.unwrap().dps;
+    assert!(dps(Rarity::Common, Some(Craft::Masterwork)) > 1.15 * dps(Rarity::Rare, None));
+    // What a thing does by itself grows with it too.
+    let power = |i: &Item| rules.item_property(i)[&ItemStat::SpellPower];
+    assert!(power(&made("staff", Rarity::Common, Some(Craft::Masterwork))) > power(&made("staff", Rarity::Common, None)));
+}
+
+/// Watched red: the magic share of a Standard's finds as it was before 2027-01-01 (one in 40).
+#[test]
+fn an_ordinary_foe_leaves_magic_about_once_in_a_hundred_kills() {
+    let rules = crate::test_rules();
+    let rl = &rules.loot.ranks[&Rank::Standard];
+    let per_kill = rl.item_chance * (1.0 - rl.rarity[&Rarity::Common]);
+    assert!((0.008..0.012).contains(&per_kill), "{per_kill}");
+    let good = &rules.loot.good_finds.rarity;
+    assert!((0.28..0.38).contains(&(1.0 - good[&Rarity::Common] / good.values().sum::<f32>())));
+    // A boss: one magic piece and one plain masterwork, whoever loots it.
+    let ctx = DropContext::new(20, Rank::Boss, "humanoid");
+    for seed in 0..20 {
+        let items = rules.kill_drop(&ctx, seed).unwrap().items;
+        let plain: Vec<&Item> = items.iter().filter(|i| i.rarity == Rarity::Common).collect();
+        assert!(items.len() == 2 && plain.len() == 1 && plain[0].craft == Craft::Masterwork, "{items:?}");
+    }
 }
 
 #[test]

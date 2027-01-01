@@ -626,17 +626,17 @@ Every generated item rolls a **Material Tier** matching its `iLvl` (biased by co
 
 Every Loom-Forged item rolls one of **five canonical rarity tiers**, strictly adhering to **Chapter 05 §4.7.3's grounded PBR & HDR glow budgets**:
 
-| Rarity Tier | UI Nameplate Color | Stat Budget Scalar | Prefix + Suffix Slots | Behavioral Aspect Slots | Typical Drop Source | Strict Visual & Emissive Shader Budget (Ch. 05 §4.7.3) |
+| Rarity Tier | UI Nameplate Color | Stat Budget Scalar | Bonuses, one stat each | Behavioral Aspect Slots | Typical Drop Source | Strict Visual & Emissive Shader Budget (Ch. 05 §4.7.3) |
 | :--- | :--- | :---: | :---: | :---: | :--- | :--- |
-| **1. Common** | Ash-White `#D8D4CC` | `1.00×` | `0–1` *(minor)* | `0` | Frontier vendors, trash mobs, basic crafting | **Tier 1 (`0.0` emissive, 0 particles):** Honest iron, gambeson, oiled leather, mud/soot wear. |
-| **2. Uncommon** | Moss-Green `#6FB56E` | `1.14×` | `1 Prefix + 1 Suffix` *(2)* | `0` | Standard mobs, dungeon trash, artisan craft | **Tier 1 (`0.0` emissive, 0 particles):** Cleaner steel, dyed trims, embossed leather, polished bronze fittings. |
-| **3. Rare** | Spire-Blue `#5D9CEC` | `1.28×` | `2 + 1` or `1 + 2` *(3)* | `0–1` *(35% chance)* | Veterans, dungeon chests, named camps, masterwork craft | **Tier 2 (`0.0–0.15×` pre-bloom sheen):** Fluted high-carbon steel, inlaid silver scrollwork, quiet pre-bloom sheen strictly on etched runes or mounted gems; **0 particle trails**. |
-| **4. Exquisite** | Amethyst-Gold `#B37FEB` | `1.42×` | `2 Prefix + 2 Suffix` *(4)* | **`1` Guaranteed** | Dungeon Bosses, rare named spawns, Loom-Reforged masterworks | **Tier 3 (`≤ 1.2×` HDR cap, max `12–20` micro-particles/sec):** Bespoke sculpted silhouettes (dragon-scale pauldrons, carved obsidian helms); subtle frost vapor, cooling ember cracks inside dark iron, or quiet planar refraction in blade fullers. |
-| **5. Mythic *(Star-Forged)*** | Solar-Amber `#E6A832` | `1.58×` | `2 Prefix + 2 Suffix` + `1 Signature` *(5)* | **`1` Signature Lore Aspect + `1` Loom-Socket** | Apex Sovereigns (*Torvald*, *Vaelryx*, *Malveron*), Outer Veils, **14 Soulbound Class Epic Relics** | **Tier 4 (`≤ 1.8×` HDR bloom ceiling, local GI `radius ≤ 2.5 m`):** Iconic star-forged Damascus, seasonal budding heartwood, or fractured lunar crystal. Strictly **physical & diegetic** micro-VFX (orbiting Star-Ash flecks, real heat-shimmer, soft `2600K`/`6800K` gauntlet light)—never blows out faces or telegraphs. |
+| **1. Common** | Ash-White `#D8D4CC` | `1.00×` | none; *fine* and *masterwork* pieces have the best damage and armour | `0` | Frontier vendors, trash mobs, basic crafting | **Tier 1 (`0.0` emissive, 0 particles):** Honest iron, gambeson, oiled leather, mud/soot wear. |
+| **2. Uncommon** | Moss-Green `#6FB56E` | `1.14×` | `1` | `0` | Standard mobs, dungeon trash, artisan craft | **Tier 1 (`0.0` emissive, 0 particles):** Cleaner steel, dyed trims, embossed leather, polished bronze fittings. |
+| **3. Rare** | Spire-Blue `#5D9CEC` | `1.28×` | `2` | `0` | Veterans, dungeon chests, named camps, masterwork craft | **Tier 2 (`0.0–0.15×` pre-bloom sheen):** Fluted high-carbon steel, inlaid silver scrollwork, quiet pre-bloom sheen strictly on etched runes or mounted gems; **0 particle trails**. |
+| **4. Exquisite** | Amethyst-Gold `#B37FEB` | `1.42×` | `1`, a big one | **`1` Guaranteed** | Dungeon Bosses, rare named spawns, Loom-Reforged masterworks | **Tier 3 (`≤ 1.2×` HDR cap, max `12–20` micro-particles/sec):** Bespoke sculpted silhouettes (dragon-scale pauldrons, carved obsidian helms); subtle frost vapor, cooling ember cracks inside dark iron, or quiet planar refraction in blade fullers. |
+| **5. Mythic *(Star-Forged)*** | Solar-Amber `#E6A832` | `1.58×` | `2` | **`1` Signature Lore Aspect + `1` Loom-Socket** | Apex Sovereigns (*Torvald*, *Vaelryx*, *Malveron*), Outer Veils, **14 Soulbound Class Epic Relics** | **Tier 4 (`≤ 1.8×` HDR bloom ceiling, local GI `radius ≤ 2.5 m`):** Iconic star-forged Damascus, seasonal budding heartwood, or fractured lunar crystal. Strictly **physical & diegetic** micro-VFX (orbiting Star-Ash flecks, real heat-shimmer, soft `2600K`/`6800K` gauntlet light)—never blows out faces or telegraphs. |
 
 > **Stat Budget Allocation Formula:** `ItemPowerBudget(iLvl, Rarity) = round((12 + 2.65 * iLvl + 0.032 * iLvl^2) * RarityScalar * SlotWeight)`. Every Prefix and Suffix draws deterministically from this shared budget so an Exquisite `iLvl 35` chestplate can never accidentally roll weaker than an Uncommon `iLvl 38` drop, while still allowing exciting high/low roll spreads (`0.92×` to `1.08×` craft-quality variance).
 >
-> **Data (0.009):** `data/items.json` and `data/loot.json` own these numbers; see `systems/LOOT.md`. Dropped items roll craft quality `0.96×–1.04×`, artisan shells `1.04×–1.08×`; with those ranges the Exquisite-35-vs-Uncommon-38 promise holds from iLvl 35 up (pinned), while below 35 three levels outweigh a rarity step on purpose. Seeded Mythics count their two locked lore lines as the fixed prefix and suffix, so "2 Prefix + 2 Suffix + 1 Signature" and §3.7's "2 procedural secondary affixes" describe the same item.
+> **Data (0.009):** `data/items.json` and `data/loot.json` own these numbers; see `systems/LOOT.md`. Dropped items roll craft quality `0.96×–1.04×`, artisan shells `1.04×–1.08×`; with those ranges the Exquisite-35-vs-Uncommon-38 promise holds from iLvl 35 up (pinned), while below 35 three levels outweigh a rarity step on purpose. **Craft and magic are two things** (Arnd, 2027-01-01): a plain masterwork has the best damage and armour, a magic piece raises one thing one can feel, and enchantments are rare.
 
 ---
 
@@ -657,14 +657,14 @@ Every Loom-Forged item rolls one of **five canonical rarity tiers**, strictly ad
 
 | Suffix Family | Example Suffix Tokens | Secondary Stat Payload |
 | :--- | :--- | :--- |
-| **Dual Attributes** | *of the Bear (`STR`), of the Lynx (`CUN`), of the Owl (`RES`), of the Wolf and the Boar (`STR/CUN`), of the Stag (`STR/RES`), of the Raven and the Sovereign (`CUN/RES`)* | Pure or paired primary attributes for clean class itemization |
+| **Dual Attributes** | *of the Bear (`STR`), of the Lynx (`CUN`), of the Owl (`RES`), of the Wolf and the Boar (`STR/CUN`), of the Stag (`STR/RES`), of the Raven and the Sovereign (`CUN/RES`)* | One primary attribute, health or power |
 | **Elemental & Planar Wards** | *of the Hearth (`Fire Res`), of the Glacier (`Cold Res`), of Silver-Moss (`Disease/Blight Res`), of Venom-Ward (`Poison Res`), of the Mirror (`Arcane Res`), of Dusk-Guard (`Shadow Res`)* | High targeted Resistance (`+12` to `+48` by `iLvl`)—essential for preparing solo/small-group dungeon pushes! |
 | **Sustain & Recovery** | *of Renewal, of the Campfire, of Clarity, of Second Wind* | In-combat HP/Mana/Endurance Regen, `+10%` Bandage/Potion efficacy |
 | **Tactical Edge** | *of Keen Sight, of Silent Steps, of the Tracker, of Haste* | Night-vision radius, Stealth margin, Movement Speed (`+3–8%`), Interrupt bonus |
 
 ### C. Procedural Behavioral Aspects (Build-Defining Procs)
 
-Rare and Exquisite gear becomes more likely to carry an enchantment as item level rises. Mythic gear, named rewards and hidden treasure always carry one. The rarity curves live in `data/items.json`. These **Behavioral Aspects** are tactile combat behaviors gated by fair **Internal Cooldowns (`ICD`)** so they spark thrilling build synergies without breaking math:
+Exquisite and Mythic gear always carries an enchantment, Uncommon and Rare gear never. Named rewards may have one of their own, and the great chest at a dungeon's end always holds one. These **Behavioral Aspects** are tactile combat behaviors gated by fair **Internal Cooldowns (`ICD`)** so they spark thrilling build synergies without breaking math:
 
 | Aspect Name | Category | Tradition / Biome Affinity | Mechanical Effect (`ICD` Gated) |
 | :--- | :--- | :--- | :--- |

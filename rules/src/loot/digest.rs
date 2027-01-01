@@ -39,6 +39,17 @@ fn key<T: std::fmt::Debug>(v: T) -> String {
     out
 }
 
+/// Like [`odds`], where a plain find is always a masterwork.
+fn good_odds(map: &std::collections::BTreeMap<Rarity, f32>) -> String {
+    odds(map).replacen(rarity_name(Rarity::Common), "plain masterwork", 1)
+}
+
+fn craft_odds(map: &super::CraftOdds) -> String {
+    let total: f32 = map.values().sum();
+    let parts = map.iter().filter(|(_, w)| **w > 0.0).map(|(c, w)| format!("{} {}", key(c), pct(w / total)));
+    parts.collect::<Vec<_>>().join(", ")
+}
+
 fn odds(map: &std::collections::BTreeMap<Rarity, f32>) -> String {
     let total: f32 = map.values().sum();
     let parts: Vec<String> = RARITIES
@@ -107,6 +118,7 @@ impl Rules {
         json!({
             "name": i.name,
             "rarity": rarity_name(i.rarity),
+            "craft": key(i.craft),
             "ilvl": i.ilvl,
             "required": i.required_level,
             "base": base,
@@ -148,15 +160,16 @@ impl Rules {
                 format!("Coin: the level curve × the rank's coin factor × its purse share, spread {:.2}–{:.2}. Families without coin (beasts) carry none.", self.loot.coin_spread[0], self.loot.coin_spread[1]),
                 format!("Trophy: the mob family's chance (a pelt, a fang), worth {}× its coin curve.", self.loot.trophy_value),
                 format!("Items: what the family carries decides it. Gear carriers drop items with the rank's chance (a Standard mob {} of kills); keepsake carriers drop one small ring or trinket {} of kills; others nothing.", pct(std.item_chance), pct(self.loot.keepsake_chance)),
-                format!("Rarity from the rank's table (Standard: {}). Inside a dungeon each item has {} to step up one rarity.", odds(&std.rarity), pct(self.loot.dungeon.upgrade_chance)),
-                format!("Mobs up to level {} drop only Commons, {}× as often. Commons up to item level {} carry no stat lines at all.", plain.max_mob_level, plain.item_mult, plain.max_ilvl),
+                format!("Rarity from the rank's table (Standard: {}). A plain find is made as the rank's other table says (Standard: {}). Inside a dungeon each item has {} to be one step better: a plain one better made, a magic one of the next rarity.", odds(&std.rarity), craft_odds(&std.craft), pct(self.loot.dungeon.upgrade_chance)),
+                format!("Mobs up to level {} drop only plain things, {}× as often.", plain.max_mob_level, plain.item_mult),
                 format!("Item level: mob level + the rarity's offset + a roll of {:+}..{:+}, kept within 1..{}.", self.items.ilvl_roll[0], self.items.ilvl_roll[1], self.items.ilvl_max),
                 format!("Base: {} of drops pick from bases the looter's class can use in its own armour weight (their affixes lean to the class's stats, never below {} of their weight); the rest is anything that drops.", pct(self.loot.usable_bias), pct(self.loot.class_affix_floor)),
                 format!("Early weapons: from mob level {} to {}, a weapon for a known class is of its own fighting style and primary skill, wearable at the mob's level.", self.character.start.level + 1, self.items.starter_weapon_through),
                 "Bonus armour: start-town mobs with a gear chance (bestiary `gear_chance`) add one plain piece of the looter's armour weight; a guaranteed lair cache always holds at least one piece.".into(),
                 format!("Named rewards: a boss with a seeded pool gives one named item on each character's first kill ({}), then {} of kills; Sovereigns {} of kills. On top of the normal drops.", pct(s.boss_first_kill), pct(s.boss_repeat), pct(s.sovereign)),
-                format!("A veteran rolls at Veteran rank and leaves a keepsake named for it (\"{}\"): {}, a base of its name style that the looter can use.", self.veterans.keepsake.name, odds(&self.veterans.keepsake.rarity)),
-                "Every other mob of Veteran rank leaves at least one Uncommon or better too, even at level 1: when nothing it rolled is magic, one more item from the rank's own table without its Commons.".into(),
+                format!("A boss of a kind that carries gear leaves {} plain masterwork beside its magic find, a Sovereign {}.", self.loot.ranks[&Rank::Boss].masterworks, self.loot.ranks[&Rank::Sovereign].masterworks),
+                format!("A veteran rolls at Veteran rank and leaves a keepsake named for it (\"{}\"): {}, a base of its name style that the looter can use.", self.veterans.keepsake.name, good_odds(&self.loot.good_finds.rarity)),
+                "Every other mob of Veteran rank leaves something good too, by the same odds, when nothing it rolled is magic or a masterwork.".into(),
                 format!("Augment runes: a Minion leaves one in {} of kills, Standard {}, Veteran {}, Boss {}, Sovereign {}, and a Sovereign's comes with a second {} of the time. The foe's level sets the rune level (1 to {}, one for every {} levels): the lowest has {} of the strength, the highest all of it.", rune(Rank::Minion), rune(Rank::Standard), rune(Rank::Veteran), rune(Rank::Boss), rune(Rank::Sovereign), pct(runes.second_chance.get(&Rank::Sovereign).copied().unwrap_or(0.0)), self.top_rune_level(), runes.level_span, pct(runes.level_strength[0])),
                 "Augment runes and bags come on their own random streams, so they never change the rest of the drop.".into(),
             ],
@@ -173,6 +186,7 @@ impl Rules {
                     &LootSource::Treasure {
                         level: 12,
                         region: "veridia",
+                        great: seed == 2,
                     },
                     seed,
                 )?
@@ -185,11 +199,10 @@ impl Rules {
             title: "Treasure chests",
             when: "A discovery chest in a delve, a camp, a sheltered passage or a habitat pocket is opened. Each chest is claimed once per world.".into(),
             steps: vec![
-                "Every chest holds at least one genuinely enchanted item, even at level 1.".into(),
-                "The enchantment (aspect) is chosen first, from the treasure aspects by weight × the region's bias, so more sword models never dilute boots.".into(),
-                "Then a base that enchantment fits (its slots, exact slots and item kinds).".into(),
-                format!("Rarity: {}. Item level: the site's level.", odds(&self.loot.treasure_rarity)),
-                "The usual budget, material, affixes and Magic tag follow; only the enchantment replaces the usual aspect roll.".into(),
+                format!("A chest always holds one good thing: {}.", good_odds(&self.loot.treasure.chest)),
+                format!("The great chest at a dungeon's end: {}.", good_odds(&self.loot.treasure.great)),
+                "From Exquisite up it is enchanted. That enchantment is chosen first, from the treasure enchantments by weight × the region's bias, then a base it fits, so more sword models never dilute boots.".into(),
+                "Item level: the site's level. Budget, material and bonuses are the usual ones.".into(),
             ],
             code: "rules/src/loot/treasure.rs",
             samples: treasure,
@@ -201,8 +214,7 @@ impl Rules {
             title: "Named items",
             when: "A boss's named reward, a relic stage, the Library's pages and the cheat menu all make the same named item.".into(),
             steps: vec![
-                "Fixed name, base, rarity, item level, material, signature enchantment and locked stat lines.".into(),
-                "It rolls only the affixes its rarity leaves free, from affix families with its pool tags.".into(),
+                "Fixed name, base, rarity, item level, material, enchantment, and the one stat (two on a Mythic) it raises with its whole budget.".into(),
             ],
             code: "rules/src/loot.rs (roll_seeded)",
             samples: vec![],
@@ -229,8 +241,8 @@ impl Rules {
             when: "A mob that uses weapons comes into the world. What it holds is what lies in its loot, for every player in the party.".into(),
             steps: vec![
                 format!("Its kin says how many are armed at all (skeletons {}) and with what; the rest fight with bare hands.", pct(arms.kins.get("bones").map_or(1.0, |k| k.armed))),
-                format!("Most weapons are Worn: {} of a Common's damage, {} of its price, no stat lines. By level they are {}.", pct(worn.weapon), pct(worn.value), names.join(", ")),
-                format!("With {} of its rank's item chance it is a proper find instead, with the rank's rarities. Its other finds are that much rarer.", pct(arms.share)),
+                format!("Most weapons are Worn: {} of an ordinary one's damage, {} of its price. By level they are {}.", pct(self.craft_mult(worn.craft)), pct(worn.value), names.join(", ")),
+                format!("With {} of its rank's item chance it is a proper find instead, with the rank's odds. Its other finds are that much rarer.", pct(arms.share)),
                 "Veterans and bosses never carry Worn weapons.".into(),
             ],
             code: "rules/src/loot/carried.rs",
@@ -258,8 +270,8 @@ impl Rules {
             title: "Vendors",
             when: "Each Solvanic day a vendor lays out its trade's wares; the same vendor on the same day shows every player the same table.".into(),
             steps: vec![
-                "Plain wares: the trade's count of Common pieces of its item kinds, at item levels spread across the market's level band, cheapest first, no two alike.".into(),
-                format!("In a capital a Loom-Forged trade adds {} pieces: {}, with the Veridian bias, at a random level of the band, priced ×{}.", v.procedural_stock, odds(&v.procedural_rarity), v.procedural_price_mult),
+                format!("Plain wares: the trade's count of Common pieces of its item kinds ({}), at item levels spread across the market's level band, cheapest first, no two alike.", craft_odds(&v.ware_craft)),
+                format!("In a capital a Loom-Forged trade adds {} pieces: {}, with the Veridian bias, at a random level of the band, priced ×{}.", v.procedural_stock, good_odds(&v.procedural_rarity), v.procedural_price_mult),
                 "Now and then one augment rune, and the plain vendor bag for trades that sell bags.".into(),
             ],
             code: "rules/src/loot/vendor.rs (the piece), rules/src/trade.rs (the table)",
@@ -276,8 +288,9 @@ impl Rules {
         .map_err(|e| LoadError(format!("sample quest: {e}")))?;
         let tiers: Vec<String> = (self.quests.rewards.item.iter())
             .map(|(size, r)| match r {
-                crate::world_rules::ItemReward::Roll { choice, rarity } => {
-                    format!("{size}: a choice of {choice}, {}", rarity_name(*rarity))
+                crate::world_rules::ItemReward::Roll { choice, rarity, craft } => {
+                    let made = craft.map_or(String::new(), |c| format!(" ({})", key(c)));
+                    format!("{size}: a choice of {choice}, {}{made}", rarity_name(*rarity))
                 }
                 crate::world_rules::ItemReward::Text(t) => format!("{size}: {t}"),
             })
@@ -343,7 +356,7 @@ impl Rules {
                 id: "kit",
                 title: "Full kits (tests)",
                 when: "Test characters and the pin that keeps worn gear in step with the combat model.".into(),
-                steps: vec!["One piece for every paperdoll slot the class can fill, at one item level and rarity.".into()],
+                steps: vec![format!("One piece for every paperdoll slot the class can fill, as a character usually wears them: of an Uncommon kit {} are Uncommon, the rest plain.", pct(self.items.kits.magic[&Rarity::Uncommon]))],
                 code: "rules/src/loot/kits.rs (roll_kit)",
                 samples: vec![],
             },
@@ -359,15 +372,16 @@ impl Rules {
             format!("Budget = ({} + {}·iLvl + {}·iLvl²) × rarity budget × slot share × quality.", b.a, b.b, b.c),
             format!("Quality rolls {:.2}–{:.2} on drops and {:.2}–{:.2} on crafted shells (which also get {} more tempering charges).", q.drop[0], q.drop[1], q.crafted[0], q.crafted[1], q.crafted_extra_tempering),
             "Material: the tier's own name for the base's material, or one of the region's materials of that tier.".to_string(),
-            "Lines: the base's own (implicit) stats take the rarity's implicit share of the budget; the affixes split the rest. A Common may roll one unnamed minor affix instead.".to_string(),
-            "Affixes: the rarity's number of prefixes and suffixes, each from a different family, allowed for the slot and item level, weighted by the region's bias and the looter's class.".to_string(),
-            "A stat line's value = budget points × its share ÷ the stat's cost, then the tier's resist and crit bonus, capped and rounded.".to_string(),
+            "Bonuses: each affix raises one stat. Uncommon and Exquisite have one, with the whole budget; Rare and Mythic two, which share it. A plain piece has none.".to_string(),
+            "Affixes: allowed for the slot and item level, big enough to feel and not over the stat's cap, weighted by the region's bias and the looter's class.".to_string(),
+            "A bonus = budget points ÷ the stat's cost, then the tier's resist and crit bonus, capped and rounded.".to_string(),
+            format!("Craft: a fine piece has {} of an ordinary one's damage, armour, block and light, a masterwork {}. Exquisite pieces are finely made, Mythic ones masterworks, the rest ordinary.", pct(self.craft_mult(super::Craft::Fine)), pct(self.craft_mult(super::Craft::Masterwork))),
             "Armour comes from the armour weight's mitigation at that item level × the slot's armour share × the tier bonus. Shields add block.".to_string(),
-            format!("Weapon DPS = ({} + {}·iLvl) × rarity weapon factor × hands × tier bonus × quality; hits spread ±{} around DPS × delay.", d.a, d.b, pct(self.items.hit_spread)),
-            "Aspect (enchantment): chance by item level and rarity, from aspects that fit the base, weighted by the region's bias.".to_string(),
-            "Magic tag: tiers that are magic, or any non-Common from item level 15.".to_string(),
-            format!("Required level = item level {:+} (at most {}). Name: [Prefix] [Material] [Base] [of Suffix].", rl.offset, rl.max),
-            format!("When worn, every base's own property adds {} of a Common's slot budget.", pct(self.items.property_share)),
+            format!("Weapon DPS = ({} + {}·iLvl) × hands × tier bonus × quality × craft; hits spread ±{} around DPS × delay.", d.a, d.b, pct(self.items.hit_spread)),
+            "Enchantment: always on Exquisite and Mythic, never on the rest (some named items apart), from those that fit the base, weighted by the region's bias.".to_string(),
+            "Magic tag: tiers that are magic, or any non-Common or well made piece from item level 15.".to_string(),
+            format!("Required level = item level {:+} (at most {}). Name: [Craft or Prefix] [Material] [Base] [of Suffix].", rl.offset, rl.max),
+            "When worn, every base's own property adds its share of a Common's slot budget, × craft.".to_string(),
         ])
     }
 
@@ -378,10 +392,9 @@ impl Rules {
                 .filter_map(|r| self.items.rarities.get(r).map(|d| (r, d)))
                 .map(|(r, d)| {
                     json!({
-                        "rarity": rarity_name(*r), "budget": d.budget, "weapon": d.weapon,
-                        "ilvl_offset": d.ilvl_offset, "implicit_share": d.implicit_share,
-                        "affixes": d.affixes, "minor_chance": d.minor_chance,
-                        "aspect_chance": ([10, 30, 60].map(|l| pct(d.aspect_chance(l)))), "socket": d.socket,
+                        "rarity": rarity_name(*r), "budget": d.budget, "craft": key(d.craft),
+                        "ilvl_offset": d.ilvl_offset, "affixes": d.affixes,
+                        "enchanted": d.enchanted, "socket": d.socket,
                         "value": d.value, "tempering": d.tempering,
                     })
                 })
@@ -407,6 +420,7 @@ impl Rules {
                     json!({
                         "rank": key(r), "item_chance": l.item_chance, "items": l.items,
                         "coin": l.coin, "purse_share": l.purse_share, "rarity": rarity,
+                        "masterworks": l.masterworks, "craft": craft_odds(&l.craft),
                         "bag_chance": self.loot.bags.drop_chance.get(r).copied().unwrap_or(0.0),
                     })
                 })
@@ -489,7 +503,7 @@ impl Rules {
                         .map(|a| {
                             json!({
                                 "name": a.name, "min_ilvl": a.min_ilvl, "weight": a.weight,
-                                "stats": a.stats.iter().map(|s| json!([stat_name(&s.stat), s.share])).collect::<Vec<_>>(),
+                                "stat": stat_name(&a.stat),
                             })
                         })
                         .collect();

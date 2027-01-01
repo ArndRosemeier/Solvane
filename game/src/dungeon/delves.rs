@@ -466,7 +466,7 @@ impl FixtureRule {
             FixtureRule::Chest { id, at } => Mechanism::treasure(id, *at, "Open chest"),
             FixtureRule::Moths { id, at } => Mechanism::hidden(id, *at, Hides::Web, "Scare the moths up", "Moths"),
             FixtureRule::Hidden { id, at, is, label, name } => Mechanism::hidden(id, *at, *is, label, name),
-            FixtureRule::Reliquary { id, at } => Mechanism::treasure(id, *at, "Open reliquary"),
+            FixtureRule::Reliquary { id, at } => Mechanism::great_treasure(id, *at, "Open reliquary"),
         }
     }
 }

@@ -618,7 +618,7 @@ impl Inventory {
         worn(index).is_none_or(|old| old.slot == item.slot)
             && PAPERDOLL.iter().enumerate().any(|(i, slot)| {
                 *slot == PAPERDOLL[index as usize]
-                    && item.budget > 1.02 * worn(i as u8).map_or(0.0, |old| old.budget)
+                    && rules.item_worth(item) > 1.02 * worn(i as u8).map_or(0.0, |old| rules.item_worth(old))
             })
     }
 

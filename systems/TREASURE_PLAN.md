@@ -37,7 +37,9 @@ of where they have been.
 
 - An interesting place can hold treasure. Most treasure is guarded by nearby inhabitants.
   Sometimes observation or a difficult approach is enough. Leave some places empty.
-- **Every treasure chest awards at least one genuinely enchanted item, even at level 1.**
+- **Every treasure chest holds something good, even at level 1** (Arnd, 2027-01-01, in place of
+  "always enchanted"): a plain masterwork or a magic piece, enchanted about one time in five. The
+  great chest at a dungeon's end is always enchanted.
   Keep ordinary early creature drops and the safety of starter hunts intact.
 - One shared effects format and execution path supports any number of composable effects.
   Equipment supplies passives and automatic responses. A spell, augment, creature,
@@ -210,14 +212,10 @@ starter-level safety. A reduced density setting may remove guards without moving
 A hidden cache should remain discoverable without a particular item. Use tracks, bones,
 discarded gear or damaged scenery to suggest what happened without needing a quest marker.
 
-**Reward contract.** For every treasure chest, including existing treasure fixtures, reserve
-one guaranteed enchanted equipment roll before extras. A reasonable initial floor is
-Uncommon with at least one functional magical benefit. Validate the benefit explicitly.
-The existing `Item.magic` flag governs Magic/Silver hits and tier rules. Neither that flag,
-an attractive dye nor a rarity label alone fulfils the guarantee. Preserve quest goods,
-keys and scripted rewards. Audit which existing containers are treasure and which serve
-only as storage or progression fixtures. Provide a deterministic level-appropriate fallback
-if filtering exhausts the pool. Leave ordinary creature drop odds alone.
+**Reward contract.** Every treasure chest, including existing treasure fixtures, holds one good
+piece by the odds of `loot.json` → `treasure` (`chest`, or `great` for the one at a dungeon's end).
+The existing `Item.magic` flag governs Magic/Silver hits and tier rules; neither it nor an
+attractive dye makes a piece magic. Preserve quest goods, keys and scripted rewards.
 
 **Claim contract.** Extend [the host cache interaction](../game/src/host_mechanisms.rs)
 from its single reward where needed. Keep `Intent::Interact`, reach and obstruction checks

@@ -573,24 +573,16 @@ impl Rules {
         if !it.rarities.contains_key(&Rarity::Worn) {
             return err("items.json: rarities has no Worn");
         }
-        for (&rarity, def) in &it.rarities {
-            if (1..=it.ilvl_max).any(|l| !(0.0..=1.0).contains(&def.aspect_chance(l))) {
-                return err(format!("items.json: invalid enchantment chance for {rarity:?}"));
-            }
+        if it.kits.magic.len() != it.rarities.len() || it.kits.magic.values().any(|m| !(0.0..=1.0).contains(m)) {
+            return err("items.json: kits.magic needs a share in 0..1 for every rarity");
         }
+        self.validate_crafts()?;
         for r in crate::loot::RARITIES {
             let Some(d) = it.rarities.get(&r) else {
                 return err(format!("items.json: rarities has no {r:?}"));
             };
-            if d.affixes.is_empty() || !(0.0..=1.0).contains(&d.implicit_share) {
-                return err(format!(
-                    "items.json: rarity {r:?} needs affix options and an implicit_share in 0..1"
-                ));
-            }
-            if d.minor_share > d.implicit_share {
-                return err(format!(
-                    "items.json: rarity {r:?} minor_share is larger than implicit_share"
-                ));
+            if d.affixes.is_empty() {
+                return err(format!("items.json: rarity {r:?} needs affix options"));
             }
             for (name, m) in [
                 ("tack.speed_pct", it.tack.speed_pct.contains_key(&r)),
@@ -638,11 +630,12 @@ impl Rules {
                 return err(format!("{what}: duplicate id"));
             }
             kinds.insert(b.kind.as_str());
-            for opt in &b.implicit {
-                self.validate_shares(&what, opt)?;
-            }
             if !b.property.is_empty() {
-                self.validate_shares(&format!("{what} property"), &b.property)?;
+                let share: f32 = b.property.iter().map(|s| s.share).sum();
+                if !(share > 0.0 && share < 1.001) {
+                    return err(format!("{what}: property shares add up to {share}, not to 1 or less"));
+                }
+                self.validate_stats(&what, b.property.iter().map(|s| s.stat))?;
                 if b.property.iter().any(|s| s.stat.is_attribute()) {
                     return err(format!(
                         "{what}: a property is what the thing does, never a plain attribute"
@@ -693,22 +686,15 @@ impl Rules {
         self.validate_affixes(&base_ids)
     }
 
-    fn validate_shares(&self, what: &str, v: &[crate::items::StatShare]) -> Result<(), LoadError> {
-        let sum: f32 = v.iter().map(|s| s.share).sum();
-        if (sum - 1.0).abs() > 0.001 {
-            return err(format!("{what}: stat shares add up to {sum}, not 1"));
-        }
-        for s in v {
-            if !self.items.stats.contains_key(&s.stat) {
-                return err(format!(
-                    "{what}: stat {:?} has no cost in items.json stats",
-                    s.stat
-                ));
+    /// An item may only carry stats that have a price and do something.
+    fn validate_stats(&self, what: &str, stats: impl Iterator<Item = crate::items::ItemStat>) -> Result<(), LoadError> {
+        for stat in stats {
+            if !self.items.stats.contains_key(&stat) {
+                return err(format!("{what}: stat {stat:?} has no cost in items.json stats"));
             }
-            if s.stat.takes_effect() == crate::items::StatUse::Unread {
+            if stat.takes_effect() == crate::items::StatUse::Unread {
                 return err(format!(
-                    "{what}: stat {:?} does nothing yet (ItemStat::takes_effect), so no item may carry it",
-                    s.stat
+                    "{what}: stat {stat:?} does nothing yet (ItemStat::takes_effect), so no item may carry it"
                 ));
             }
         }
@@ -747,11 +733,12 @@ impl Rules {
             if rl.items[0] > rl.items[1] {
                 return err(format!("loot.json: ranks.{rank:?}.items is [min, max]"));
             }
+            let odds = lt.bags.rarity.get(&rank).map_or(0.0, |o| o.values().sum::<f32>());
             match lt.bags.drop_chance.get(&rank) {
-                Some(p) if (0.0..=1.0).contains(p) => {}
+                Some(p) if (0.0..=1.0).contains(p) && odds > 0.0 => {}
                 _ => {
                     return err(format!(
-                        "loot.json: bags.drop_chance needs {rank:?} in 0..1"
+                        "loot.json: bags needs {rank:?} in drop_chance (0..1) and in rarity"
                     ))
                 }
             }
@@ -817,7 +804,7 @@ impl Rules {
             if !fam_ids.contains(a.family.as_str()) {
                 return err(format!("{what}: unknown family `{}`", a.family));
             }
-            self.validate_shares(&what, &a.stats)?;
+            self.validate_stats(&what, [a.stat].into_iter())?;
             // `only` narrows the slot groups: each slot must be in one of them.
             let fam_slots = lt
                 .affix_families
@@ -897,12 +884,15 @@ impl Rules {
             if !self.aspect_allowed(a, self.base(&sd.base)?) {
                 return err(format!("{what}: aspect `{}` does not fit its base", a.id));
             }
-            self.validate_shares(&what, &sd.locked)?;
-            let normal = it.rarities[&sd.rarity].affixes[0];
-            if sd.prefixes + sd.suffixes > normal[0] + normal[1] {
-                return err(format!(
-                    "{what}: rolls more affixes than its rarity has slots"
-                ));
+            self.validate_stats(&what, sd.raises.iter().copied())?;
+            let [pre, suf] = it.rarities[&sd.rarity].affixes[0];
+            if sd.raises.is_empty() || sd.raises.len() > (pre + suf) as usize {
+                return err(format!("{what}: a {:?} raises 1 to {} stats", sd.rarity, pre + suf));
+            }
+            let slot = self.base(&sd.base)?.slot;
+            let points = self.item_budget(sd.ilvl, sd.rarity, it.slots[&slot].budget) / sd.raises.len() as f32;
+            if let Some(s) = sd.raises.iter().find(|s| !self.line_fits(**s, points)) {
+                return err(format!("{what}: {s:?} would be too small to feel, or go over its cap"));
             }
         }
         Ok(())

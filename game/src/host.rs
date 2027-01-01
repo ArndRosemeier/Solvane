@@ -4040,6 +4040,7 @@ mod tests {
         let equip = |h: &mut Host, id: &str| {
             let spec = ItemSpec {
                 base: "plate_feet".into(),
+                craft: None,
                 rarity: solvane_rules::data::Rarity::Uncommon,
                 ilvl: 5,
                 region: None,

@@ -159,7 +159,7 @@ impl Host {
         let map = self.world_map.as_ref().ok_or("trails need the map of the world")?;
         let region = map.region_continent(map.region_at([x, z]));
         let rare = known.asks >= self.rules.trail_asks(self.rules.perception.tracks.rare, known.level);
-        let source = LootSource::Treasure { level: known.level, region };
+        let source = LootSource::Treasure { level: known.level, region, great: false };
         (0..if rare { 2 } else { 1 })
             .map(|piece| {
                 let seed = hash3(book.seed ^ piece ^ (n << 8), x as i64, z as i64);

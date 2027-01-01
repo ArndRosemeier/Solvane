@@ -15,7 +15,7 @@ pub(super) fn prepare_rewards(
     m: &mut Mechanism,
     site_level: Option<u32>,
 ) -> Result<(), String> {
-    let Action::Cache { rewards, .. } = &mut m.action else {
+    let Action::Cache { rewards, great, .. } = &mut m.action else {
         return Ok(());
     };
     if rewards.is_empty() {
@@ -29,6 +29,7 @@ pub(super) fn prepare_rewards(
                 &solvane_rules::LootSource::Treasure {
                     level: site_level.unwrap_or(level),
                     region: id,
+                    great: *great,
                 },
                 camp_seed(&m.id),
             )

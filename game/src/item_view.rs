@@ -11,7 +11,7 @@ use solvane_rules::augments::{AugmentDef, RuneMake};
 use solvane_rules::data::{Ability, Attr, Rarity};
 use solvane_rules::inventory::{coin_text, Goods, Inventory, ItemId, Loc, Stack, Thing, PAPERDOLL};
 use solvane_rules::items::{ItemStat, Slot};
-use solvane_rules::loot::Item;
+use solvane_rules::loot::{Craft, Item};
 use solvane_rules::quests::Wanted;
 use solvane_base::words::capital;
 use solvane_rules::Rules;
@@ -264,6 +264,15 @@ pub(crate) fn stat_line(rules: &Rules, s: ItemStat, v: f32) -> String {
     }
 }
 
+/// What a piece is called by how good it is: a plain one by how well it is made.
+pub fn grade_name(rarity: Rarity, craft: Craft) -> &'static str {
+    match (rarity, craft) {
+        (Rarity::Common, Craft::Fine) => "Finely made",
+        (Rarity::Common, Craft::Masterwork) => "Masterwork",
+        _ => rarity_name(rarity),
+    }
+}
+
 /// Tooltip lines of `item` for a wearer of `class` at `level`, compared with `worn`.
 pub fn item_lines(
     rules: &Rules,
@@ -275,7 +284,7 @@ pub fn item_lines(
 ) -> Vec<Line> {
     let mut out: Vec<Line> = vec![];
     let base = rules.base(&item.base).ok();
-    let mut head = format!("{} · {}", rarity_name(item.rarity), slot_kind(item.slot));
+    let mut head = format!("{} · {}", grade_name(item.rarity, item.craft), slot_kind(item.slot));
     if let Some(b) = base {
         if let Some(w) = b.armor_weight {
             head += &format!(" · {w:?}");

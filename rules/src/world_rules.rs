@@ -88,6 +88,8 @@ impl Price {
 #[serde(deny_unknown_fields)]
 pub struct Vendors {
     pub restock: String,
+    /// How plain wares are made.
+    pub ware_craft: crate::loot::CraftOdds,
     pub procedural_stock: u32,
     pub procedural_rarity: BTreeMap<Rarity, f32>,
     pub procedural_price_mult: f32,
@@ -842,7 +844,13 @@ pub struct Dialogue {
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(untagged)]
 pub enum ItemReward {
-    Roll { choice: u32, rarity: Rarity },
+    Roll {
+        choice: u32,
+        rarity: Rarity,
+        /// How a plain one is made.
+        #[serde(default)]
+        craft: Option<crate::loot::Craft>,
+    },
     Text(String),
 }
 

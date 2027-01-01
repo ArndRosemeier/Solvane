@@ -192,12 +192,13 @@ impl Bodies {
 }
 
 impl Rules {
-    /// How much of `cunning` counts for noticing: all that class, people and
-    /// level give, and a share of what gear and buffs add ([`CunningRule`]).
+    /// How much of `cunning` counts for noticing: all that calling and people
+    /// give, and a share of what gear and buffs add ([`CunningRule`]). The strength that
+    /// comes with practice ([`Rules::own_points`]) makes nobody's eyes sharper.
     pub fn cunning_counts(&self, class: &str, race: &str, level: u32, cunning: f32) -> Result<f32, LoadError> {
         let c = &self.perception.cunning;
-        let bare = self.natural_attrs(class, race, level)?[&Attr::Dex];
-        let worn = ((cunning - bare) * c.gear).min(c.gear_most * c.ordinary.at(level as f32));
+        let bare = self.class(class)?.gift(Attr::Dex, level) + self.race(race)?.attributes[&Attr::Dex];
+        let worn = ((cunning - self.natural_attrs(class, race, level)?[&Attr::Dex]) * c.gear).min(c.gear_most * c.ordinary.at(level as f32));
         Ok((bare + worn).max(0.0))
     }
 
@@ -349,7 +350,7 @@ mod tests {
         for level in [1, 10, 30, 60] {
             let [brute, thief] = ["paladin", "rogue"].map(|class| worn(class, "human", level, Rarity::Uncommon));
             println!("{level}: paladin {brute:?}, rogue {thief:?}");
-            assert!(brute.sharp <= 0.75 && thief.sharp >= 1.7, "level {level}: {brute:?} {thief:?}");
+            assert!(brute.sharp <= 0.75 && thief.sharp >= 1.65, "level {level}: {brute:?} {thief:?}");
             for e in [brute, thief] {
                 assert!((c.low..=c.high).contains(&e.sharp));
                 assert_eq!(r.apparent_m(0.5, Apparent::Secret, &e), r.perception.reach_m, "who leans on it finds it");

@@ -99,13 +99,14 @@ fn the_pool_decides_how_many_songs_and_a_dry_pool_ends_the_newest() {
         if !has(&f, me, "psalm_of_the_four_veils") {
             break;
         }
+        // (What is left at the last payment may not even pay for one song: then all end at once.)
+        assert!(songs.iter().all(|s| has(&f, me, s)), "no older song ends before the newest");
         f.step();
     }
     assert!(
         !has(&f, me, "psalm_of_the_four_veils"),
         "the newest song ended"
     );
-    assert!(has(&f, me, "selos_accelerando"), "the oldest outlasts it");
 }
 
 #[test]

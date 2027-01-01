@@ -2,7 +2,7 @@
 //! is what lies in its loot. Most of it is worn stuff ([`Rarity::Worn`]);
 //! now and then it is a proper find, rolled by its rank like any other.
 
-use super::{int_in, pick, Item, ItemSpec, RARITIES};
+use super::{int_in, pick, pick_craft, Item, ItemSpec, RARITIES};
 use crate::data::{Rank, Rarity};
 use crate::load::{LoadError, Rules};
 use crate::rng::Rng;
@@ -75,7 +75,8 @@ impl Rules {
         let find = self.equipment_roll(family, rl, level, false).chance * arms.share;
         // Whoever leads the others takes the good ones.
         let plain = if rank > Rank::Standard { Rarity::Common } else { Rarity::Worn };
-        let rarity = if !rng.chance(find) {
+        let found = rng.chance(find);
+        let rarity = if !found {
             plain
         } else if level <= self.items.mundane.max_mob_level {
             Rarity::Common
@@ -83,6 +84,7 @@ impl Rules {
             let odds: Vec<(Rarity, f32)> = RARITIES.iter().map(|r| (*r, rl.rarity[r])).collect();
             odds[pick(&mut rng, &odds).unwrap_or(0)].0
         };
+        let craft = found.then(|| pick_craft(&mut rng, &rl.craft));
         let spread = int_in(&mut rng, self.items.ilvl_roll[0], self.items.ilvl_roll[1]);
         let ilvl = (level as i32 + self.items.rarities[&rarity].ilvl_offset + spread)
             .clamp(1, self.items.ilvl_max as i32) as u32;
@@ -94,6 +96,7 @@ impl Rules {
             lineage: ctx.lineage,
             quality: None,
             crafted: false,
+            craft,
             class: None,
         };
         self.build_item(&spec, rng.next_u64()).map(Some)
