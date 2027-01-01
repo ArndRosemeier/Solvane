@@ -28,6 +28,15 @@ command above at 1920 × 1080 with a fixed step of 1/30 second. Take frames
 at 30 fps. Keep the two-second settle in the script. The accelerated clock
 starts during it, so it sets the light on the first frame.
 
+For the palace run the command above twice, once with `ada_walk.json`
+and once with `ada_side.json`, with separate output folders. For both use
+`SOLVANE_START=cinderwick SOLVANE_LOOK_FAR=600 SOLVANE_VIEW=0,-4` and
+`ENGINE_FIXED_DT=0.016666667`. Target 1920 × 1080 physical pixels
+(1536 × 864 logical at 125% scaling). The first take follows a paladin
+through the arch, the window and over all six sides of Ada’s room.
+The second films the same path with a level horizon. Cut away while the
+camera changes position between the arch and the room.
+
 Use `dragon_breath.json` with the film command above for two fights with Vaelryx.
 The cold plume should leave the animated snout, reach the wizard and disperse.
 For a real-time pass over the same moving shots, unset `ENGINE_FIXED_DT` and set

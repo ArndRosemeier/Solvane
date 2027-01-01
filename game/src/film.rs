@@ -20,6 +20,9 @@
 //!       "keys": [ { "eye": [0, 2, 0], "look": [0, 3, 10] } ] } ] }
 //! ```
 //!
+//! - `at: "ada_walk"`: the player walks the actual palace arch and six sides
+//!   of Ada's room. Omit keys to keep the player's view. Supply keys to
+//!   film from the world, relative to the threshold. Use 60 simulation Hz.
 //! - `at`: a destination of the Gate's list, a chamber
 //!   (`<dungeon>/<piece>`), `[x, z]` on the open ground or `[x, y, z]`. `yaw` turns the player (and the camera's frame) there.
 //! - `keys`: the camera at evenly spaced times (or at `t` seconds), in
@@ -170,9 +173,24 @@ struct Hero {
     level: u32,
 }
 
+#[derive(Clone, Copy, Debug, Deserialize)]
+enum Walk {
+    #[serde(rename = "ada_walk")]
+    Ada,
+}
+
+impl Walk {
+    fn site(self, gate: &Gate) -> Result<thirteenth_hour::ArchSite, String> {
+        match self {
+            Self::Ada => gate.land().towns.inverted_arch().ok_or_else(|| "no palace arch here".into()),
+        }
+    }
+}
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(untagged)]
 enum Spot {
+    Walk(Walk),
     Place(String),
     Ground([f32; 2]),
     Exact([f32; 3]),
@@ -201,6 +219,7 @@ struct Scene {
     great: Option<String>,
     #[serde(default)]
     seconds: f32,
+    #[serde(default)]
     keys: Vec<Key>,
     #[serde(default)]
     act: Vec<Act>,
@@ -321,8 +340,17 @@ impl Scene {
 
     fn check(&self, place: &impl Fn(&Spot) -> Result<(Vec3, f32), String>) -> Result<(), String> {
         let wrong = |why: String| Err(format!("film scene {:?}: {why}", self.name));
-        if self.keys.is_empty() || self.name.is_empty() || self.name.contains(['/', '\\', '.']) {
-            return wrong("needs a plain name and at least one key".into());
+        if self.name.is_empty() || self.name.contains(['/', '\\', '.']) {
+            return wrong("needs a plain name".into());
+        }
+        if matches!(self.at, Spot::Walk(_)) {
+            if self.still || self.yaw.is_some() || !self.act.is_empty()
+                || self.event.is_some() || self.great.is_some() || self.front || self.follow || self.whom.is_some()
+            {
+                return wrong("a walk supplies its own controls and heading".into());
+            }
+        } else if self.keys.is_empty() {
+            return wrong("needs at least one key".into());
         }
         if !self.still && self.seconds <= 0.0 {
             return wrong("needs seconds, or still".into());
@@ -366,6 +394,8 @@ pub struct Film {
     out: PathBuf,
     next: usize,
     step: Step,
+    /// Mutate only via Film::go, Film::hands and Film::end.
+    walk: Option<thirteenth_hour::Tour>,
     /// Where this scene's player was put, and facing where.
     at: Vec3,
     yaw_deg: f32,
@@ -391,6 +421,7 @@ fn asked() -> bool {
 fn place(continent: &Continent, gate: &Gate, at: &Spot) -> Result<(Vec3, f32), String> {
     match at {
         Spot::Ground([x, z]) => Ok((Vec3::new(*x, continent.drawn_height(*x, *z), *z), 0.0)),
+        Spot::Walk(route) => Ok((route.site(gate)?.threshold(), thirteenth_hour::ArchSite::WAY_IN_DEG)),
         Spot::Exact(p) => Ok(((*p).into(), 0.0)),
         Spot::Place(id) if id.contains('/') => {
             look_sweep::room(continent, id).ok_or_else(|| format!("no chamber is called {id:?}"))
@@ -432,6 +463,7 @@ impl Film {
             out: engine::env::path("SOLVANE_FILM_OUT").unwrap_or_else(|| "film".into()),
             next: 0,
             step: Step::Go,
+            walk: None,
             at: Vec3::ZERO,
             yaw_deg: 0.0,
             acted: 0,
@@ -455,6 +487,18 @@ impl Film {
         ))
     }
 
+    /// The same hands as the palace walk test. The play loop owns movement and gravity.
+    pub fn hands(&mut self, stands: Quat, feet: Vec3) -> Option<thirteenth_hour::tour::Hands> {
+        let Step::Film(frame, _) = self.step else { return None };
+        let walk = self.walk.as_mut()?;
+        let last = walk.next_stop();
+        let hands = walk.hands(stands, feet).unwrap_or_default();
+        if last != walk.next_stop() {
+            println!("film walk {frame}: stop {} at {feet:?}, up {:?}", walk.next_stop(), stands * Vec3::Y);
+        }
+        Some(hands)
+    }
+
     /// One frame, after the game's own camera.
     pub fn frame(
         &mut self,
@@ -470,7 +514,7 @@ impl Film {
             return Ok(());
         };
         world.report("film_scene", scene.name.as_str());
-        self.show_hero(world, here.me, scene.hero);
+        self.show_hero(world, here.me, scene.hero || matches!(scene.at, Spot::Walk(_)));
         if let (Some(event), Some(overland)) = (self.event.as_mut(), stage.overland.as_mut()) {
             event.step(world, host, who, overland, stage.clock_s, frame.dt);
             if let Some((at, yaw)) = EventCheck::subject(host, here.continent) {
@@ -492,7 +536,7 @@ impl Film {
         match self.step {
             Step::Go => self.go(world, host, who, here, &scene, stage)?,
             Step::Load(k, waited) => {
-                self.look(world, here, &scene, scene.keys[k].view());
+                if let Some(key) = scene.keys.get(k) { self.look(world, here, &scene, key.view()); }
                 let still = land_is_in(world, here);
                 if !still {
                     // A frame counts a fixed step of game time however fast it was:
@@ -526,7 +570,7 @@ impl Film {
             }
             Step::Settle(left) => {
                 self.act(host, who, &scene, -left);
-                self.look(world, here, &scene, scene.keys[0].view());
+                if let Some(key) = scene.keys.first() { self.look(world, here, &scene, key.view()); }
                 // A stag has only arrived once it was followed all the way: seen is enough.
                 let waits = self.event.is_some()
                     && host.event_arrived().is_none()
@@ -575,7 +619,7 @@ impl Film {
                     return Ok(());
                 }
                 self.act(host, who, &scene, t);
-                self.look(world, here, &scene, scene.view(t));
+                if !scene.keys.is_empty() { self.look(world, here, &scene, scene.view(t)); }
                 self.step = Step::Film(n + 1, start);
                 if start.is_none() {
                     self.picture(world, &scene, &format!("{}/{n:05}.png", scene.name));
@@ -640,7 +684,12 @@ impl Film {
                 yaw_deg: self.yaw_deg,
             }),
         );
-        self.step = Step::Load(scene.keys.len() - 1, 0);
+        if let Spot::Walk(route) = scene.at {
+            let site = route.site(here.gate).map_err(bad)?;
+            use thirteenth_hour::Tour;
+            self.walk = Some(Tour::visit(site));
+        }
+        self.step = Step::Load(scene.keys.len().saturating_sub(1), 0);
         println!("film: {} at {feet:?}, yaw {}", scene.name, self.yaw_deg);
         for (id, is, at, _) in host.traps_near(who, 60.) {
             println!("film: {is:?} {id} lies at {at:?}");
@@ -668,6 +717,7 @@ impl Film {
                 host.camps().get(m.camp).map_or("no camp", |c| c.id.as_str()));
         }
         println!("film: {} is done", scene.name);
+        self.walk = None;
         self.next += 1;
         self.step = Step::Go;
     }
@@ -743,6 +793,22 @@ mod tests {
 
     fn scene(json: &str) -> Scene {
         serde_json::from_str(json).unwrap()
+    }
+
+    #[test]
+    fn palace_walk_owns_the_controls_and_keeps_the_player_camera() {
+        let mut walk = scene(r#"{"name":"room","at":"ada_walk","seconds":50}"#);
+        let here = |_: &Spot| Ok((Vec3::ZERO, 0.));
+        assert!(matches!(walk.at, Spot::Walk(Walk::Ada)));
+        walk.check(&here).unwrap();
+        walk.still = true;
+        assert!(walk.check(&here).is_err());
+        walk.still = false;
+        walk.yaw = Some(45.);
+        assert!(walk.check(&here).is_err());
+        walk.yaw = None;
+        walk.keys = scene(r#"{"name":"k","at":[0,0],"keys":[{"eye":[0,2,0],"look":[0,2,9]}]}"#).keys;
+        walk.check(&here).unwrap();
     }
 
     #[test]

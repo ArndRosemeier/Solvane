@@ -18,6 +18,15 @@ town to finish dressing on a cold start. In the kitchen, check that Pella
 faces the approach, that the footman is translucent and that you can speak
 to both across the counter. Repeat on the crown landing and from a guest.
 
+To film the actual palace, use `SOLVANE_DEMO=film` with
+[`ada_walk.json`](../calibration/webfilm/ada_walk.json) or the
+[second angle](../calibration/webfilm/ada_side.json). Start at Cinderwick,
+set `ENGINE_FIXED_DT=0.016666667` and see [the shot notes](../calibration/webfilm/README.md#inside-solvane).
+The `ada_walk` destination drives the hero through normal movement and turning.
+Omit camera keys for the player’s view. With keys, the camera is relative to
+the threshold. The route owns the controls, so leave out yaw, actions,
+events, subjects and stills. The log gives the frame and local up at each new stop.
+
 The [inverted arch](../calibration/thirteenth_hour/README.md) has its own empty world.
 Run `cargo test -p thirteenth_hour` for gravity, reversal, ceiling jumps and the return.
 The muted GPU route needs 1,350 frames at 60 simulation steps per second to include

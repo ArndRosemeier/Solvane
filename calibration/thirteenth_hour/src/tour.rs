@@ -81,19 +81,39 @@ impl Walker {
 }
 
 /// Leads a walker from place to place, over whatever lies between.
+/// Mutate only via Tour::hands.
 pub struct Tour {
     way: Vec<Vec3>,
-    pub next: usize,
+    next: usize,
 }
 
 impl Tour {
-    pub fn new(way: Vec<Vec3>) -> Self {
+    /// From the arch through the window and round every face of the room.
+    pub fn visit(site: ArchSite) -> Self {
+        let mut way = Self::way_in(site);
+        way.extend(Self::all_sides(site));
+        Self::new(way)
+    }
+
+    /// The same visit, then out onto the landing in ordinary gravity.
+    pub fn round_trip(site: ArchSite) -> Self {
+        let mut trip = Self::visit(site);
+        trip.way.extend(Self::way_in(site).into_iter().rev());
+        trip.way.push(site.threshold() + Vec3::X * 1.5);
+        trip
+    }
+
+    pub fn next_stop(&self) -> usize {
+        self.next
+    }
+
+    fn new(way: Vec<Vec3>) -> Self {
         Self { way, next: 0 }
     }
 
     /// From the bowl's landing up the arch, out of the window and through the
     /// porch into the room.
-    pub fn way_in(site: ArchSite) -> Vec<Vec3> {
+    pub(crate) fn way_in(site: ArchSite) -> Vec<Vec3> {
         let c = site.threshold();
         let foot = Vec3::new(c.x - super::LENGTH - 2., c.y, c.z);
         let mut way = vec![
@@ -112,7 +132,7 @@ impl Tour {
     /// Over the room's six sides and back to where it began, past all that
     /// stands there: ahead, overhead, behind beside the porch, then over the
     /// two walls and twice across a corner.
-    pub fn all_sides(site: ArchSite) -> Vec<Vec3> {
+    pub(crate) fn all_sides(site: ArchSite) -> Vec<Vec3> {
         let stops: [(Side, &[(f32, f32)]); 9] = [
             (ENTRANCE, &[(0., 4.)]),
             (Side::NORTH, &[(0.4, 5.4), (0., 0.), (0., -6.)]),
@@ -302,6 +322,22 @@ pub(crate) mod tests {
                 self.world.character(self.me.id)
             );
         }
+    }
+
+    #[test]
+    fn visits_share_the_same_six_sides_before_the_way_home() {
+        let site = ArchSite::west_of(Vec3::ZERO);
+        let mut visit = Tour::visit(site);
+        let home = Tour::round_trip(site);
+        assert!(home.way.starts_with(&visit.way));
+        assert_eq!(home.way.last(), Some(&(site.threshold() + Vec3::X * 1.5)));
+        let room = &visit.way[Tour::way_in(site).len()..];
+        for normal in [Vec3::X, Vec3::Y, Vec3::Z, -Vec3::X, -Vec3::Y, -Vec3::Z] {
+            assert!(room.iter().any(|&p| site.underfoot(p).is_some_and(|s| s.up.dot(normal) > 0.999)));
+        }
+        let first = visit.way[0];
+        let _ = visit.hands(Quat::IDENTITY, first);
+        assert_eq!(visit.next_stop(), 1);
     }
 
     /// From the landing over all six sides, twice across a corner, and back

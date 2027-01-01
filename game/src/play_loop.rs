@@ -647,6 +647,15 @@ impl PlayLoop {
             &mut levels_out,
         )?;
         self.carry_over_walls(world, t.me, frame.dt)?;
+        if let (Some(film), Some(player)) = (&mut self.film, self.host.player(self.who)) {
+            let pose = standing(self.cam.upright.up(), self.drawn_yaw);
+            if let Some(hands) = film.hands(pose, world.world_transform(t.me)?.w_axis.truncate()) {
+                let yaw_deg = player.yaw_deg - hands.turn;
+                self.session.act(&mut self.host, self.who, Intent::Face { yaw_deg });
+                let step = Intent::Move { forward: hands.walk.y, right: hands.walk.x };
+                self.session.act(&mut self.host, self.who, step);
+            }
+        }
         let mut move_player_out = self.move_player(world, frame, t)?;
         let mut towns_out = self.towns(
             world,

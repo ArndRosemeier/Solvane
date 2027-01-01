@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The engine film can now follow a player up the inverted arch and around all six sides of Ada’s room in the Palace of the Thirteenth Hour. Both camera angles use the same route as the palace walking tests.
+
 ## 1.418 (2027-01-01)
 
 - Added the Cinderwick rooftop time-lapse to the engine film camera scripts. It follows the light across the auction market from sunrise to sunset.
