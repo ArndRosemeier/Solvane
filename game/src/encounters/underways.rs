@@ -339,8 +339,10 @@ mod tests {
             ([-1548., -22., 3564.], HUNT, 1),
         ] {
             let mut host = Host::new(solvane_rules::test_rules(), Cave(w.clone()), "Cinderwick", vec![]);
-            host.spawn_camps(camps.clone(), &floor_at).unwrap();
             let [x, y, z] = start;
+            // (Nobody farther off hears of it.)
+            let near = camps.iter().filter(|c| solvane_base::flat::dist(c.at, [x, z]) < 60.).cloned();
+            host.spawn_camps(near.collect(), &floor_at).unwrap();
             let floor = w.dry_floor_below([x, y + 1.5, z], 3.).unwrap();
             host.join_as("Ava", Kit::new("warrior", "human", 3), [x, floor, z], 0.)
                 .unwrap();
