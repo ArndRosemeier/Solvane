@@ -36,3 +36,10 @@ and `ENGINE_VERIFY_SHOTS` set to the comma-separated frame numbers 1 through 494
 Play back at 30 fps. Use `VAULT_SIDE=1` for the second camera and `VAULT_SCAN=1`
 for geometry checks before, during and after impact. Frame 103 breaks the seal.
 Frame 425 counts the surviving bodies. Verify both values in that take's report.
+
+Use `woodland.json` for the two forest walks, Sylvaris and Split-Tooth Ravine.
+The film's gravity passage uses `cargo run -p thirteenth_hour --example arch_film --release`.
+Set `ENGINE_VERIFY` to a new folder, `ENGINE_FIXED_DT=0.016666667`,
+`ENGINE_VERIFY_FRAMES=1440`, and capture every other frame starting at 1.
+The second walk begins at frame 601. The camera turns toward the horizon once
+the walker is on the ceiling. Check the report for the ceiling arrival.
