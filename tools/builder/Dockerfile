@@ -4,7 +4,7 @@ RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq 
         ca-certificates curl git python3 build-essential pkg-config libasound2-dev libudev-dev clang lld \
         g++-mingw-w64-x86-64-posix \
     && rm -rf /var/lib/apt/lists/*
-RUN useradd --create-home --uid 1500 builder && install -d -o builder /work /results
+RUN useradd --create-home --uid 1500 builder && install -d -o builder /work /results /mirror
 USER builder
 ENV RUSTUP_HOME=/work/rustup CARGO_HOME=/work/cargo PATH=/work/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 COPY build.py mark.py /builder/

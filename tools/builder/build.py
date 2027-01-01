@@ -1,7 +1,8 @@
-"""Checks the newest main of Engine and Solvane, one after another, for ever (README.md).
+"""Checks the newest main of Engine, Solvane and Terrania, one after another, for ever (README.md).
 
-It reads both public repos without a key and builds their `main` and nothing else: no other branch,
-no pull request, no fork. What it found goes to /results/<repo>-<commit>.json, where mark.py picks
+It builds their `main` and nothing else: no other branch, no pull request, no fork. It has no key:
+the public repos it reads from GitHub, a private one from the copy that mark.py keeps in /mirror.
+Of a repo in PACKED it also makes the finished game for Windows, for mark.py to publish. What it found goes to /results/<repo>-<commit>.json, where mark.py picks
 it up. A second thread keeps looking while a check runs, so that a new main is answered at once
 (`tools/merge.py check` waits for that answer).
 """
@@ -16,14 +17,18 @@ import time
 from pathlib import Path
 
 OWNER = "https://github.com/ArndRosemeier/"
-REPOS = ["Engine", "Solvane"]
+REPOS = ["Engine", "Solvane", "Terrania"]
+PRIVATE = ["Terrania"]
+PACKED = ["Terrania"]  # their tools/pack.py writes the finished game into the zip it is given
 WORK = Path(os.environ.get("WORK", "/work"))
 RESULTS = Path(os.environ.get("RESULTS", "/results"))
+MIRROR = Path(os.environ.get("MIRROR", "/mirror"))
 PAUSE_S = 20
 LONGEST_S = 3600  # a check that takes longer hangs
 RUST = "1.100.1"  # the one the agents' cloud machines have; a newer one brings new lints, and clippy fails on them
 SEEN = "waiting its turn"
 KEPT = 10  # verdicts of each repo
+ZIPS = 3  # finished games of each repo
 TARGET_GB = 60  # cargo never clears its folder; past this it starts anew
 
 
@@ -31,8 +36,12 @@ def git(where: Path, *args: str) -> str:
     return subprocess.run(["git", *args], cwd=where, check=True, capture_output=True, text=True, timeout=1800).stdout.strip()
 
 
+def source(repo: str) -> str:
+    return (MIRROR / f"{repo}.git").as_uri() if repo in PRIVATE else OWNER + repo
+
+
 def heads(repo: str) -> dict[str, str]:
-    lines = git(WORK, "ls-remote", OWNER + repo, "refs/heads/main", "refs/heads/passed").splitlines()
+    lines = git(WORK, "ls-remote", source(repo), "refs/heads/main", "refs/heads/passed").splitlines()
     return {ref.rsplit("/", 1)[1]: sha for sha, ref in (line.split("\t") for line in lines)}
 
 
@@ -40,7 +49,7 @@ def checkout(repo: str, sha: str) -> Path:
     here = WORK / repo
     if not (here / ".git/config").exists():
         shutil.rmtree(here, ignore_errors=True)
-        git(WORK, "clone", "-q", "--filter=blob:none", "--single-branch", "--no-checkout", OWNER + repo)
+        git(WORK, "clone", "-q", "--filter=blob:none", "--single-branch", "--no-checkout", source(repo), repo)
     git(here, "fetch", "-q", "origin", "+refs/heads/main:refs/remotes/origin/main")
     if "passed" in heads(repo):  # Engine asks it which platform code changed since
         git(here, "fetch", "-q", "origin", "+refs/heads/passed:refs/remotes/origin/passed")
@@ -111,6 +120,22 @@ def leaving(log: str) -> str:
     return f"; {len(names)} too slow for the fast tests: {said}{' and more' if left else ''}"
 
 
+def pack(repo: str, sha: str, here: Path, out) -> int:
+    """The finished game, whole or not at all, beside the verdicts."""
+    zip_file = RESULTS / f"{repo}-{sha}.zip"
+    new = zip_file.with_suffix(".part")
+    print("pack: the game for Windows", file=out, flush=True)
+    code = subprocess.run(["python3", "-B", "tools/pack.py", str(new)], cwd=here, stdout=out, stderr=subprocess.STDOUT, timeout=LONGEST_S).returncode
+    if code:
+        new.unlink(missing_ok=True)
+        print("pack: FAILED", file=out, flush=True)
+        return code
+    new.replace(zip_file)
+    for old in sorted(RESULTS.glob(f"{repo}-*.zip"), key=lambda f: f.stat().st_mtime)[:-ZIPS]:
+        old.unlink()
+    return 0
+
+
 def check(repo: str, sha: str) -> None:
     here = checkout(repo, sha)
     target = here / "target"
@@ -124,6 +149,8 @@ def check(repo: str, sha: str) -> None:
     with log.open("w") as out:
         try:
             code = subprocess.run(["python3", "-B", "tools/check.py"], cwd=here, stdout=out, stderr=subprocess.STDOUT, timeout=LONGEST_S).returncode
+            if code == 0 and repo in PACKED:
+                code = pack(repo, sha, here, out)
         except subprocess.TimeoutExpired:
             code = -1
     took = f"{time.monotonic() - began:.0f} s"

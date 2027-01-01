@@ -1,5 +1,6 @@
 # Two small programs that keep `passed` up to date (README.md). `builder` compiles and tests and
 # knows no secret; `marker` holds the GitHub token and runs nothing it downloads.
+# `mirror` is its copy of the private repos, which `builder` may only read.
 name: solvane-builder
 services:
   builder:
@@ -8,7 +9,7 @@ services:
     restart: unless-stopped
     environment:
       CARGO_BUILD_JOBS: "8"
-    volumes: [work:/work, results:/results]
+    volumes: [work:/work, results:/results, mirror:/mirror:ro]
     # What else runs on the machine goes first: a build gets the processor time nobody wants, and
     # when it needs more memory than this, only the build is stopped.
     cpus: 10
@@ -27,8 +28,8 @@ services:
     environment:
       GITHUB_TOKEN_FILE: /run/secrets/github_token
     secrets: [github_token]
-    volumes: [results:/results:ro]
-    mem_limit: 128m
+    volumes: [results:/results:ro, mirror:/mirror]
+    mem_limit: 512m
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
@@ -39,3 +40,4 @@ secrets:
 volumes:
   work:
   results:
+  mirror:

@@ -1,13 +1,17 @@
 # The machine that checks main
 
-Two small containers for a server that is always on (issue #1150). They look at `main` of Engine and
-Solvane every 20 seconds, run `tools/check.py` on a new one with everything already compiled from the
+Two small containers for a server that is always on (issue #1150). They look at `main` of Engine,
+Solvane and Terrania every 20 seconds, run `tools/check.py` on a new one with everything already compiled from the
 time before, and tell GitHub. When it is green, `passed` moves there, and `start.bat` plays it.
 
 | Container | What it does | What it knows |
 | --- | --- | --- |
-| `builder` (`build.py`) | downloads, compiles, tests, one repo at a time; writes its verdict to a shared folder | nothing secret |
-| `marker` (`mark.py`) | puts the verdict on the commit (status `builder`; what failed as a comment) and moves `passed`, never back | the GitHub token |
+| `builder` (`build.py`) | downloads, compiles, tests, one repo at a time; writes its verdict to a shared folder | no key; the code of Terrania, which is private |
+| `marker` (`mark.py`) | puts the verdict on the commit (status `builder`; what failed as a comment) and moves `passed`, never back; fetches the private repos for `builder` | the GitHub token |
+
+**Finished games.** When Terrania is green, `builder` runs its `tools/pack.py`, which makes the game for
+Windows (`PACKED` in `build.py`), and `marker` puts the zip into the release `windows` of the repo, then
+moves `passed`. The newest three stay. Terrania's `start.bat` plays them, so nobody compiles at home.
 
 `python3 tools/merge.py check` waits for that status. A new main gets one within 20 seconds, also while
 another is being checked; when none comes, the command says so and checks by itself.
@@ -32,7 +36,7 @@ another is being checked; when none comes, the command says so and checks by its
 
    It starts to compile at once. The first check of each repo compiles everything and takes the longest.
 2. Arnd makes a [token on GitHub](https://github.com/settings/personal-access-tokens/new?name=solvane-builder&expires_in=366&contents=write&statuses=write): only the
-   repositories Engine and Solvane; permissions **Contents: read and write** and **Commit statuses: read
+   repositories Engine, Solvane and Terrania; permissions **Contents: read and write** and **Commit statuses: read
    and write**; nothing else. It goes straight to the server and never into a chat, an issue or a
    repository. In a terminal on the server, in that folder; what one pastes is not shown:
 
@@ -44,6 +48,9 @@ another is being checked; when none comes, the command says so and checks by its
    Leave the file at mode 644: `marker` reads it as another user, and at 600 GitHub hears nothing any
    more (2026-12-29). The folder is 700, so nobody else on the server gets at it.
 3. `docker compose logs --tail 20` says what it is doing.
+
+A further repo: add it to the token on GitHub (its text stays the same) and to `REPOS` in both programs,
+and to `PRIVATE` there when it is private.
 
 After a change to these files: `git pull` in that folder, then `docker compose up -d --build`.
 
