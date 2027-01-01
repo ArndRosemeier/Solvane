@@ -439,6 +439,7 @@
     "draught"
    ],
    "distance_m": 6,
+   "opened_by": {"thing": "barrel", "at": [-1770.97, 9.75, 4770]},
    "open": "Try the loose slab",
    "says": "The slab scrapes open. Somebody has filled the cracks with candle wax, from the inside."
   },

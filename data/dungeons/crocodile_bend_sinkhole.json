@@ -64,7 +64,7 @@
     {"kind": "secret", "is": "writing", "id": "nook_writing", "at": [1839.5, -1.5, -1355.9], "yaw": 200, "open": "Read the fishing log", "name": "Let a line down the hole. Something kept the rod."},
     {"kind": "secret", "is": "wall", "id": "kettle_wall", "at": [1879, -9, -1409.4], "yaw": 70, "clues": ["draught", "clean_joint"], "open": "Lean on the warm stone", "says": "The stone is too warm to hold for long. It rolls, and steam comes out."},
     {"kind": "cache", "look": "crock", "id": "croc_kettle", "at": [1869, -9, -1417.6], "yaw": 330},
-    {"kind": "secret", "is": "wall", "id": "toll_wall", "at": [1922.8, -14.9, -1299.3], "yaw": 219, "clues": ["clean_joint", "scratches"], "open": "Shift the cut stone among the round ones", "says": "It is a doorstep. The door behind it has been under the river for two hundred years."},
+    {"kind": "secret", "is": "wall", "id": "toll_wall", "at": [1922.8, -14.9, -1299.3], "yaw": 219, "clues": ["clean_joint", "scratches"], "opened_by": {"thing": "light", "at": [1923.19, -14.98, -1303.64]}, "open": "Shift the cut stone among the round ones", "says": "It is a doorstep. The door behind it has been under the river for two hundred years."},
     {"kind": "cache", "look": "coffer", "id": "croc_toll", "at": [1939, -14.6, -1281], "yaw": 215},
     {"kind": "secret", "is": "stone", "id": "boot_stone", "at": [1891.2, -5.5, -1369.9], "yaw": 80, "open": "Roll the odd pebble over"}
   ]

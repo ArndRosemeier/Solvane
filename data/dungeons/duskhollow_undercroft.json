@@ -46,8 +46,8 @@
     {"name": "The Flooded Ossuary Crypts", "levels": [22, 26], "pieces": ["descent", "vigil", "vigil_niche", "ossuary", "sluice_chapel", "east_flight"]}
   ],
   "fittings": [
-    {"kind": "secret", "is": "wall", "id": "wats_shutter", "at": [2112.4, -8.854, 1827.7], "yaw": 90, "clues": ["draught", "scratches"], "distance_m": 7, "open": "Push the shutter up", "says": "The shutter goes up without a sound. Somebody small kept it greased, six hundred years ago."},
-    {"kind": "secret", "is": "wall", "id": "cellar_rack", "at": [2108, -12.504, 1839.2], "yaw": 0, "clues": ["footprints", "clean_joint"], "distance_m": 7, "open": "Pull at the empty rack", "says": "The rack rolls aside, bottles and all. The baron never let anybody else fetch from this one."},
+    {"kind": "secret", "is": "wall", "id": "wats_shutter", "at": [2112.4, -8.854, 1827.7], "yaw": 90, "clues": ["draught", "scratches"], "distance_m": 7, "opened_by": {"thing": "barrel", "at": [2114.9, -8.86, 1823.6]}, "open": "Push the shutter up", "says": "The shutter goes up without a sound. Somebody small kept it greased, six hundred years ago."},
+    {"kind": "secret", "is": "wall", "id": "cellar_rack", "at": [2108, -12.504, 1839.2], "yaw": 0, "clues": ["footprints", "clean_joint"], "distance_m": 7, "opened_by": {"thing": "barrel", "at": [2116.2, -12.6, 1843.2]}, "open": "Pull at the empty rack", "says": "The rack rolls aside, bottles and all. The baron never let anybody else fetch from this one."},
     {"kind": "secret", "is": "wall", "id": "ladys_panel", "at": [2155, -15.504, 1804], "yaw": 90, "clues": ["scratches", "light"], "distance_m": 6, "open": "Press the carved V", "says": "The stone turns on a pin. The V was for the lady’s visits to her husband, not for the house."},
     {"kind": "secret", "is": "writing", "id": "wats_tally", "at": [2116.3, -8.854, 1832], "yaw": 90, "distance_m": 5, "open": "Read the scratches by the sink", "name": "Plates today 212. Guests who ate 0. I want to go home. Wat"},
     {"kind": "secret", "is": "stone", "id": "butlers_stone", "at": [2151.1, -8.854, 1855.5], "yaw": -90, "distance_m": 5, "open": "Pull the warm stone out"},

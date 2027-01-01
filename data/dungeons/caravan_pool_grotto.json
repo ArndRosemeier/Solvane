@@ -28,7 +28,7 @@
     {"kind": "secret", "is": "wall", "id": "outfall_wall", "at": [3990, 96, 45], "yaw": 0, "clues": ["scratches", "draught"], "open": "Lean on the dry arch", "says": "An outfall with no water in it, bricked up from inside by people who meant to come back."},
     {"kind": "cache", "look": "sea_chest", "id": "grotto_diggers", "at": [3992.3, 99.4, 19.4], "yaw": 240},
     {"kind": "secret", "is": "writing", "id": "diggers_writing", "at": [3992.6, 99.4, 16.5], "yaw": 270, "open": "Read the marks", "name": "Two summers. We dug. The traders argued. We found it first."},
-    {"kind": "secret", "is": "wall", "id": "basin_wall", "at": [4016.2, 97.0, 36.1], "yaw": 270, "clues": ["footprints", "clean_joint"], "open": "Lean on the old water line", "says": "The stone grates back. The air behind it hasn’t been wet for three hundred years."},
+    {"kind": "secret", "is": "wall", "id": "basin_wall", "at": [4016.2, 97.0, 36.1], "yaw": 270, "clues": ["footprints", "clean_joint"], "opened_by": {"thing": "light", "at": [4006.69, 97.93, 34.75]}, "open": "Lean on the old water line", "says": "The stone grates back. The air behind it hasn’t been wet for three hundred years."},
     {"kind": "cache", "look": "sack", "id": "grotto_basin", "at": [4039, 95, 39], "yaw": 130},
     {"kind": "secret", "is": "wall", "id": "silver_wall", "at": [4049, 93.5, 91], "yaw": 0, "clues": ["paws", "scratches"], "open": "Push where the paws go in", "says": "The lionesses have been lying against it. It swings on a year of fat and fur."},
     {"kind": "cache", "look": "strongbox", "id": "grotto_silver", "at": [4050.8, 93.5, 79.6], "yaw": 330},

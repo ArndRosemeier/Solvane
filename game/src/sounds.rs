@@ -30,7 +30,7 @@ use crate::host::{Event, Host};
 use crate::intent::PlayerId;
 use engine::prelude::*;
 use serde::Deserialize;
-use solvane_areas::dungeon::DoorLook;
+use solvane_areas::dungeon::{DoorLook, Thing};
 use solvane_base::flat;
 use solvane_rules::data::{Ability, DamageType, StatMod, StatusDef, TargetKind, Who};
 use solvane_rules::fight::{Cause, Fight, FightEvent, MissKind, MoveKind, Side};
@@ -510,6 +510,8 @@ pub struct SoundBook {
     pub portals: PortalSounds,
     /// Doors of dungeons, by what they are made of. Every look has a line.
     pub doors: BTreeMap<DoorLook, DoorSounds>,
+    /// Ordinary things one tries in a dungeon ([`crate::dungeon::things`]). Every sort has a line.
+    pub things: BTreeMap<Thing, ThingSound>,
     /// What enemies come out of, by `mobs.json` `sources`.
     pub sources: BTreeMap<String, SourceSounds>,
     /// A dead captain's pipe, that gets his crew out of their graves.
@@ -528,6 +530,14 @@ pub struct SoundBook {
 pub struct DoorSounds {
     pub gives: String,
     pub struck: String,
+}
+
+/// An ordinary thing that somebody tries.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ThingSound {
+    pub set: String,
+    pub gain: f32,
 }
 
 /// The branches over a pit break, somebody lands in it, a snare snaps shut.
@@ -758,6 +768,12 @@ impl SoundBook {
             match self.doors.get(&look) {
                 Some(d) => sets.extend([(format!("doors.{look:?}.gives"), &d.gives), (format!("doors.{look:?}.struck"), &d.struck)]),
                 None => problems.push(format!("doors: no line for {look:?}")),
+            }
+        }
+        for thing in Thing::ALL {
+            match self.things.get(&thing) {
+                Some(s) => sets.push((format!("things.{thing:?}"), &s.set)),
+                None => problems.push(format!("things: no line for {thing:?}")),
             }
         }
         for id in rules.mobs.sources.kinds.keys() {
@@ -1246,6 +1262,11 @@ impl SoundBook {
             }
             Event::DoorShut { who, .. } if *who == own => out.push(ui("not_ready")),
             Event::DoorStruck { who, look, .. } => out.extend(at_player(*who, &self.doors[look].struck)),
+            // (The same for one that opens something: what opens makes its own sound.)
+            Event::Tried { who, thing, .. } => {
+                let of = &self.things[thing];
+                out.extend(at_player(*who, &of.set).map(|c| c.gain(of.gain)));
+            }
             // One that opened by itself is heard by nobody in particular.
             Event::DoorGave { who: Some(who), look, bites: false, .. } => {
                 out.extend(at_player(*who, &self.doors[look].gives));

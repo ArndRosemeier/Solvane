@@ -254,6 +254,7 @@ impl HostWorld<'_> {
             | Event::ProgressKeyFound { .. }
             | Event::GroundKnocks { .. }
             | Event::DoorStruck { .. }
+            | Event::Tried { .. }
             | Event::DoorGave { .. }
             | Event::DoorSwung { .. }
             | Event::MobSpawned { .. }

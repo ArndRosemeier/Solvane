@@ -131,6 +131,8 @@ pub enum Intent {
     Meditate,
     /// A fixed dungeon fixture. Only the host knows its position, cost and contents.
     Interact(String),
+    /// An ordinary thing with its foot at `at`: a lamp, a barrel. Whether it does anything, the host says.
+    Try { thing: solvane_areas::dungeon::Thing, at: [f32; 3] },
     /// Take from an opened chest or reliquary (its fixture id): one thing,
     /// by its place in the cache, or everything that fits. `Interact` on a
     /// cache takes everything too; the game opens its loot window instead.

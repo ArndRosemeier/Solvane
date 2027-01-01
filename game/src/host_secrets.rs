@@ -8,7 +8,7 @@
 //! emptied; words on a wall; a wire that gives away whoever walks through it. Seeing a wire saves
 //! nobody from it: one jumps over it, or cuts it.
 use super::*;
-use solvane_areas::dungeon::{Hides, Secret, WRITING_UP_M};
+use solvane_areas::dungeon::{Hides, Secret, Thing, WRITING_UP_M};
 use solvane_rules::perception::Apparent;
 use solvane_rules::UnitId;
 
@@ -18,6 +18,9 @@ const EVERY_TICKS: u64 = 5;
 const FARTHEST_M: f32 = 30.;
 /// Whoever presses against a false wall for so long leans on it (s).
 const LEANS_S: f32 = 0.5;
+/// An ordinary thing is tried from at most so far off its middle (m), and not more often than this.
+const TRIES_M: f32 = crate::host::LOOT_RANGE_M + 1.;
+const TRIES_EVERY_TICKS: u64 = 12;
 /// How far (m) from a secret they noticed people still glance at it.
 const GLANCES_M: f32 = 12.;
 /// Whoever is so near a tripwire is watched (m): more than half as wide as the widest one.
@@ -27,6 +30,8 @@ const NEAR_WIRE_M: f32 = 7.;
 #[derive(Default)]
 pub(super) struct Hidden {
     by_id: BTreeMap<String, Secret>,
+    /// When each last tried an ordinary thing.
+    tried: BTreeMap<PlayerId, u64>,
     /// Since when, or `None` for whoever stood there when it last moved: they have to step back
     /// first, or it would turn to and fro.
     leaning: BTreeMap<PlayerId, (String, Option<u64>)>,
@@ -134,6 +139,42 @@ impl Host {
         Some(nearest.catches_eye(p.feet))
     }
 
+    /// `who` tries an ordinary thing with its foot at `at`. It gives a little, whatever it is, and
+    /// here and there a false wall opens.
+    pub(in crate::host) fn try_thing(&mut self, who: PlayerId, thing: Thing, at: Pos) {
+        if self.mirror {
+            return;
+        }
+        let tried = self.players.get(&who).ok_or(Refused::UnknownPlayer).and_then(|p| {
+            if p.dead_since.is_some() || !self.fight.unit(p.unit).alive() {
+                return Err(Refused::Dead);
+            }
+            // (A far place that is no number is too far, too.)
+            if interaction_distance(p.feet, at) <= TRIES_M { Ok(()) } else { Err(Refused::TooFar) }
+        });
+        if let Err(why) = tried {
+            return self.emit(Event::Refused { who, why });
+        }
+        let ready = self.mechanisms.hidden.tried.get(&who).is_none_or(|t| self.tick >= *t + TRIES_EVERY_TICKS);
+        if !ready {
+            return;
+        }
+        self.mechanisms.hidden.tried.insert(who, self.tick);
+        self.emit(Event::Tried { who, thing, at });
+        let opens = self.mechanisms.hidden.by_id.values().find(|s| s.opened_by.is_some_and(|o| o.is(thing, at)));
+        if let Some(id) = opens.map(|s| s.id.clone()).filter(|id| !self.mechanism_open(id)) {
+            self.knows_secret(who, &id);
+            self.work_door(who, &id);
+        }
+    }
+
+    /// `who` knows of the secret `id` from now on.
+    fn knows_secret(&mut self, who: PlayerId, id: &str) {
+        if let Some(p) = self.players.get_mut(&who) {
+            p.kit.discovered.insert(Secret::mark(id));
+        }
+    }
+
     /// Who notices what, and who leans on what.
     pub(in crate::host) fn secrets_tick(&mut self) {
         if self.mirror || self.mechanisms.hidden.by_id.is_empty() {
@@ -176,6 +217,7 @@ impl Host {
                 *since = None;
             } else if since.is_some_and(|since| (now - since) as f32 >= LEANS_S * crate::host::TICK_HZ) {
                 *since = None;
+                self.knows_secret(who, &id);
                 self.work_door(who, &id);
             }
         }

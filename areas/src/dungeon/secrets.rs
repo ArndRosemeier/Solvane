@@ -4,7 +4,7 @@
 //! whoever leans on a false wall goes through it, whatever they have noticed.
 use super::plug::BEHIND_M;
 use super::Hides;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use solvane_base::flat::Frame;
 
 /// What gives a secret away. Built into the world, never shown by the interface.
@@ -23,6 +23,41 @@ pub enum Clue {
     CleanJoint,
     /// Light through a crack.
     Light,
+}
+
+/// An ordinary thing that anybody can try. Every dungeon is full of them and nearly all only give a
+/// little (`data/looks/dungeons/things.json`): that is why one of them may open a false wall.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, engine_shelf::Keep)]
+#[serde(rename_all = "snake_case")]
+pub enum Thing {
+    /// A torch, lantern or lamp one turns on its foot.
+    Light,
+    Barrel,
+    /// A shelf, a cupboard, a cabinet.
+    Shelf,
+    Statue,
+}
+
+impl Thing {
+    pub const ALL: [Self; 4] = [Self::Light, Self::Barrel, Self::Shelf, Self::Statue];
+}
+
+/// The one thing of them that opens a false wall.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, engine_shelf::Keep)]
+#[serde(deny_unknown_fields)]
+pub struct Opener {
+    pub thing: Thing,
+    /// Its foot.
+    pub at: [f32; 3],
+}
+
+impl Opener {
+    /// What stands so near to `at` is meant (m): things step aside a little as they settle on a slope.
+    pub const NEAR_M: f32 = 0.9;
+
+    pub fn is(&self, thing: Thing, at: [f32; 3]) -> bool {
+        self.thing == thing && solvane_base::flat::dist(self.at, at) <= Self::NEAR_M && (self.at[1] - at[1]).abs() <= 2.
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
@@ -45,6 +80,8 @@ pub struct Secret {
     /// How far the rock before a false wall reaches out from its foot (`Warren::rock_before`), at
     /// `ROCK_AT_M` across it (m).
     pub rock_m: [f32; 3],
+    /// What else opens a false wall, besides leaning on it.
+    pub opened_by: Option<Opener>,
 }
 
 /// Where across a false wall `rock_m` is measured.
@@ -163,7 +200,7 @@ mod tests {
     #[test]
     fn a_wire_is_walked_through_or_jumped_over() {
         let wire = Secret {
-            id: "w".into(), is: Hides::Tripwire, within: None, at: [2., 5., 3.], yaw_deg: 90., wide_m: 3., distance_m: 4., clues: vec![], rock_m: [0.; 3],
+            id: "w".into(), is: Hides::Tripwire, within: None, at: [2., 5., 3.], yaw_deg: 90., wide_m: 3., distance_m: 4., clues: vec![], rock_m: [0.; 3], opened_by: None,
         };
         // It lies across x.
         assert!(wire.trips([1.8, 5., 3.5], [2.2, 5., 3.5]));

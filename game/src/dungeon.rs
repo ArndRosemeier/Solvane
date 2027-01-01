@@ -49,6 +49,7 @@ pub mod last_evening;
 mod linen;
 pub mod people;
 pub(crate) mod sluice;
+pub mod things;
 mod stops;
 #[cfg(test)]
 mod survey;
@@ -202,6 +203,9 @@ pub struct PropLook {
     /// is, in the model's own metres. Measured: `feet.json`, tools/prop_feet.py.
     #[serde(skip)]
     pub foot_m: Option<[f32; 3]>,
+    /// How it gives when somebody tries it (`things.json`).
+    #[serde(skip)]
+    pub gives: Option<std::sync::Arc<things::Gives>>,
 }
 
 fn untinted() -> [u8; 3] {
@@ -426,6 +430,8 @@ pub struct DungeonProps {
     meshes: BTreeMap<String, Vec<PreparedMesh>>,
     /// What of each prop stops a walker, read off its model.
     bodies: BTreeMap<String, Vec<Footing>>,
+    /// Those one can try: how each gives, and its foot before the place's scale.
+    gives: BTreeMap<String, (std::sync::Arc<things::Gives>, [f32; 3])>,
 }
 
 impl Dressing {
@@ -472,7 +478,8 @@ impl DungeonProps {
             meshes.insert(name.clone(), parts);
             bodies.insert(name.clone(), body);
         }
-        Ok(Self { meshes, bodies, rocks: webs::Rocks::prepare(d, &mut None)? })
+        let gives = d.props.iter().filter_map(|(name, look)| Some((name.clone(), (look.gives.clone()?, look.foot_m?)))).collect();
+        Ok(Self { gives, meshes, bodies, rocks: webs::Rocks::prepare(d, &mut None)? })
     }
 }
 
@@ -627,6 +634,8 @@ pub struct DungeonShown {
     pub spills: Vec<spill::Spill>,
     /// What a quest takes away, for whoever has done it.
     pub until: Vec<(EntityId, &'static str)>,
+    /// What one can try.
+    pub things: Vec<things::Row>,
     /// What rises from its lava.
     pub embers: Vec<embers::Embers>,
     pub reveal: Option<underways::Reveal>,
