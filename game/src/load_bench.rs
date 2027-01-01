@@ -95,7 +95,7 @@ fn built_sites(rules: &'static Rules, world: &mut World, land: &Arc<Continent>) 
     veyn.spawn(world, &host)?;
     thornwall.spawn(world)?;
     keep.spawn(world, &host)?;
-    delves.spawn(world, &host)?;
+    delves.spawn(world, &host, &land.dungeons)?;
     let taken = world.custom_material_count();
     println!("{taken} custom materials of {MATERIALS} at most");
     if taken > MATERIALS {

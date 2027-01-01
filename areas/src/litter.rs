@@ -276,7 +276,8 @@ fn what_lies(
         return None;
     }
     // Near a wall the open air a metre up is less than a metre.
-    let wall = (1.0 - w.open([x, floor + 1.0, z]).clamp(0.0, 1.0)).powf(1.5);
+    // (At a false wall too: a swept strip of floor before it would give it away.)
+    let wall = (1.0 - w.open_shut([x, floor + 1.0, z]).clamp(0.0, 1.0)).powf(1.5);
     // Fall drifts in patches, not an even sprinkle.
     let patch = (0.5 + 0.9 * noise2(seed ^ 0x51, x * 0.33, z * 0.33)).clamp(0.15, 1.0);
     let roll = h(3);

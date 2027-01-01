@@ -569,7 +569,7 @@ fn hidden(file: &WarrenFile, f: &Fitting) -> Option<(FixtureKind, Secret)> {
     } else {
         FixtureKind::Hidden { is: *is, label: open.clone(), name: name.clone() }
     };
-    let secret = Secret { id: id.clone(), is: *is, within: of.clone(), at, yaw_deg, wide_m: 0., distance_m, clues: clues.clone() };
+    let secret = Secret { id: id.clone(), is: *is, within: of.clone(), at, yaw_deg, wide_m: 0., distance_m, clues: clues.clone(), rock_m: [0.; 3] };
     Some((kind, secret))
 }
 

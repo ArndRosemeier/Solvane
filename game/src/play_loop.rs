@@ -1230,7 +1230,7 @@ impl PlayLoop {
             *gatehouse = Some(plan.spawn(world, host)?);
         }
         if let Some(plan) = delve_plan.take() {
-            *delve_set = Some(plan.spawn(world, host)?);
+            *delve_set = Some(plan.spawn(world, host, &continent.dungeons)?);
         }
         parts.mark(world, "built sites and portals");
         self.site_work = false;

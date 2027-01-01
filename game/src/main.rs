@@ -4097,6 +4097,8 @@ fn prepare_character(host: &mut Host, character: Option<CharacterSave>, joining:
         let laid = host.restore_world(&world_save);
         // Where stars came down is part of the land before any of it is made.
         solvane_game::events::lay_craters(continent, host)?;
+        // And so is the rock before the false walls that are still shut.
+        solvane_game::dungeon::delves::rock::lay(&continent.dungeons, &world_save.opened_fixtures, Some(feet0.to_array()));
         solvane_game::gnote!(
             "solvane: world {} restored ({laid} mobs still dead)",
             world_save.name

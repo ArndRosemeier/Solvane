@@ -181,7 +181,7 @@ fn with_a_web() -> Host {
     h.install_mechanism(Mechanism::hidden(WEB, HANGS, Hides::Web, "Cut it", "Web")).unwrap();
     h.install_mechanism(Mechanism::hidden(&moths_of(WEB), web.moths.unwrap(), Hides::Web, "Scare them", "Moths")).unwrap();
     h.install_secret(solvane_areas::dungeon::Secret {
-        id: WEB.into(), is: Hides::Web, within: None, at: HANGS, yaw_deg: 0., wide_m: 0., distance_m: 4., clues: vec![],
+        id: WEB.into(), is: Hides::Web, within: None, at: HANGS, yaw_deg: 0., wide_m: 0., distance_m: 4., clues: vec![], rock_m: [0.; 3],
     });
     h.install_trap(web);
     h
