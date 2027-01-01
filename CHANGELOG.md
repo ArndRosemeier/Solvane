@@ -3,12 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Dragons draw breath at the snout and exhale a moving plume of frost or fire. The wings, scales and crest now carry separate colours.
-- The Sun Vault film example records the seal breaking from either camera, checks its 46 rigid bodies and supports a z-fighting scan. All eight braziers keep their shadows.
-- Film runs can time a camera route without writing pictures. A spawned creature without a camp no longer stops the recorder between takes.
-
 ## 1.415 (2027-01-01)
 
 - For makers: the last four tests over 100 ms are lighter or run with the slow tests.
