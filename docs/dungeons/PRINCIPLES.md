@@ -136,8 +136,8 @@ Mix kinds only when one sees at once how they live beside each other, or that th
 A secret has four parts. If one is missing, leave the secret out.
 
 1. **A maker with a reason.** Somebody hid, forgot, walled up or lost it.
-2. **A clue that is really there.** It can be seen or heard in the world by every player, without any interface.
-3. **A distance** at which ordinary cunning notices the clue. Low cunning halves it, high cunning doubles it, and it never falls below 1.5 m.
+2. **A clue for whoever notices it.** A false wall and a loose stone look like the wall round them until then, and nothing else may mark the place. What everybody can see before it must also stand where nothing is hidden. A writing, a wire or a false bottom is there for every eye.
+3. **A distance** at which ordinary cunning notices it (half of what the file says, for what looks like bare wall). Low cunning halves it, high cunning doubles it, and it never falls below 1.5 m.
 4. **Something worth finding:** a way round a fight, a place to watch from, treasure, a piece of the story, a rest, or a warning.
 
 | Who hid it | The space you carve | The clue |
@@ -152,7 +152,7 @@ A secret has four parts. If one is missing, leave the secret out.
 
 Smaller finds need no new room: a loose flagstone, a false bottom in a chest, an inscription under soot, a tripwire, a chest that breathes, a forged letter, talk behind a door.
 
-**Rules for finding:** no button to search with, no random roll, no message that pops up. The character turns their head and the clue stands out a little. Whoever sees the clue with their own eyes can use it at once.
+**Rules for finding:** no button to search with, no random roll, no message that pops up. The character turns their head and the clue appears. Whoever leans on a false wall goes through it, noticed or not.
 
 **How many:** a small dungeon has two or three secret areas and several small finds. A large one has at least one secret area in every district. At least one in each dungeon changes how the place can be played, for example a way in behind everybody.
 

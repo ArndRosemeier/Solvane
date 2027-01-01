@@ -305,6 +305,11 @@ mod tests {
                 let [s, c] = solvane_base::flat::toward(f.yaw_deg);
                 [f.at[0] + s * out, f.at[1], f.at[2] + c * out]
             };
+            // (Nobody works a false wall they have not noticed.)
+            if spec.look == DoorLook::Wall {
+                let mark = solvane_areas::dungeon::Secret::mark(&f.id);
+                h.players.get_mut(&who).unwrap().kit.discovered.insert(mark);
+            }
             let mut knock = |out: f32| {
                 h.put_player(who, beside(out), f.yaw_deg);
                 h.take_events();

@@ -233,6 +233,7 @@ fn lay_craters(continent: &Continent, rules: &Rules) -> EngineResult<()> {
             for crater in world.events.craters {
                 continent.craters().add(crater).map_err(bad)?;
             }
+            solvane_game::dungeon::delves::rock::lay(&continent.dungeons, &world.opened_fixtures, None);
         }
         Ok(None) => {}
         Err(e) => solvane_game::glog!("solvane: the world's save, read ahead: {e}"),

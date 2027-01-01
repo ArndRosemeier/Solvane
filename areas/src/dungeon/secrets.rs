@@ -1,7 +1,8 @@
 //! What a place hides, as data (`data/dungeons/*.json`, a fitting of kind `secret`): where it is,
-//! what in the world gives it away, and from how far somebody with ordinary cunning sees that.
-//! The clue is there for everybody to see, whatever their cunning; whoever finds the thing by
-//! their own eyes can use it at once.
+//! what gives it away to whoever has noticed it, and from how far somebody with ordinary cunning
+//! does. A false wall and a loose stone look like the wall round them until then (`plug.rs`);
+//! whoever leans on a false wall goes through it, whatever they have noticed.
+use super::plug::BEHIND_M;
 use super::Hides;
 use serde::Deserialize;
 use solvane_base::flat::Frame;
@@ -41,7 +42,17 @@ pub struct Secret {
     pub distance_m: f32,
     /// What gives a false wall away. The others are their own clue.
     pub clues: Vec<Clue>,
+    /// How far the rock before a false wall reaches out from its foot (`Warren::rock_before`), at
+    /// `ROCK_AT_M` across it (m).
+    pub rock_m: [f32; 3],
 }
+
+/// Where across a false wall `rock_m` is measured.
+pub(super) const ROCK_AT_M: [f32; 3] = [-1.2, 0., 1.2];
+/// The part of a false wall that gives way reaches so far to each side, and so high (m).
+const GIVES_M: [f32; 2] = [1.35, 3.];
+/// Feet so near to its face press against it: a body and a little (m).
+const PRESSED_M: f32 = 0.55;
 
 /// How thick a false wall is (m), leaf and all.
 pub const FALSE_WALL_M: f32 = 0.6;
@@ -74,13 +85,43 @@ impl Secret {
     pub fn before(&self, from: [f32; 3], out: f32) -> [f32; 3] {
         let frame = Frame::new(self.at, self.yaw_deg);
         let (half, two_sided) = match self.is {
-            Hides::Wall => (FALSE_WALL_M * 0.5, true),
+            Hides::Wall if frame.to_own(from)[1] < 0. => (BEHIND_M, true),
+            Hides::Wall => (self.rock_at(0.), true),
             Hides::Tripwire | Hides::Pit | Hides::Snare | Hides::Web => (0., true),
             Hides::Bottom => (0.3, false),
             Hides::Stone | Hides::Writing => (0.15, false),
         };
         let side = if two_sided && frame.to_own(from)[1] < 0. { -1. } else { 1. };
         super::delves::at_height(frame, [0., side * (half + out)], self.at[1])
+    }
+
+    /// How far the face of a false wall is from its foot, `across` from its middle: the rock's, or its
+    /// own where that stands farther out.
+    fn rock_at(&self, across: f32) -> f32 {
+        let [low, mid, high] = self.rock_m;
+        let t = (across / ROCK_AT_M[2]).clamp(-1., 1.);
+        let side = if t < 0. { low } else { high };
+        (mid + (side - mid) * t.abs()).max(FALSE_WALL_M * 0.5)
+    }
+
+    /// Whether whoever stands at `feet` presses against this false wall: against the rock before or
+    /// behind it, or against itself where that is gone.
+    pub fn pressed(&self, feet: [f32; 3]) -> bool {
+        let [across, out] = Frame::new(self.at, self.yaw_deg).to_own(feet);
+        let against = |face: f32| (-0.3..=PRESSED_M).contains(&(out.abs() - face));
+        self.is == Hides::Wall
+            && across.abs() <= GIVES_M[0]
+            && (-0.8..1.).contains(&(feet[1] - self.at[1]))
+            && (against(FALSE_WALL_M * 0.5) || against(if out < 0. { BEHIND_M } else { self.rock_at(across) }))
+    }
+
+    /// The place on a false wall nearest to `p`, whether or not the rock before it is there.
+    pub fn nearest(&self, p: [f32; 3]) -> [f32; 3] {
+        let frame = Frame::new(self.at, self.yaw_deg);
+        let [across, out] = frame.to_own(p);
+        let across = across.clamp(-GIVES_M[0], GIVES_M[0]);
+        let out = out.clamp(-BEHIND_M, self.rock_at(across));
+        super::delves::at_height(frame, [across, out], p[1].clamp(self.at[1], self.at[1] + GIVES_M[1]))
     }
 
     /// Where whoever notices it looks: the floor before it, or the joint at the height of the eyes.
@@ -122,7 +163,7 @@ mod tests {
     #[test]
     fn a_wire_is_walked_through_or_jumped_over() {
         let wire = Secret {
-            id: "w".into(), is: Hides::Tripwire, within: None, at: [2., 5., 3.], yaw_deg: 90., wide_m: 3., distance_m: 4., clues: vec![],
+            id: "w".into(), is: Hides::Tripwire, within: None, at: [2., 5., 3.], yaw_deg: 90., wide_m: 3., distance_m: 4., clues: vec![], rock_m: [0.; 3],
         };
         // It lies across x.
         assert!(wire.trips([1.8, 5., 3.5], [2.2, 5., 3.5]));
