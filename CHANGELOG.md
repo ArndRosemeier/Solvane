@@ -3,10 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Four tests that had grown to about 100 ms run with the slow ones now, so that the quick check stays quick.
-
 ## 1.425 (2027-01-01)
 
 - Every class now deals the damage its role asks for. Against one enemy of your level, wizard and rogue hurt most, then magician, monk, ranger and necromancer; druid and shaman are in the middle; warrior, enchanter, bard, shadowknight, paladin and cleric hurt less, because they bring toughness, healing or control.
