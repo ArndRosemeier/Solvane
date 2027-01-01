@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.408 (2027-01-01)
+
+- Nothing new to play: one of the quick checks took too long on the server and held back 1.406. It reads the dungeon files as written now.
+
 ## 1.407 (2027-01-01)
 
 - Magic items are clearer and rarer. An Uncommon item raises one thing, and by enough to notice: a level 20 breastplate gives +21 Strength where it used to give a handful of small bonuses. A Rare one raises two things. Exquisite and Mythic items have a big bonus and always an enchantment; Uncommon and Rare ones never have one.
