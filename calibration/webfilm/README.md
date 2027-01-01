@@ -22,6 +22,12 @@ blow, spray or a fish close by is not. The whales that rode on their own ripples
 
 ## Inside Solvane
 
+The sunrise-to-sunset shot at 0:25 uses `cinderwick_day.json`. Run the film
+command above at 1920 × 1080 with a fixed step of 1/30 second. Take frames
+`00008.png` through `00487.png` inclusive from `cinderwick-day` for 16 seconds
+at 30 fps. Keep the two-second settle in the script. The accelerated clock
+starts during it, so it sets the light on the first frame.
+
 Use `dragon_breath.json` with the film command above for two fights with Vaelryx.
 The cold plume should leave the animated snout, reach the wizard and disperse.
 For a real-time pass over the same moving shots, unset `ENGINE_FIXED_DT` and set
