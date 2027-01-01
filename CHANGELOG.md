@@ -3,14 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- For makers: the last four tests over 100 ms are lighter or run with the slow tests.
-
-## 1.414 (2027-01-01)
-
-- For makers: the fast tests measure how much slower the machine is than an agent's cloud machine (`base/tests/yardstick.rs`) and judge each test's time by that, so Arnd's server names only tests that are slow everywhere. Timing slow ones again takes 20 seconds at most, so it no longer pushes the run over its 2 minutes.
-
 ## 1.413 (2027-01-01)
 
 - Each action bar holds ten abilities instead of eight. The new slots are on the keys 9 and 0. Everything on your bars stays where it was, and each bar has two empty slots at its right end: fill them in the Action Bars window (N), or let the next abilities you learn go there.
