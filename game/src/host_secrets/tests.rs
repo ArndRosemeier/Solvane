@@ -8,7 +8,7 @@ use solvane_rules::inventory::{Goods, Thing};
 const WALL: &str = "den/wall";
 
 fn small(id: &str, is: Hides) -> Secret {
-    Secret { id: id.into(), is, within: None, at: [0.; 3], yaw_deg: 0., wide_m: 4., distance_m: 6., clues: vec![] }
+    Secret { id: id.into(), is, within: None, at: [0.; 3], yaw_deg: 0., wide_m: 4., distance_m: 6., clues: vec![], rock_m: [0.; 3] }
 }
 
 /// A false wall at z = 0 that looks along +z, and that can be shut again if `closes`.
@@ -44,7 +44,8 @@ fn stands(h: &mut Host, who: PlayerId, at: Pos, s: f32) {
 fn it_is_noticed_from_its_distance_by_each_for_themselves_and_without_a_word() {
     let mut h = with(false);
     let (ada, bob) = (join(&mut h, "Ada", [0., 0., 25.]), join(&mut h, "Bob", [0., 0., 25.]));
-    let far = h.notices_m(ada, 6., Apparent::Secret).unwrap();
+    let far = h.notices_m(ada, 6., Apparent::Unseen).unwrap();
+    assert!(far < h.notices_m(ada, 6., Apparent::Secret).unwrap());
     h.take_events();
     stands(&mut h, ada, [0., 0., far + 1.5], 1.);
     assert!(h.hides(ada, WALL) && h.near_mechanism(ada).is_none());
@@ -74,13 +75,42 @@ fn whoever_leans_on_it_goes_through_whatever_they_have_noticed() {
     assert!(h.glance(h.players[&who].unit).is_none(), "nothing is hidden there any more");
 }
 
-/// Nobody has to notice anything: a click on the wall works too.
+/// It looks like the wall round it: no click finds it, and no prompt tells of it.
 #[test]
-fn a_click_by_somebody_who_saw_the_clue_themselves_opens_it() {
+fn a_click_finds_it_only_once_it_was_noticed() {
     let mut h = with(false);
     let who = join(&mut h, "Ada", [0., 0., 2.5]);
     assert!(h.hides(who, WALL) && h.mechanism_hint(who).is_none());
+    assert!(h.mechanism_at(who, [0.4, 1.5, 0.3]).is_none());
     h.apply_intent(who, Intent::Interact(WALL.into()));
+    assert!(!h.mechanism_open(WALL));
+    stands(&mut h, who, [0., 0., 1.4], 1.);
+    h.put_player(who, [0., 0., 2.5], 0.);
+    assert_eq!(h.mechanism_at(who, [0.4, 1.5, 0.3]), Some((WALL, true)));
+    h.apply_intent(who, Intent::Interact(WALL.into()));
+    assert!(h.mechanism_open(WALL));
+}
+
+/// The rock before it reaches far out into the room here, farther on one side.
+#[test]
+fn rock_before_it_is_leaned_on_and_worked_where_it_ends() {
+    let rocky = || {
+        let mut h = with(false);
+        h.install_secret(Secret { rock_m: [1., 2., 3.6], clues: vec![Clue::Footprints], ..small(WALL, Hides::Wall) });
+        h
+    };
+    let mut h = rocky();
+    let who = join(&mut h, "Ada", [0., 0., 25.]);
+    stands(&mut h, who, [0., 0., 3.1], 1.);
+    assert!(!h.mechanism_open(WALL), "a step before it");
+    assert!(h.noticed(who, WALL), "close enough to see");
+    h.put_player(who, [1.2, 0., 5.5], 0.);
+    assert_eq!(h.mechanism_at(who, [1.1, 1.5, 3.5]), Some((WALL, true)));
+    stands(&mut h, who, [0., 0., 2.4], 1.);
+    assert!(h.mechanism_open(WALL));
+    let mut h = rocky();
+    let who = join(&mut h, "Bob", [1.2, 0., 25.]);
+    stands(&mut h, who, [1.2, 0., 4.], 1.);
     assert!(h.mechanism_open(WALL));
 }
 
@@ -108,7 +138,7 @@ fn a_guest_and_a_save_know_what_was_noticed_and_what_is_open() {
     let snap = net.snapshot(&h, 0.);
     let mut guest = Host::from_snapshot(solvane_rules::test_rules(), OpenGround, "Den", vec![], None, &snap, who).unwrap();
     assert!(!guest.noticed(who, WALL));
-    stands(&mut h, who, [0., 0., 2.], 1.);
+    stands(&mut h, who, [0., 0., 1.6], 1.);
     h.tick();
     let events = h.take_net_events();
     guest.apply_tick(&net.tick(&h, &events, 0.), who).unwrap();
@@ -140,7 +170,7 @@ fn a_loose_stone_gives_up_what_is_behind_it_once() {
     let mut h = den(Hides::Stone, "");
     let who = join(&mut h, "Ada", [0., 0., 25.]);
     assert!(h.near_mechanism(who).is_none());
-    stands(&mut h, who, [0., 0., 2.], 1.);
+    stands(&mut h, who, [0., 0., 1.4], 1.);
     assert_eq!((h.mechanism_hint(who), h.cache_noun("den/it")), (Some("Try it"), Some("hiding place")));
     h.apply_intent(who, Intent::Interact("den/it".into()));
     assert!(h.mechanism_open("den/it"));

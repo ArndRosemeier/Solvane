@@ -11,6 +11,8 @@
   },
   "reach_m": 1.5,
   "reach_note": "Within arm's reach everybody notices everything: no distance is ever shorter than this.",
+  "unseen": 0.5,
+  "unseen_note": "False walls and loose stones look no different from the wall round them until the character notices them, and only cunning does that (or leaning on them): they are noticed from this share of the distance their file says. With 7 m in the file that is 3.5 m for ordinary cunning, 1.75 m for low and 7 m for high.",
   "tracks": {
     "easy": 0.7,
     "sharp": 1.05,

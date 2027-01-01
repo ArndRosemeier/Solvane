@@ -74,10 +74,25 @@ impl Warren {
     }
 
     #[inline]
-    pub(super) fn piece_air(&self, p: [f32; 3]) -> f32 {
+    pub(super) fn piece_air(&self, p: [f32; 3], left_out: &[usize]) -> f32 {
         let mut best = -100.0f32;
-        self.candidates(p, |_, pc| best = best.max(open_in(pc, p, self.file.seed)));
+        self.candidates(p, |i, pc| {
+            if !left_out.contains(&i) {
+                best = best.max(open_in(pc, p, self.file.seed));
+            }
+        });
         best
+    }
+
+    /// The pieces whose air holds `p`.
+    pub(super) fn pieces_at(&self, p: [f32; 3]) -> Vec<usize> {
+        let mut held = vec![];
+        self.candidates(p, |i, pc| {
+            if open_in(pc, p, self.file.seed) > 0. {
+                held.push(i);
+            }
+        });
+        held
     }
 
     /// Show the approaching wing while still in the connecting passage.
@@ -119,7 +134,7 @@ fn indexing_preserves_the_carve_at_piece_and_cell_boundaries() {
     assert!(!flat.lookup.cells.is_empty());
     flat.lookup.cells.clear();
     let check = |p| {
-        assert_eq!(w.piece_air(p), flat.piece_air(p), "{p:?}");
+        assert_eq!(w.piece_air(p, &[]), flat.piece_air(p, &[]), "{p:?}");
         assert_eq!(w.wing_label(p), flat.wing_label(p), "{p:?}");
     };
     for pc in &w.pieces {

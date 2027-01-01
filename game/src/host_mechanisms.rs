@@ -214,6 +214,10 @@ pub(crate) const CUPBOARD_PARTY_S: f32 = 18.;
 pub(crate) const CUPBOARD_BUN_S: f32 = 5.9;
 const CUPBOARD_FEEDS_M: f32 = 6.;
 
+/// A hand works a fixture at most so far from the middle of it: the edge of a broad door leaf, the
+/// rock before a false wall (m).
+const FAR_HANDLE_M: f32 = 5.;
+
 /// A click on the world names a fixture this near its handle or leaf, metres.
 pub const CLICK_SLACK_M: f32 = 1.2;
 
@@ -1986,7 +1990,7 @@ impl Host {
         if self.inactive_handle(m) {
             return Err(Refused::CantNow);
         }
-        let (feet, at, d) = self.reach_handle(who, |feet| m.handle(feet))?;
+        let (feet, at, d) = self.reach_handle(who, |feet| self.handle_of(m, feet))?;
         let ready = match &m.action {
             Action::Find { wet, passage, .. } => {
                 let p = &self.players[&who];
@@ -2060,7 +2064,7 @@ impl Host {
     fn nearest_fixture(&self, who: PlayerId) -> Option<(f32, &Mechanism)> {
         let feet = self.players.get(&who)?.feet;
         // A door handle lies just to one side of the leaf's centre.
-        self.mechanisms.near(feet, super::LOOT_RANGE_M + Mechanism::HALF_DEPTH + 0.05)
+        self.mechanisms.near(feet, super::LOOT_RANGE_M + FAR_HANDLE_M)
             .filter(|m| !self.hides(who, &m.id))
             .filter_map(|m| Some((self.reach_fixture(who, m).ok()?, m)))
             // An open door that could be shut comes after whatever else is in reach.
@@ -2081,10 +2085,10 @@ impl Host {
             return None;
         }
         // Wide enough for the far edge of a broad door leaf.
-        (self.mechanisms.near(point, CLICK_SLACK_M + 3.))
-            .filter(|m| !self.inactive_handle(m))
+        (self.mechanisms.near(point, CLICK_SLACK_M + FAR_HANDLE_M))
+            .filter(|m| !self.inactive_handle(m) && !self.looks_like_wall(who, &m.id))
             .filter(|m| matches!(m.action, Action::Cache { .. }) || m.can_shut() || !self.mechanism_open(&m.id))
-            .map(|m| (m.click_distance(point, feet), m))
+            .map(|m| (self.click_off(m, point, feet), m))
             .filter(|(d, _)| *d <= CLICK_SLACK_M)
             .min_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.id.cmp(&b.1.id)))
             .map(|(_, m)| (m.id.as_str(), self.reach_fixture(who, m).is_ok()))
@@ -2184,6 +2188,10 @@ impl Host {
                 why: Refused::UnknownPlace,
             });
         };
+        // Nobody works what looks like bare wall to them.
+        if self.looks_like_wall(who, id) {
+            return self.emit(Event::Refused { who, why: Refused::UnknownPlace });
+        }
         if matches!(m.action, Action::Cache { .. }) {
             let id = self.next_in(id);
             return self.loot_cache(who, &id, None);

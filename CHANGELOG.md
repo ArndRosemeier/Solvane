@@ -14,6 +14,12 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Named items raise one thing (the Mythic ones two) and keep their enchantment.
 - Items your characters already have stay as they are.
 - For makers: `items.json` `crafts` and `kits`; an affix has one `stat`; a named item `raises` stats instead of `locked`, `prefixes` and `suffixes`; `loot.json` has `craft` and `masterworks` per rank, `good_finds` and `treasure`; `combat.json` `own_share`.
+## 1.406 (2027-01-01)
+
+- Secret doors look like the wall they are in. Until your character has noticed one there is nothing to see: no outline, no footprints, no cobweb and no other piece of wall, and a click there finds nothing. Ordinary Cunning notices it from about 3.5 metres, low Cunning from less than 2 and high Cunning from 7. Only then do the signs appear, finer than before. Whoever leans on the right spot still goes through.
+- When a secret door opens, the rock before it comes down in dust and the wall behind it turns.
+- Loose stones in walls are hidden the same way until you notice them.
+- The minimap no longer shows a bay in the wall where a secret door is, and rubble lies at its foot as along any other wall.
 
 ## 1.405 (2027-01-01)
 

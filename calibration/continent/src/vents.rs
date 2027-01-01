@@ -40,7 +40,7 @@ impl Vents {
             self.host.tick();
         }
         if let Some(plan) = self.plan.take() {
-            self.set = Some(plan.spawn(world, &self.host)?);
+            self.set = Some(plan.spawn(world, &self.host, &[])?);
         }
         self.set.as_mut().map_or(Ok(()), |set| set.sync(world, &self.host, PlayerId(0), dt))
     }

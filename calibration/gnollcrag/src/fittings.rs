@@ -18,8 +18,11 @@ use std::sync::Arc;
 
 pub struct Fittings {
     host: Host,
+    warren: Arc<Warren>,
     plan: Option<DelveSetPlan>,
     set: Option<DelveSet>,
+    /// Who looks on, and has noticed what `GNOLL_NOTICED` names.
+    who: PlayerId,
     /// The seconds of `GNOLL_TIME`, one for each view.
     times: Vec<f32>,
 }
@@ -39,9 +42,16 @@ impl Fittings {
         for id in setting("GNOLL_OPEN").iter().flat_map(|ids| ids.split(',')) {
             open(&mut host, warren, id.trim())?;
         }
+        let who = host.join("Eve", warren.bounds().0, 0.);
+        for id in setting("GNOLL_NOTICED").iter().flat_map(|ids| ids.split(',')) {
+            stand_at(&mut host, warren, who, id.trim(), 1.2, 10)?;
+            if !host.noticed(who, id.trim()) {
+                return Err(bad(format!("GNOLL_NOTICED: {id} is not noticed from a step before it")));
+            }
+        }
         let second = |at: &str| at.trim().parse::<f32>().map_err(|_| bad(format!("GNOLL_TIME: {at} is not a number of seconds")));
         let times = setting("GNOLL_TIME").iter().flat_map(|list| list.split(',')).map(second).collect::<EngineResult<Vec<_>>>()?;
-        let mut all = Self { host, plan: Some(plan), set: None, times };
+        let mut all = Self { warren: warren.clone(), host, plan: Some(plan), set: None, who, times };
         all.clock(0);
         Ok(all)
     }
@@ -67,10 +77,24 @@ impl Fittings {
     /// Every frame.
     pub fn show(&mut self, world: &mut World, dt: f32) -> EngineResult<()> {
         if let Some(plan) = self.plan.take() {
-            self.set = Some(plan.spawn(world, &self.host)?);
+            self.set = Some(plan.spawn(world, &self.host, std::slice::from_ref(&self.warren))?);
         }
-        self.set.as_mut().map_or(Ok(()), |set| set.sync(world, &self.host, PlayerId(0), dt))
+        // (Whoever looks on stands where the camera is: what gives a secret away is shown to them.)
+        let eye = world.camera().eye();
+        self.host.put_player(self.who, [eye.x, eye.y - 1.7, eye.z], 0.);
+        self.set.as_mut().map_or(Ok(()), |set| set.sync(world, &self.host, self.who, dt))
     }
+}
+
+/// Puts `who` `out` metres before the secret `id` for so many ticks.
+fn stand_at(host: &mut Host, warren: &Warren, who: PlayerId, id: &str, out: f32, ticks: u32) -> EngineResult<()> {
+    let s = warren.fittings.secrets.iter().find(|s| s.id == id).ok_or_else(|| bad(format!("no secret {id} in {}", warren.id())))?;
+    let room = flat::ahead(s.at, s.yaw_deg, 9.);
+    host.put_player(who, s.before(room, out), 0.);
+    for _ in 0..ticks {
+        host.tick();
+    }
+    Ok(())
 }
 
 fn open(host: &mut Host, warren: &Warren, id: &str) -> EngineResult<()> {
@@ -80,7 +104,14 @@ fn open(host: &mut Host, warren: &Warren, id: &str) -> EngineResult<()> {
         if matches!(spec.opens, DoorOpens::Hand { from: Some(DoorSide::Behind), .. } | DoorOpens::Mimic { from: Some(DoorSide::Behind) }));
     let feet = flat::ahead(fixture.at, fixture.yaw_deg, if behind { -1.4 } else { 1.4 });
     let who = host.join("Ada", feet, fixture.yaw_deg);
+    // A false wall is leaned on.
+    if warren.false_walls().any(|s| s.id == id) {
+        stand_at(host, warren, who, id, 0.3, 30)?;
+    }
     for _ in 0..5 {
+        if host.mechanism_open(id) {
+            break;
+        }
         host.apply_intent(who, Intent::Interact(id.into()));
     }
     host.leave(who);

@@ -177,7 +177,7 @@ impl Warren {
             let y = e.landing()[1];
             for (u, v) in [(0., 0.), (-0.5, -0.5), (-0.5, 0.5), (0.5, -0.5), (0.5, 0.5)] {
                 let [x, z] = e.world_xz(u * e.width_m, v * e.depth_m);
-                if self.piece_air([x, y + 0.5, z]) <= 0.
+                if self.piece_air([x, y + 0.5, z], &[]) <= 0.
                     || self
                         .dry_floor_below([x, y + 0.5, z], 1.)
                         .is_none_or(|f| (f - y).abs() > 0.35)

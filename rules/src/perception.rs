@@ -52,6 +52,9 @@ pub struct Perception {
     /// Arm's reach, m: no distance is ever shorter.
     pub reach_m: f32,
     pub reach_note: String,
+    /// Share of its distance from which something is noticed that looks like the wall round it.
+    pub unseen: f32,
+    pub unseen_note: String,
     pub tracks: TrackRule,
     /// Metres Sense Traps adds for a trap.
     pub sense_traps_m: f32,
@@ -168,8 +171,10 @@ pub enum Apparent {
     Open,
     /// Somebody in hiding.
     Hiding,
-    /// A hidden thing: a false wall, a loose stone, an inscription.
+    /// A hidden thing that is there to see: an inscription, a false bottom, a false wall from behind.
     Secret,
+    /// One that looks no different from the wall it is in: a false wall, a loose stone.
+    Unseen,
     /// A hidden thing that harms or raises the alarm.
     Trap,
 }
@@ -230,10 +235,11 @@ impl Rules {
     /// From how far `eyes` notice `what`, which becomes apparent to ordinary
     /// eyes at `base_m`. Never less than arm's reach.
     pub fn apparent_m(&self, base_m: f32, what: Apparent, eyes: &Eyes) -> f32 {
+        let base_m = if what == Apparent::Unseen { base_m * self.perception.unseen } else { base_m };
         let gift = match what {
             Apparent::Open => 0.0,
             Apparent::Hiding => eyes.hiding_m,
-            Apparent::Secret => eyes.secret_m,
+            Apparent::Secret | Apparent::Unseen => eyes.secret_m,
             Apparent::Trap => eyes.secret_m + eyes.trap_m,
         };
         (base_m * eyes.sharp + gift).max(self.perception.reach_m)
@@ -311,6 +317,7 @@ impl Rules {
             && c.gear >= 0.0
             && c.gear_most >= 0.0
             && p.reach_m > 0.0
+            && (0.0..=1.0).contains(&p.unseen)
             && 0.0 < p.tracks.easy
             && p.tracks.easy < p.tracks.sharp
             && p.tracks.sharp < p.tracks.rare
