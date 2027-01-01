@@ -831,7 +831,7 @@
       "effects": {
         "damage": {
           "amount": {
-            "spell": 1.6
+            "spell": 2.08
           },
           "type": "cold",
           "bonus": [

@@ -73,7 +73,7 @@
       "effects": {
         "damage": {
           "amount": {
-            "spell": 1.5
+            "spell": 1.125
           },
           "type": "radiant",
           "bonus": [
@@ -240,7 +240,7 @@
       "effects": {
         "damage": {
           "amount": {
-            "spell": 1.0
+            "spell": 0.75
           },
           "type": "radiant",
           "bonus": [

@@ -238,7 +238,7 @@
       "effects": {
         "damage": {
           "amount": {
-            "weapon": 0.6
+            "weapon": 0.17
           },
           "type": "arcane",
           "bonus": [
@@ -1323,7 +1323,7 @@
               "effects": {
                 "damage": {
                   "amount": {
-                    "weapon": 0.4
+                    "weapon": 0.12
                   },
                   "type": "slash"
                 }
@@ -1701,6 +1701,24 @@
       },
       "cast": 0.8,
       "description": "Wear the shape of a shore crab. You keep your own skills. Breathe underwater."
+    }
+  ],
+  "passives": [
+    {
+      "level": 1,
+      "name": "Growing Voice",
+      "text": "Every level lends your songs and your blade a little more damage.",
+      "status": {
+        "id": "growing_voice",
+        "toggle": true,
+        "mods": [
+          {
+            "stat": "damage_done_pct",
+            "value": 0,
+            "per_level": 0.003
+          }
+        ]
+      }
     }
   ]
 }

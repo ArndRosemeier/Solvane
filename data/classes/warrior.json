@@ -1544,7 +1544,7 @@
     {
       "level": 1,
       "name": "Iron Constitution",
-      "text": "Hard living: health recovers 60% faster out of a fight, and a little even in the thick of one.",
+      "text": "Hard living: health recovers 60% faster out of a fight, and a little even in the thick of one. Every level also lends your blows a little more weight.",
       "status": {
         "id": "iron_constitution",
         "toggle": true,
@@ -1556,6 +1556,11 @@
           {
             "stat": "hp_regen_combat",
             "value": 0.004
+          },
+          {
+            "stat": "damage_done_pct",
+            "value": 0,
+            "per_level": 0.009
           }
         ]
       }

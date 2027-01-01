@@ -208,13 +208,21 @@ fn pin_every_class_wins_even_fights() {
     }
 }
 
-/// 06 §1.1: a Dungeon Boss is soloable 4-5 levels above it.
+/// The two classes whose answer to a second enemy is to put it to sleep, which the simulated
+/// player never does.
+fn lives_by_sleep(class: &str) -> bool {
+    matches!(class, "bard" | "enchanter")
+}
+
+/// 06 §1.1: a Dungeon Boss is soloable 4-5 levels above it, by nearly every class. Bard and
+/// Enchanter may fail alone: they deal less damage on purpose and live by sleep and charm
+/// (Arnd, 2027-01-01, the damage table in COMBAT.md), and a boss takes neither.
 /// Watched red: with boss health ×3 it fails.
 #[test]
 #[ignore = "slow: 322 ms here, over the 100 ms fast-test limit"]
 fn pin_bosses_are_soloable_five_levels_up() {
     let r = rules();
-    for class in r.classes.keys() {
+    for class in r.classes.keys().filter(|c| !lives_by_sleep(c)) {
         let (win, _) = win_rate(&r, &spec(class, 35, Rank::Boss, 30, 0), 20);
         assert!(
             win >= 0.7,
@@ -959,8 +967,8 @@ fn pin_underways_guardians_leave_each_calling_a_solo_route() {
 /// - even level: every class wins 90%+, and the classes end with 60%+ health on average;
 /// - two levels up: the classes win 85%+ on average;
 /// - even level with an even add joining 10 s in: 80%+ on average, and no class
-///   below 35%. The floor is low because the simulated player never snares,
-///   roots or mezzes the add, which a real Ranger, Wizard or Druid would.
+///   below 35% but the two that live by sleep. The floor is low because the simulated
+///   player never snares, roots or mezzes the add, which a real Ranger, Wizard or Druid would.
 ///
 /// The knob is `combat.json` power (flat multipliers on all player and all mob power).
 /// Watched red with power.mob.damage back at 1.0 (a Ranger at L20 survives an add 10% of the time).
@@ -995,7 +1003,7 @@ fn pin_players_have_an_edge() {
             sa.add_after = Some(10.0);
             let wa = win_rate(&r, &sa, 30).0;
             assert!(
-                wa >= 0.35,
+                wa >= 0.35 || lives_by_sleep(c),
                 "{c} L{lv} survives an add only {:.0}% of the time",
                 wa * 100.0
             );
