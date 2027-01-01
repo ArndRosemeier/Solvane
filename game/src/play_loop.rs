@@ -3556,7 +3556,7 @@ impl PlayLoop {
         }
         for (u, b) in mob_bodies.iter() {
             let alive = host.fight().unit(*u).alive();
-            bodies.units.insert(
+            bodies.creature(&creature_models.looks, &b.model,
                 *u,
                 Body {
                     entity: b.entity,

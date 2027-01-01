@@ -1,0 +1,171 @@
+{
+ "hero": {
+  "class": "wizard",
+  "people": "human",
+  "level": 60
+ },
+ "scenes": [
+  {
+   "name": "clutch",
+   "at": "front_cold_clutch",
+   "hour": 16.4,
+   "weather": "clear",
+   "hero": true,
+   "follow": true,
+   "settle": 4,
+   "seconds": 8,
+   "keys": [
+    {
+     "eye": [
+      11.7,
+      2.9,
+      -2
+     ],
+     "look": [
+      0,
+      3.7,
+      5
+     ],
+     "fov": 54
+    },
+    {
+     "eye": [
+      12.4,
+      1.8,
+      5
+     ],
+     "look": [
+      0,
+      3.24,
+      4
+     ],
+     "fov": 52
+    }
+   ],
+   "act": [
+    {
+     "t": -3.0,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "vaelryx",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -1.6,
+     "intent": {
+      "Cheat": {
+       "AggroOff": false
+      }
+     }
+    },
+    {
+     "t": -1.2,
+     "intent": "TabTarget"
+    },
+    {
+     "t": 0,
+     "intent": {
+      "UseAbility": "ice_comet"
+     }
+    },
+    {
+     "t": 4.2,
+     "intent": {
+      "UseAbility": "sunstrike"
+     }
+    },
+    {
+     "t": 8,
+     "intent": {
+      "UseAbility": "spark_lance"
+     }
+    }
+   ]
+  },
+  {
+   "name": "terrace",
+   "at": "front_fallen_colonnade",
+   "hour": 15.8,
+   "weather": "clear",
+   "hero": true,
+   "follow": true,
+   "settle": 4,
+   "seconds": 8,
+   "keys": [
+    {
+     "eye": [
+      -13,
+      2.5,
+      6
+     ],
+     "look": [
+      0,
+      3.85,
+      4
+     ],
+     "fov": 51
+    },
+    {
+     "eye": [
+      -10,
+      1.8,
+      0
+     ],
+     "look": [
+      0,
+      3.4,
+      5
+     ],
+     "fov": 58
+    }
+   ],
+   "act": [
+    {
+     "t": -3.0,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "vaelryx",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -1.6,
+     "intent": {
+      "Cheat": {
+       "AggroOff": false
+      }
+     }
+    },
+    {
+     "t": -1.2,
+     "intent": "TabTarget"
+    },
+    {
+     "t": 0,
+     "intent": {
+      "UseAbility": "ice_comet"
+     }
+    },
+    {
+     "t": 4.2,
+     "intent": {
+      "UseAbility": "sunstrike"
+     }
+    },
+    {
+     "t": 8,
+     "intent": {
+      "UseAbility": "spark_lance"
+     }
+    }
+   ]
+  }
+ ]
+}

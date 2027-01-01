@@ -19,3 +19,20 @@ Stills do not show a jerk. `python3 motion.py <film.mp4>` (needs `numpy` and `op
 points from picture to picture and names every moment a patch of them changes its step at once. Look at the pictures
 round each one of 8 pixels or more: a body that is somewhere else for one picture is a fault in the game, a hard
 blow, spray or a fish close by is not. The whales that rode on their own ripples (0.898) show as throws every 0.22 s.
+
+## Inside Solvane
+
+Use `dragon_breath.json` with the film command above for two fights with Vaelryx.
+The cold plume should leave the animated snout, reach the wizard and disperse.
+For a real-time pass over the same moving shots, unset `ENGINE_FIXED_DT` and set
+`SOLVANE_FILM_BENCH=1`. Record the resolution and GPU alongside the log's
+frame total, elapsed seconds and mean fps. Still shots are for scouting only.
+
+The Sun Vault is a standalone Engine example using the game's models.
+Build with `cargo build -p solvane_game --example sun_vault --release`.
+Run the example with `ENGINE_VERIFY` set to a fresh folder, `ENGINE_WIDTH=2560`,
+`ENGINE_HEIGHT=1440`, `ENGINE_FIXED_DT=0.020833333`, `ENGINE_VERIFY_FRAMES=494`
+and `ENGINE_VERIFY_SHOTS` set to the comma-separated frame numbers 1 through 494.
+Play back at 30 fps. Use `VAULT_SIDE=1` for the second camera and `VAULT_SCAN=1`
+for geometry checks before, during and after impact. Frame 103 breaks the seal.
+Frame 425 counts the surviving bodies. Verify both values in that take's report.

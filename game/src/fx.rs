@@ -13,6 +13,7 @@
 //! which timelines (`game/assets/fx/`, Engine's `Fx` JSON) a delivery and
 //! its resolved effects show. [`SpellFx::on_event`] plays them in stage order.
 
+mod breath;
 use crate::host::{Event, Stamped};
 use crate::rifts::Rifts;
 use engine::prelude::*;
@@ -41,6 +42,8 @@ pub struct Body {
 /// Every unit's body this frame.
 #[derive(Default)]
 pub struct Bodies {
+    // Mutate only via Bodies::creature, alongside the body for this frame.
+    mouths: BTreeMap<UnitId, breath::Outlet>,
     pub units: BTreeMap<UnitId, Body>,
 }
 
@@ -334,6 +337,7 @@ enum Stay {
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct FxTable {
+    breath: BTreeMap<DamageType, Vec<crate::fx_bodies::VolumeLook>>,
     #[serde(default)]
     pub note: String,
     /// Ability unlock levels mapped onto effect power (first to second).
@@ -718,6 +722,8 @@ struct Aura {
 }
 
 pub struct SpellFx {
+    // Mutate only via breath::Streams.
+    streams: breath::Streams,
     pub table: FxTable,
     effects: BTreeMap<String, Fx>,
     /// Casts under way, by (caster, ability): stopped if the cast is.
@@ -750,6 +756,7 @@ impl SpellFx {
         Ok(Self {
             table,
             effects,
+            streams: Default::default(),
             casting: BTreeMap::new(),
             auras: BTreeMap::new(),
             spreads: BTreeMap::new(),
@@ -766,6 +773,7 @@ impl SpellFx {
         Self {
             table: self.table.clone(),
             effects: self.effects.clone(),
+            streams: Default::default(),
             casting: BTreeMap::new(),
             auras: BTreeMap::new(),
             spreads: BTreeMap::new(),
@@ -802,6 +810,7 @@ impl SpellFx {
 
     /// Every cast and aura of this set stopped (the dojo when it closes).
     pub fn stop_all(&mut self, world: &mut World) {
+        self.streams.clear(world);
         for (_, h) in std::mem::take(&mut self.casting) {
             world.stop_fx(h);
         }
@@ -814,6 +823,7 @@ impl SpellFx {
     /// Lets the looks that last settle to a hint ([`Lasting`]). Every frame,
     /// on the clock of [`Self::on_event`].
     pub fn settle(&mut self, world: &mut World, now: f32) -> EngineResult<()> {
+        self.streams.tick(world, now)?;
         let rule = &self.table.lasting;
         let mut on_body: BTreeMap<UnitId, f32> = BTreeMap::new();
         for ((unit, _, stay), a) in &self.auras {
@@ -956,6 +966,7 @@ impl SpellFx {
 
     /// Pet dismissal can remove a unit without a death event.
     pub fn remove_unit(&mut self, world: &mut World, unit: UnitId) {
+        self.streams.stop(world, unit);
         self.casting.retain(|(u, _), h| {
             if *u == unit {
                 world.stop_fx(*h);
@@ -1020,6 +1031,13 @@ impl SpellFx {
         // A pulse can be triggered by an enemy who then leaves sight.
         // Its target layers stay on the caster, even without that body.
         let to = bodies.get(main_target(fight, *unit, a, *target));
+        if let (Some(target), Some((outlet, layers))) =
+            (to, bodies.breath(&self.table, fight, *unit, a))
+        {
+            self.streams.begin(world, *unit, id, outlet, layers, from, target, now, seconds);
+            self.played += 1;
+            return;
+        }
         // Wards have no flight timeline but still open their plane.
         // Instants emit only Used. They need the same launch point.
         let play = between(from, to.unwrap_or(from))
@@ -1127,6 +1145,7 @@ impl SpellFx {
             | FightEvent::Interrupted {
                 unit, ability: id, ..
             } => {
+                self.streams.interrupt(world, *unit, id);
                 rifts.finish(*unit, Some(id), now, false);
                 if let Some(h) = self.casting.remove(&(*unit, id.clone())) {
                     world.stop_fx(h);
@@ -1225,6 +1244,11 @@ impl Timing for Blows<'_> {
 
     fn ability_hit_s(&self, unit: UnitId, ability: &str, distance_m: f32) -> f32 {
         let a = self.host.fight().unit(unit).ability(ability);
+        if a.is_some_and(|a| {
+            self.bodies.breath(&self.fx.table, self.host.fight(), unit, a).is_some()
+        }) {
+            return breath::FLIGHT;
+        }
         let flight_m = a.map_or(distance_m, |a| {
             self.rifts.flight_distance(
                 self.host.fight(),

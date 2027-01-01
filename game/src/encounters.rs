@@ -1063,6 +1063,8 @@ pub struct CreatureLooks {
     /// The files that carry a casting pose under the usual names; see [`Casters`].
     #[serde(default)]
     casters: Option<Casters>,
+    #[serde(default)]
+    rig_details: BTreeMap<String, RigDetail>,
     pub models: BTreeMap<String, ModelLook>,
     pub creatures: BTreeMap<String, CreatureLook>,
     pub clips: CreatureClips,
@@ -1070,7 +1072,28 @@ pub struct CreatureLooks {
     pub hit_at: f32,
 }
 
+/// Shared by every skin of one skeleton. Bone coordinates are in bind units.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct RigDetail {
+    pub mouth: Option<Mouth>,
+    #[serde(default)]
+    pub colors: BTreeMap<String, [u8; 3]>,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Mouth {
+    pub bone: String,
+    pub at: [f32; 3],
+}
+
 impl CreatureLooks {
+    pub fn detail(&self, id: &str) -> Option<&RigDetail> {
+        let look = self.models.get(id)?;
+        self.rig_details.get(look.glb.as_deref().unwrap_or(id))
+    }
+
     pub fn load(path: &Path) -> Result<Self, EncounterError> {
         let mut looks: CreatureLooks = read(path)?;
         looks.show_casts()?;
@@ -1253,6 +1276,22 @@ mod tests {
     }
 
     /// The casters' clips are in their files: the game refuses a model whose look names a missing clip.
+    #[test]
+    fn rig_details_use_real_skin_joints() {
+        let looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+        let dir = solvane_base::repo::game().join("assets/creatures");
+        assert!(!looks.rig_details.is_empty());
+        for (file, rig) in &looks.rig_details {
+            let (id, model) = looks.models.iter().find(|(id, m)| m.glb.as_ref().unwrap_or(id) == file).unwrap();
+            let doc = glb_metadata(&model.path(id, &dir, &dir)).unwrap();
+            let joints = doc["skins"][0]["joints"].as_array().unwrap();
+            for bone in rig.colors.keys().chain(rig.mouth.iter().map(|m| &m.bone)) {
+                assert!(joints.iter().any(|i| doc["nodes"][i.as_u64().unwrap() as usize]["name"] == bone.as_str()), "{file}: {bone}");
+            }
+            assert_eq!(looks.detail(id), Some(rig));
+        }
+    }
+
     #[test]
     #[ignore = "slow: reads the headers of every caster's file"]
     fn every_caster_ships_its_casting_clips() {

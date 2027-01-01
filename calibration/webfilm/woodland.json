@@ -1,0 +1,262 @@
+{
+ "scenes": [
+  {
+   "name": "ferns",
+   "at": [
+    7590,
+    -420
+   ],
+   "keys": [
+    {
+     "eye": [
+      -2,
+      1.42,
+      -3
+     ],
+     "look": [
+      3,
+      3,
+      21
+     ],
+     "fov": 61
+    },
+    {
+     "eye": [
+      2,
+      2.4,
+      3
+     ],
+     "look": [
+      10,
+      10,
+      25
+     ],
+     "fov": 62
+    }
+   ],
+   "seconds": 9,
+   "settle": 4,
+   "hour": 14,
+   "weather": "clear"
+  },
+  {
+   "name": "light",
+   "at": [
+    7100,
+    -130
+   ],
+   "keys": [
+    {
+     "eye": [
+      -2,
+      1.65,
+      1
+     ],
+     "look": [
+      25,
+      3,
+      0
+     ],
+     "fov": 58
+    },
+    {
+     "eye": [
+      3,
+      2.15,
+      3
+     ],
+     "look": [
+      23,
+      7,
+      7
+     ],
+     "fov": 61
+    }
+   ],
+   "seconds": 8,
+   "settle": 4,
+   "hour": 15.8,
+   "weather": "clear"
+  },
+  {
+   "name": "canopy",
+   "at": "sylvaris_canopy",
+   "keys": [
+    {
+     "eye": [
+      0,
+      2,
+      0
+     ],
+     "look": [
+      4,
+      6,
+      25
+     ],
+     "fov": 58
+    },
+    {
+     "eye": [
+      2.5,
+      2.6,
+      2
+     ],
+     "look": [
+      13,
+      5,
+      21
+     ],
+     "fov": 56
+    }
+   ],
+   "seconds": 8,
+   "settle": 4,
+   "hour": 15.8,
+   "weather": "clear"
+  },
+  {
+   "name": "distance",
+   "at": "sylvaris_canopy",
+   "keys": [
+    {
+     "eye": [
+      5,
+      102,
+      4
+     ],
+     "look": [
+      -72,
+      46,
+      -155
+     ],
+     "fov": 51
+    },
+    {
+     "eye": [
+      -12,
+      114,
+      -7
+     ],
+     "look": [
+      -119,
+      48,
+      -168
+     ],
+     "fov": 56
+    }
+   ],
+   "seconds": 10,
+   "settle": 4,
+   "hour": 15.8,
+   "weather": "clear"
+  },
+  {
+   "name": "wedge",
+   "at": "split_tooth_wedge",
+   "keys": [
+    {
+     "eye": [
+      -1,
+      1.7,
+      -3
+     ],
+     "look": [
+      0,
+      5,
+      21
+     ],
+     "fov": 68
+    },
+    {
+     "eye": [
+      0,
+      2,
+      1.2
+     ],
+     "look": [
+      0,
+      6,
+      19
+     ],
+     "fov": 62
+    }
+   ],
+   "seconds": 5,
+   "settle": 4,
+   "hour": 12.7,
+   "weather": "clear"
+  },
+  {
+   "name": "larder",
+   "at": "split_tooth_larder",
+   "keys": [
+    {
+     "eye": [
+      -2,
+      2,
+      -4
+     ],
+     "look": [
+      2,
+      11,
+      20
+     ],
+     "fov": 68
+    },
+    {
+     "eye": [
+      0.8,
+      2.6,
+      0.6
+     ],
+     "look": [
+      0,
+      3.8,
+      21
+     ],
+     "fov": 62
+    }
+   ],
+   "seconds": 7,
+   "settle": 4,
+   "hour": 14,
+   "weather": "clear"
+  },
+  {
+   "name": "court",
+   "at": "split_tooth_court",
+   "keys": [
+    {
+     "eye": [
+      0.2,
+      3.7,
+      -3.3
+     ],
+     "look": [
+      0,
+      8,
+      24
+     ],
+     "fov": 64
+    },
+    {
+     "eye": [
+      0,
+      2.2,
+      1
+     ],
+     "look": [
+      0,
+      3.2,
+      18
+     ],
+     "fov": 54
+    }
+   ],
+   "seconds": 6,
+   "settle": 4,
+   "hour": 13.2,
+   "weather": "clear"
+  }
+ ]
+}

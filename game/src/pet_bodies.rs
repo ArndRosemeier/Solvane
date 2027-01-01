@@ -421,7 +421,7 @@ impl Pets {
             }
             let cm = &models.models[&b.model];
             times.insert(id, cm.hit_s);
-            bodies.units.insert(
+            bodies.creature(&models.looks, &b.model,
                 id,
                 Body {
                     entity: b.entity,

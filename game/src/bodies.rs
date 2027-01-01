@@ -1442,6 +1442,28 @@ pub(crate) fn darken(model: &mut AnimatedModel, tint: [u8; 3]) {
     model.pack();
 }
 
+/// Blend the coat with the same weights that deform its skin, including
+/// the folds at a wing root. Preserve the texture, vertex markings and alpha.
+fn coat(model: &mut AnimatedModel, detail: &crate::encounters::RigDetail) {
+    if detail.colors.is_empty() {
+        return;
+    }
+    let palette: Vec<Vec3> = model.skeleton.joint_names.iter().map(|name| {
+        detail.colors.get(name).map_or(Vec3::ONE, |&c| Vec3::from(engine::srgb::Srgb(c).linear()))
+    }).collect();
+    for m in &mut model.meshes {
+        m.colors.resize(m.positions.len(), engine::glam::Vec4::ONE);
+        for ((c, joints), weights) in m.colors.iter_mut().zip(m.joints.iter()).zip(m.weights.iter()) {
+            let mut k = Vec3::ONE;
+            for (&j, &w) in joints.iter().zip(weights) {
+                if w > 0. { k += w * (palette[j as usize] - Vec3::ONE); }
+            }
+            *c = (c.truncate() * k).extend(c.w);
+        }
+    }
+    model.pack();
+}
+
 /// One creature model, loaded once and shared by every mob that wears it.
 #[derive(engine_shelf::Keep)]
 pub struct CreatureModel {
@@ -1567,6 +1589,9 @@ impl CreatureModels {
         let path = ml.path(id, dir, licensed);
         let root = if ml.file.is_some() { licensed } else { dir };
         let mut model = crate::character::load_model(&path, root)?;
+        if let Some(detail) = looks.detail(id) {
+            coat(&mut model, detail);
+        }
         if let Some(t) = ml.tint {
             darken(&mut model, t);
         }
